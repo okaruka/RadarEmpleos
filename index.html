@@ -128,12 +128,13 @@
 
   <script>
     const PROVINCIAS = [
-      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona',
-      'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real', 'Córdoba', 'Cuenca', 'Girona',
-      'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva', 'Huesca', 'Illes Balears', 'Jaén', 'A Coruña',
-      'La Rioja', 'Las Palmas', 'León', 'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
-      'Ourense', 'Palencia', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla',
-      'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza'
+      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
+      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real',
+      'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva',
+      'Huesca', 'Illes Balears', 'Jaén', 'A Coruña', 'La Rioja', 'Las Palmas', 'León',
+      'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
+      'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria',
+      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza'
     ];
 
     const DICCIONARIO_SKILLS = [
@@ -146,11 +147,14 @@
       'Almacén', 'Ingeniería', 'Calidad', 'Defensa', 'Aeroespacial', 'Aviónica'
     ];
 
-    function poblarProvincias() {
-      const sel = document.getElementById('province-select');
-      if (!sel) return;
-      sel.innerHTML = PROVINCIAS.map((p, i) => `<option value="${p}" ${i === 0 ? 'selected' : ''}>${p === 'España' ? 'Toda España' : p}</option>`).join('');
-      actualizarResumenProvincias();
+    let ultimoNombreArchivo = '';
+    let ultimasSkills = [];
+    let ultimaTrayectoria = { exp: [], edu: [] };
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
     function mostrarToast(msg) {
@@ -160,6 +164,13 @@
       el.classList.remove('hidden');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function poblarProvincias() {
+      const sel = document.getElementById('province-select');
+      if (!sel) return;
+      sel.innerHTML = PROVINCIAS.map(p => `<option value="${escapeHTML(p)}" ${p === 'España' ? 'selected' : ''}>${escapeHTML(p)}</option>`).join('');
+      actualizarResumenProvincias();
     }
 
     function obtenerProvinciasSeleccionadas() {
@@ -173,21 +184,21 @@
     function actualizarResumenProvincias() {
       const provs = obtenerProvinciasSeleccionadas();
       const el = document.getElementById('provinces-summary');
-      if (el) el.textContent = 'Seleccionado: ' + (provs[0] === 'España' ? 'Toda España' : provs.join(', '));
+      if (el) el.textContent = 'Seleccionado: ' + provs.join(', ');
     }
 
     async function extraerTexto(file) {
-      const nombre = file.name.toLowerCase();
+      const nombre = (file.name || '').toLowerCase();
       if (nombre.endsWith('.txt')) return await file.text();
       if (nombre.endsWith('.docx')) {
+        if (!window.mammoth) throw new Error('No se pudo cargar Mammoth para .docx');
         const buffer = await file.arrayBuffer();
         const res = await mammoth.extractRawText({ arrayBuffer: buffer });
         return res.value || '';
       }
       if (nombre.endsWith('.pdf')) {
-        if (window.pdfjsLib) {
-          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        }
+        if (!window.pdfjsLib) throw new Error('No se pudo cargar PDF.js');
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
         const buffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
         let texto = '';
@@ -201,22 +212,35 @@
       throw new Error('Formato no soportado. Usa PDF, DOCX o TXT.');
     }
 
+    function extraerSeccionesCV(texto) {
+      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 18 && l.length <= 240);
+      const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
+      const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
+      return {
+        exp: lineas.filter(l => expRegex.test(l)).slice(0, 6),
+        edu: lineas.filter(l => eduRegex.test(l)).slice(0, 6)
+      };
+    }
+
     async function procesarCV(file) {
       if (!file) return;
-      mostrarToast('Analizando ' + file.name + '...');
+      mostrarToast('Analizando ' + file.name + ' en tu navegador...');
       try {
         const texto = await extraerTexto(file);
         const lower = texto.toLowerCase();
-
         const skills = DICCIONARIO_SKILLS.filter(sk => lower.includes(sk.toLowerCase()));
-        const provsDetectadas = PROVINCIAS.filter(c => c !== 'España' && lower.includes(c.toLowerCase()));
+        const provsDetectadas = PROVINCIAS.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
         const provsFinales = provsDetectadas.length ? provsDetectadas.slice(0, 5) : ['España'];
         const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
 
+        ultimoNombreArchivo = file.name;
+        ultimasSkills = skills.slice(0, 12);
+        ultimaTrayectoria = extraerSeccionesCV(texto);
+
+        // Actualizar dropzone visualmente
         const dz = document.getElementById('dropzone');
         const dzIcon = document.getElementById('dropzone-icon');
         const dzTitle = document.getElementById('dropzone-title');
-        const dzSub = document.getElementById('dropzone-subtitle');
         const dzPill = document.getElementById('dropzone-file-pill');
         const dzName = document.getElementById('dropzone-file-name');
         if (dz) {
@@ -225,82 +249,62 @@
         }
         if (dzIcon) {
           dzIcon.className = 'w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-3';
-          dzIcon.innerHTML = '<i class="fa-solid fa-file-circle-check"></i>';
+          dzIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
         }
-        if (dzTitle) dzTitle.textContent = 'Fichero subido y analizado correctamente';
-        if (dzSub) dzSub.textContent = 'Haz clic aquí si deseas sustituirlo por otro CV';
-        if (dzPill && dzName) {
-          dzName.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
-          dzPill.classList.remove('hidden');
-        }
+        if (dzTitle) dzTitle.textContent = 'Fichero subido y analizado en local';
+        if (dzPill) dzPill.classList.remove('hidden');
+        if (dzName) dzName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
+        // Rellenar puesto sugerido y provincias
         const qInput = document.getElementById('query-input');
-        const pSelect = document.getElementById('province-select');
-        const sugBadge = document.getElementById('query-suggested-badge');
+        const qBadge = document.getElementById('query-suggested-badge');
         if (qInput) qInput.value = query;
-        if (sugBadge) sugBadge.classList.remove('hidden');
-        if (pSelect) {
-          Array.from(pSelect.options).forEach(opt => {
-            opt.selected = provsFinales.some(p => p.toLowerCase() === opt.value.toLowerCase());
+        if (qBadge) qBadge.classList.remove('hidden');
+
+        const sel = document.getElementById('province-select');
+        if (sel) {
+          Array.from(sel.options).forEach(opt => {
+            opt.selected = provsFinales.includes(opt.value);
           });
           actualizarResumenProvincias();
         }
 
+        // Mostrar resumen
         const resBox = document.getElementById('result-box');
         const resTitle = document.getElementById('result-title');
         const resChips = document.getElementById('result-chips');
-        if (resBox && resTitle && resChips) {
-          resBox.classList.remove('hidden');
-          resTitle.textContent = `CV analizado: ${file.name} (${skills.length} palabras clave · ${provsFinales.join(', ')})`;
-          resChips.innerHTML = '';
-          skills.slice(0, 6).forEach(s => {
-            const span = document.createElement('span');
-            span.className = 'rounded-full bg-sky-100 text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold';
-            span.textContent = s;
-            resChips.appendChild(span);
-          });
+        if (resBox) resBox.classList.remove('hidden');
+        if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
+        if (resChips) {
+          resChips.innerHTML = ultimasSkills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
         }
 
-        const lineas = texto
-          .split(/[\r\n•·▪▸-]+/)
-          .map(l => l.replace(/\s+/g, ' ').trim())
-          .filter(l => l.length >= 15 && l.length <= 260);
-        const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|empleo|trabajo|20\d{2}|19\d{2})/i;
-        const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|académic|estudios|asir|dam|daw|smr)/i;
-        let expItems = lineas.filter(l => expRegex.test(l)).slice(0, 6);
-        let eduItems = lineas.filter(l => eduRegex.test(l)).slice(0, 6);
-        if (!expItems.length && lineas.length) expItems = lineas.slice(0, 3);
-        if (!eduItems.length && lineas.length) eduItems = lineas.slice(-3);
-
-        try {
-          localStorage.setItem('radar_cv_query', query);
-          localStorage.setItem('radar_cv_province', provsFinales[0]);
-          localStorage.setItem('radar_cv_provinces', JSON.stringify(provsFinales));
-          localStorage.setItem('radar_cv_skills', JSON.stringify(skills.slice(0, 12)));
-          localStorage.setItem('radar_cv_suggested', '1');
-          localStorage.setItem('radar_cv_exp', JSON.stringify(expItems));
-          localStorage.setItem('radar_cv_edu', JSON.stringify(eduItems));
-          localStorage.setItem('radar_cv_filename', file.name);
-        } catch (e) {}
-
-        mostrarToast('CV listo. Revisa las opciones y pulsa "Generar dossier con ofertas de empleo".');
+        mostrarToast('CV listo. Pulsa "Generar dossier con ofertas de empleo".');
       } catch (err) {
-        mostrarToast('Error: ' + err.message);
+        mostrarToast('Error al leer el CV: ' + err.message);
       }
     }
 
     function abrirRadar() {
-      const q = (document.getElementById('query-input').value || '').trim();
+      const qInput = document.getElementById('query-input');
+      const query = ((qInput && qInput.value) || '').trim() || 'empleo';
       const provs = obtenerProvinciasSeleccionadas();
+      const provPrincipal = provs[0] || 'España';
+      const esSugerido = document.getElementById('query-suggested-badge') && !document.getElementById('query-suggested-badge').classList.contains('hidden');
+
       try {
+        localStorage.setItem('radar_cv_query', query);
+        localStorage.setItem('radar_cv_province', provPrincipal);
         localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-        localStorage.setItem('radar_cv_province', provs[0] || 'España');
-        if (q) localStorage.setItem('radar_cv_query', q);
+        localStorage.setItem('radar_cv_suggested', esSugerido ? '1' : '0');
+        if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
+        if (ultimasSkills.length) localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
+        if (ultimaTrayectoria.exp.length) localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
+        if (ultimaTrayectoria.edu.length) localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
       } catch (e) {}
-      const params = new URLSearchParams();
-      if (q) params.set('q', q);
-      params.set('provincia', provs.join(','));
-      window.location.href = `dossier_radar_empleo.html?${params.toString()}`;
+
+      const params = new URLSearchParams({ q: query, provincia: provs.join(',') });
+      window.location.href = 'dossier_radar_empleo.html?' + params.toString();
     }
 
     window.addEventListener('DOMContentLoaded', () => {
