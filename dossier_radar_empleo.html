@@ -1165,7 +1165,7 @@ Email: ${email}`;
 
       const srcEl = document.getElementById('offers-source-label');
       if (srcEl && !OFERTAS_RADAR.some(o => o.esAuto)) {
-        srcEl.innerHTML = 'Ofertas orientativas generadas desde tu <strong>CV y provincias</strong> (se fusionan con <code>ofertas.json</code> cuando exista).';
+        srcEl.innerHTML = `Ofertas orientativas generadas desde tu <strong>CV y provincias</strong> (${OFERTAS_RADAR.length} activas · se fusionan con <code>ofertas.json</code> cuando exista).`;
       }
     }
 
@@ -1183,16 +1183,17 @@ Email: ${email}`;
         return;
       }
 
-      fetch('ofertas.json')
+      fetch('ofertas.json', { cache: 'no-store' })
         .then(r => r.ok ? r.json() : null)
         .then(data => {
-          if (!data || !Array.isArray(data.ofertas) || !data.ofertas.length) {
+          const listaJson = data && Array.isArray(data.ofertas) ? data.ofertas : [];
+          if (!listaJson.length) {
             usarRespaldo();
             return;
           }
           const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
           let nuevas = 0;
-          data.ofertas.forEach((raw, idx) => {
+          listaJson.forEach((raw, idx) => {
             const id = raw.id || ('auto-' + idx);
             if (existentes.has(id)) return;
             const area = raw.area || 'Sistemas / ASIR';
@@ -1201,7 +1202,7 @@ Email: ${email}`;
               id,
               empresa: raw.empresa || 'Empresa por confirmar',
               titulo: raw.titulo || 'Oferta automática',
-              ubicacion: raw.ubicacion || 'España',
+              ubicacion: raw.ubicacion || 'Madrid',
               area,
               nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
               afinidad: Number(raw.afinidad || 82),
@@ -1214,9 +1215,10 @@ Email: ${email}`;
             existentes.add(id);
             nuevas++;
           });
+          generarOfertasDesdeCVYProvincias();
           reconstruirContextoDinamico();
           const srcEl = document.getElementById('offers-source-label');
-          if (srcEl) srcEl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}.`;
+          if (srcEl) srcEl.textContent = `Feed automático activo: ${nuevas} ofertas de ${data.origen || 'ofertas.json'} + ${OFERTAS_RADAR.filter(o => o.esSugeridaCV).length} orientativas de tu CV.`;
           actualizarKPIs();
           poblarSelectorCarta();
           generarCarta();
@@ -1229,7 +1231,9 @@ Email: ${email}`;
       renderFiltros(); renderMapaLocalidades(); renderOfertas(); renderProyeccion();
     }
 
-    window.onload = function () {
+    function iniciarDossier() {
+      if (window.__dossierInicializado) return;
+      window.__dossierInicializado = true;
       poblarProvincias();
       cargarParametrosDesdeInicio();
       reconstruirContextoDinamico();
@@ -1241,10 +1245,16 @@ Email: ${email}`;
       poblarSelectorCarta();
       generarCarta();
       actualizarResumenTracker();
-      document.getElementById('compare-count').textContent = ofertasComparar.size;
+      const cmpEl = document.getElementById('compare-count');
+      if (cmpEl) cmpEl.textContent = ofertasComparar.size;
       aplicarFiltrosYRender();
       cargarFeedAutomatico();
-    };
+    }
+
+    window.onload = iniciarDossier;
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+      setTimeout(iniciarDossier, 0);
+    }
   </script>
 </body>
 </html>
