@@ -137,8 +137,9 @@
             <input id="cv-query-input" type="text" oninput="marcarBusquedaManual(); actualizarPortalesDesdeInputs();" placeholder="Ej: sistemas, enfermería, logística, contabilidad..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold" />
           </div>
           <div>
-            <label for="province-select" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincia de empleo</label>
-            <select id="province-select" onchange="actualizarPortalesDesdeInputs()" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold"></select>
+            <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincias de empleo (marca varias)</label>
+            <div id="province-checkbox-list" class="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1 text-xs font-semibold"></div>
+            <p id="provinces-active-summary" class="text-[10px] text-slate-500 mt-1">Seleccionado: España</p>
           </div>
         </div>
 
@@ -153,8 +154,23 @@
 
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs font-bold text-slate-700">17 Portales en vivo (<span id="portal-active-summary">empleo · España</span>)</p>
-        <span class="rounded-full bg-sky-50 border border-sky-200 text-radar-navy px-2.5 py-0.5 text-[10px] font-bold">Enlaces directos</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
+            <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
+          </button>
+          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
+            <i class="fa-brands fa-github"></i> Actualizar en GitHub
+          </a>
+        </div>
       </div>
+      <details class="text-[11px] text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">¿Cómo y cuándo usar «Actualizar en GitHub» y «Recargar ofertas.json»?</summary>
+        <div class="mt-2 space-y-1.5 leading-relaxed">
+          <p><strong>1. «Actualizar en GitHub»</strong> (para buscar ofertas nuevas en internet): abre GitHub Actions para que el bot consulte la API de Adzuna y actualice <code>ofertas.json</code> con vacantes reales. Pulsa <strong>Run workflow</strong> y espera unos 20–30 s hasta ver el check verde.</p>
+          <p><strong>2. «Recargar ofertas.json»</strong> (para refrescar tu pantalla al instante): vuelve a leer <code>ofertas.json</code> sin caché del navegador. Úsalo justo después de que termine el workflow en verde o tras subir un <code>ofertas.json</code> nuevo.</p>
+          <p class="text-slate-500"><em>Resumen: primero «Actualizar en GitHub» y después «Recargar ofertas.json».</em></p>
+        </div>
+      </details>
       <div id="global-portals" class="flex flex-wrap gap-2"></div>
     </div>
   </section>
@@ -480,46 +496,54 @@
     }
 
     function poblarProvincias() {
-      const sel = document.getElementById('province-select');
-      if (!sel) return;
-      sel.innerHTML = PROVINCIAS.map(p => `<option value="${escapeHTML(p)}">${escapeHTML(p)}</option>`).join('');
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return;
+      container.innerHTML = PROVINCIAS.map(p => `
+        <label class="flex items-center gap-2 px-1.5 py-0.5 rounded-lg hover:bg-sky-50 cursor-pointer">
+          <input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="manejarCambioProvincia(this)" class="rounded border-slate-300 text-radar-navy focus:ring-radar-cyan" />
+          <span class="truncate">${escapeHTML(p)}</span>
+        </label>`).join('');
     }
 
-    function categorizarSkill(skill) {
-      const s = skill.toLowerCase();
-      if (['asir', 'linux', 'windows server', 'redes', 'tcp/ip', 'cisco', 'mikrotik', 'virtualización', 'vmware', 'proxmox', 'docker', 'kubernetes', 'cloud', 'aws', 'azure', 'ansible', 'terraform', 'soporte', 'helpdesk'].includes(s)) return 'Sistemas y Redes';
-      if (['ciberseguridad', 'soc', 'siem', 'wazuh', 'splunk', 'firewall', 'fortinet'].includes(s)) return 'Ciberseguridad';
-      if (['electrónica', 'rf', 'soldadura', 'pcba', 'embebido', 'c++', 'aviónica', 'defensa', 'aeroespacial'].includes(s)) return 'Electrónica y Lab';
-      if (['electricidad', 'fotovoltaica', 'enae0108', 'mantenimiento', 'autocad'].includes(s)) return 'Electricidad / Energía';
-      if (['dam', 'daw', 'smr', 'python', 'java', 'javascript', 'react', 'node.js', 'sql', 'git'].includes(s)) return 'Desarrollo y Datos';
-      return 'Otras Competencias';
+    function manejarCambioProvincia(chk) {
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return;
+      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+      if (chk.value === 'España' && chk.checked) {
+        checkboxes.forEach(c => { if (c.value !== 'España') c.checked = false; });
+      } else if (chk.value !== 'España' && chk.checked) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = false;
+      }
+      if (!checkboxes.some(c => c.checked)) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = true;
+      }
+      actualizarPortalesDesdeInputs();
     }
 
-    function reconstruirContextoDinamico() {
-      const areas = new Set(), locs = new Set();
-      OFERTAS_RADAR.forEach(o => { if (o.area) areas.add(o.area); if (o.ubicacion) locs.add(o.ubicacion); });
-      aptitudesCV.forEach(a => {
-        if (a.categoria === 'Sistemas y Redes') areas.add('Sistemas / ASIR');
-        else if (a.categoria === 'Ciberseguridad') areas.add('Ciberseguridad');
-        else if (a.categoria === 'Electrónica y Lab') areas.add('Electrónica / RF');
-        else if (a.categoria === 'Electricidad / Energía') areas.add('Electricidad / Energía');
-        else if (a.categoria === 'Desarrollo y Datos') areas.add('Desarrollo / Datos');
+    function obtenerProvinciasSeleccionadas() {
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return ['España'];
+      const vals = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value).filter(Boolean);
+      if (!vals.length || vals.includes('España')) return ['España'];
+      return vals;
+    }
+
+    function seleccionarProvinciasEnLista(lista) {
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return;
+      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => String(p).toLowerCase());
+      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+      let alguna = false;
+      checkboxes.forEach(c => {
+        const marcar = norm.includes(c.value.toLowerCase());
+        c.checked = marcar;
+        if (marcar) alguna = true;
       });
-      try {
-        const provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]');
-        if (Array.isArray(provs)) provs.forEach(p => { if (p && p !== 'España') locs.add(p); });
-      } catch (e) {}
-
-      PROYECCION_POR_AREA = {};
-      areas.forEach(a => { PROYECCION_POR_AREA[a] = CATALOGO_AREAS_BASE[a] || { inicial: 21000, medio: 28000, senior: 38000, vector: 'Especialización técnica', iaNivel: 'Medio', cert: 'Sector', estudios: 'Formación continua' }; });
-      COORDENADAS_SVG = {};
-      locs.forEach(l => { if (COORDENADAS_BASE[l]) COORDENADAS_SVG[l] = COORDENADAS_BASE[l]; });
-
-      const projSel = document.getElementById('proj-area-filter');
-      if (projSel) {
-        const prev = projSel.value;
-        projSel.innerHTML = '<option value="">Todas las áreas</option>' + Array.from(areas).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
-        if (prev && areas.has(prev)) projSel.value = prev;
+      if (!alguna) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = true;
       }
     }
 
@@ -569,42 +593,22 @@
 
       const qInput = document.getElementById('cv-query-input');
       const qBadge = document.getElementById('cv-query-suggested-badge');
-      const provSel = document.getElementById('province-select');
 
       if (qInput && q) qInput.value = q;
       if (qBadge) {
         if (suggested || filename) qBadge.classList.remove('hidden');
         else qBadge.classList.add('hidden');
       }
+      const listaSeleccion = Array.isArray(provs) && provs.length ? provs : [prov];
+      seleccionarProvinciasEnLista(listaSeleccion);
+    }
       if (provSel) {
-        const match = Array.from(provSel.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
-        provSel.value = match ? match.value : 'España';
-      }
-
-      if (Array.isArray(skills) && skills.length) {
-        aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
-          nombre: sk,
-          categoria: categorizarSkill(sk),
-          nivel: Math.max(60, 95 - idx * 3)
-        }));
-      }
-
-      trayectoriaCV = {
-        exp: Array.isArray(exp) ? exp.slice(0, 6) : [],
-        edu: Array.isArray(edu) ? edu.slice(0, 6) : []
-      };
-
-      if (filename || aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length) {
-        const resBox = document.getElementById('cv-analysis-result');
-        const resStatus = document.getElementById('cv-file-status');
-        const resChips = document.getElementById('cv-keywords-chips');
-        if (resBox) resBox.classList.remove('hidden');
-        if (resStatus) {
-          const provLabel = Array.isArray(provs) && provs.length ? provs.join(', ') : prov;
-          resStatus.textContent = `CV activo: ${filename || 'Perfil local'} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form. · ${provLabel})`;
-        }
-        if (resChips) {
-          resChips.innerHTML = aptitudesCV.slice(0, 8).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s.nombre)}</span>`).join('');
+        const listaSeleccion = Array.isArray(provs) && provs.length ? provs : [prov];
+        Array.from(provSel.options).forEach(opt => {
+          opt.selected = listaSeleccion.some(p => p.toLowerCase() === opt.value.toLowerCase());
+        });
+        if (!Array.from(provSel.selectedOptions).length) {
+          provSel.value = 'España';
         }
       }
     }
@@ -645,9 +649,17 @@
 
     function actualizarPortalesDesdeInputs() {
       const q = (document.getElementById('cv-query-input').value || '').trim() || 'empleo';
-      const l = (document.getElementById('province-select').value || '').trim() || 'España';
-      document.getElementById('portal-active-summary').textContent = `${q} · ${l}`;
-      try { localStorage.setItem('radar_cv_query', q); localStorage.setItem('radar_cv_province', l); } catch (e) {}
+      const provs = obtenerProvinciasSeleccionadas();
+      const l = provs[0] || 'España';
+      const provLabel = provs.join(', ');
+      const activeSum = document.getElementById('provinces-active-summary');
+      if (activeSum) activeSum.textContent = 'Seleccionado: ' + provLabel;
+      document.getElementById('portal-active-summary').textContent = `${q} · ${provLabel}`;
+      try {
+        localStorage.setItem('radar_cv_query', q);
+        localStorage.setItem('radar_cv_province', l);
+        localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
+      } catch (e) {}
       renderPortalesGlobales(construirPortalesPorQuery(q, l));
     }
 
@@ -702,7 +714,7 @@
 
         document.getElementById('cv-query-input').value = query;
         document.getElementById('cv-query-suggested-badge').classList.remove('hidden');
-        if (provs.length) document.getElementById('province-select').value = provs[0];
+        seleccionarProvinciasEnLista(provs.length ? provs : ['España']);
 
         document.getElementById('cv-analysis-result').classList.remove('hidden');
         document.getElementById('cv-file-status').textContent = `CV activo: ${file.name} (${skills.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)`;
@@ -754,8 +766,7 @@
       if (qInput) qInput.value = '';
       const qBadge = document.getElementById('cv-query-suggested-badge');
       if (qBadge) qBadge.classList.add('hidden');
-      const provSel = document.getElementById('province-select');
-      if (provSel) provSel.value = 'España';
+      seleccionarProvinciasEnLista(['España']);
       const srcLbl = document.getElementById('offers-source-label');
       if (srcLbl) srcLbl.innerHTML = 'Se alimenta de <code>ofertas.json</code> y permite seguimiento local.';
 
@@ -777,12 +788,7 @@
         reconstruirContextoDinamico();
         return;
       }
-      const provRaw = (document.getElementById('province-select') && document.getElementById('province-select').value || 'España').trim();
-      let provs = [provRaw];
-      try {
-        const storedProvs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]');
-        if (Array.isArray(storedProvs) && storedProvs.length) provs = storedProvs;
-      } catch (e) {}
+      let provs = obtenerProvinciasSeleccionadas();
       if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Zaragoza', 'Málaga', 'A Coruña'];
 
       const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'empleo');
@@ -1171,7 +1177,19 @@
       const o = OFERTAS_RADAR.find(x => x.id === (sel && sel.value)) || {
         empresa: '[Empresa]',
         titulo: (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim() || '[Puesto]',
-        ubicacion: (document.getElementById('province-select') && document.getElementById('province-select').value || '').trim() || 'España'
+        ubicacion: obtenerProvinciasSeleccionadas()[0] || 'España'
+      };
+      const nombre = (document.getElementById('candidate-name') && document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre]';
+      const email = (document.getElementById('candidate-email') && document.getElementById('candidate-email').value || '').trim() || '[tu@correo.com]';
+      const tel = (document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value || '').trim() || '[Tu Teléfono]';
+      const ta = document.getElementById('cover-letter-text');
+      if (ta) {
+        ta.value = tonoCarta === 'directo'
+          ? `Hola equipo de ${o.empresa},\n\nMe presento para ${o.titulo} en ${o.ubicacion}.\n\n${nombre} · ${tel} · ${email}`
+          : `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
+      }
+    }
+
     function cargarFeedAutomatico(forzado) {
       if (!location.protocol.startsWith('http')) {
         if (forzado) mostrarToast('Sube la web a GitHub Pages o usa un servidor local para recargar ofertas.json');
