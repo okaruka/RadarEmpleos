@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="es" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dossier Interactivo · Adrián Rincón Otero | Madrid · CLM · CyL</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            indra: { navy: '#00425A', cyan: '#00A3E0', slate: '#0F172A' }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .map-marker { cursor: pointer; transition: transform 0.15s ease; }
+    .map-marker:hover { transform: scale(1.12); }
+    @media print { .no-print { display: none !important; } }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased">
+
+  <!-- Toast flotante -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-xl border border-slate-700"></div>
+
+  <!-- Navegación -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 no-print">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-indra-navy to-indra-cyan text-white flex items-center justify-center font-extrabold text-xs shrink-0">AR</div>
+        <div class="leading-tight truncate">
+          <p class="text-xs font-extrabold text-slate-900 truncate">Adrián Rincón Otero</p>
+          <p class="text-[10px] text-slate-500 truncate">Dossier · Madrid · CLM · CyL</p>
+        </div>
+      </div>
+      <nav class="hidden md:flex items-center gap-4 text-xs font-semibold text-slate-600">
+        <a href="#perfil" class="hover:text-indra-navy">Perfil</a>
+        <a href="#aptitudes" class="hover:text-indra-navy">Aptitudes</a>
+        <a href="#trayectoria" class="hover:text-indra-navy">Trayectoria</a>
+        <a href="#mapa" class="hover:text-indra-navy">Mapa</a>
+        <a href="#radar" class="hover:text-indra-navy">Radar (<span id="nav-offers-count">38</span>)</a>
+        <a href="#proyeccion" class="hover:text-indra-navy">Análisis Económico</a>
+        <a href="#carta" class="hover:text-indra-navy">Carta</a>
+      </nav>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="window.print()" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-print"></i>
+          <span class="hidden sm:inline">Imprimir / PDF</span>
+        </button>
+        <button onclick="abrirModalComparador()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-indra-navy border border-sky-200 px-3 py-1.5 text-xs font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-code-compare"></i>
+          <span>Comparar (<span id="compare-count">0</span>)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Banner feed automático -->
+  <div id="auto-feed-banner" class="hidden max-w-7xl mx-auto px-4 sm:px-6 pt-4 no-print">
+    <div class="rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-900 px-4 py-2.5 text-xs flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-bolt text-emerald-600"></i>
+        <span id="auto-feed-text" class="font-semibold">Feed automático activo.</span>
+      </div>
+      <span class="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[10px] font-bold">ofertas.json</span>
+    </div>
+  </div>
+
+  <!-- Hero / Perfil -->
+  <section id="perfil" class="max-w-7xl mx-auto px-4 sm:px-6 py-6">
+    <div class="rounded-3xl bg-gradient-to-br from-indra-slate via-indra-navy to-sky-900 text-white p-6 sm:p-8 shadow-xl">
+      <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+        <div class="space-y-3 max-w-2xl">
+          <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <span class="rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30 px-3 py-0.5">Aranjuez, Madrid</span>
+            <span class="rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-3 py-0.5">Disponible · Sistemas / Electrónica / Ciberseguridad</span>
+          </div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Adrián Rincón Otero</h1>
+          <p class="text-xs sm:text-sm text-slate-200 leading-relaxed">
+            Técnico en <strong>Administración de Sistemas Informáticos en Red (CFGS ASIR)</strong>, <strong>Instalaciones Eléctricas y Automáticas (CFGM)</strong> y certificado <strong>ENAE0108 (Solar Fotovoltaica)</strong>. Experiencia práctica en <strong>INDRAMIND FFE (Indra Group)</strong>, <strong>ICM Aranjuez</strong> y <strong>Electro-Industrial Aranjuez S.L.</strong>
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1 no-print">
+            <button onclick="copiarTexto('adrisfrt@gmail.com', 'Correo copiado: adrisfrt@gmail.com')" class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-envelope text-sky-300"></i> adrisfrt@gmail.com
+            </button>
+            <button onclick="copiarTexto('640 196 434', 'Teléfono copiado: 640 196 434')" class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+              <i class="fa-solid fa-phone text-emerald-300"></i> 640 196 434
+            </button>
+            <a href="#carta" class="rounded-xl bg-indra-cyan hover:bg-sky-400 text-white px-3.5 py-2 text-xs font-bold flex items-center gap-1.5">
+              <i class="fa-solid fa-file-signature"></i> Generar carta
+            </a>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5 sm:min-w-[300px]">
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-sky-300" id="kpi-total">38</p>
+            <p class="text-[10px] text-slate-200">Ofertas activas</p>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-emerald-300" id="kpi-empresas">12</p>
+            <p class="text-[10px] text-slate-200">Empresas</p>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-cyan-300">16</p>
+            <p class="text-[10px] text-slate-200">Zonas cubiertas</p>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-amber-300" id="kpi-max-encaje">96%</p>
+            <p class="text-[10px] text-slate-200">Encaje máximo</p>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-purple-300" id="kpi-avg-encaje">89%</p>
+            <p class="text-[10px] text-slate-200">Afinidad media</p>
+          </div>
+          <div class="rounded-2xl bg-white/10 border border-white/10 p-3 text-center">
+            <p class="text-xl font-extrabold text-teal-300" id="kpi-fp">33</p>
+            <p class="text-[10px] text-slate-200">FP / Técnico</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Formación y Experiencia (CV) -->
+      <div id="cv-grid" class="grid md:grid-cols-2 gap-4 mt-6 pt-6 border-t border-white/10 text-xs"></div>
+    </div>
+  </section>
+
+  <!-- Aptitudes y Conocimientos Clave -->
+  <section id="aptitudes" class="max-w-7xl mx-auto px-4 sm:px-6 pb-6">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Aptitudes y Conocimientos Clave</h2>
+          <p class="text-xs text-slate-500">Filtra por categoría para revisar el nivel técnico en cada área.</p>
+        </div>
+        <div id="skills-filter-bar" class="flex flex-wrap gap-1.5 text-[11px] no-print"></div>
+      </div>
+      <div id="skills-grid" class="grid sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </div>
+  </section>
+
+  <!-- Trayectoria de Adrián (Experiencia / Formación) -->
+  <section id="trayectoria" class="max-w-7xl mx-auto px-4 sm:px-6 pb-6">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Trayectoria de Adrián</h2>
+          <p class="text-xs text-slate-500">Cronograma detallado de experiencia profesional y formación oficial.</p>
+        </div>
+        <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold no-print">
+          <button id="tab-exp" onclick="cambiarTabTrayectoria('exp')" class="rounded-lg bg-white text-indra-navy shadow px-3 py-1.5 transition">Experiencia</button>
+          <button id="tab-edu" onclick="cambiarTabTrayectoria('edu')" class="rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1.5 transition">Formación</button>
+        </div>
+      </div>
+      <div id="trayectoria-content" class="space-y-3"></div>
+    </div>
+  </section>
+
+  <!-- Búsqueda Ampliada en 17 Portales -->
+  <section class="max-w-7xl mx-auto px-4 sm:px-6 pb-6 no-print">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-sm font-extrabold text-slate-900">Búsqueda Ampliada en 17 Portales de Empleo</h2>
+          <p class="text-[11px] text-slate-500">Además de las 38 vacantes analizadas, lanza búsquedas en vivo con tu perfil (ASIR, Redes, Ciberseguridad, Electrónica/RF).</p>
+        </div>
+        <span class="rounded-full bg-sky-50 border border-sky-200 text-indra-navy px-2.5 py-0.5 text-[10px] font-bold">17 enlaces en vivo</span>
+      </div>
+      <div id="global-portals" class="flex flex-wrap gap-2"></div>
+      <details class="mt-3 text-[11px] text-slate-600 bg-slate-50 rounded-xl p-3 border border-slate-200">
+        <summary class="font-bold text-slate-800 cursor-pointer">¿Cómo se actualizan automáticamente las ofertas?</summary>
+        <p class="mt-1.5 leading-relaxed">
+          Al ser un archivo HTML estático, los portales bloquean el rastreo directo desde el navegador. Sin embargo, si subes este archivo junto con <code>ofertas.json</code> y <code>.github/workflows/actualizar_ofertas.yml</code> a GitHub Pages (configurando los secretos gratuitos de Adzuna), las nuevas vacantes se fusionarán automáticamente en el radar, el mapa, los KPIs y el generador de cartas cada mañana.
+        </p>
+      </details>
+    </div>
+  </section>
+
+  <!-- Mapa Vectorial SVG -->
+  <section id="mapa" class="max-w-7xl mx-auto px-4 sm:px-6 pb-6">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
+      <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+        <div>
+          <h2 class="text-base font-extrabold text-slate-900">Mapa Interactivo · Madrid, Castilla-La Mancha y Castilla y León</h2>
+          <p class="text-xs text-slate-500">Pulsa cualquier localidad para filtrar el radar y destacar su ámbito en el Análisis Económico.</p>
+        </div>
+        <button onclick="resetFiltrosOfertas()" class="no-print rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold">Limpiar selección</button>
+      </div>
+      <div class="grid lg:grid-cols-3 gap-4 items-center">
+        <div class="lg:col-span-2 bg-slate-50 rounded-xl border border-slate-200 p-2 overflow-x-auto">
+          <svg id="svg-map" viewBox="0 0 640 420" class="w-full h-auto min-w-[460px]">
+            <!-- Provincias CyL -->
+            <polygon points="100,40 250,35 260,115 110,120" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="165" y="75" font-size="10" fill="#475569" font-weight="700">LEÓN</text>
+            <polygon points="260,35 410,45 400,145 260,125" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="320" y="85" font-size="10" fill="#475569" font-weight="700">BURGOS</text>
+            <polygon points="155,120 285,125 275,205 150,195" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="195" y="158" font-size="10" fill="#475569" font-weight="700">VALLADOLID</text>
+            <polygon points="90,155 155,160 165,245 85,235" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.2" />
+            <text x="98" y="200" font-size="9" fill="#475569" font-weight="700">SALAMANCA</text>
+
+            <!-- Comunidad de Madrid -->
+            <polygon points="285,165 370,158 380,245 280,250" fill="#dbeafe" stroke="#0284c7" stroke-width="2" />
+            <text x="295" y="178" font-size="9" fill="#0369a1" font-weight="800">MADRID</text>
+
+            <!-- Provincias CLM -->
+            <polygon points="370,150 475,145 470,225 380,235" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+            <text x="398" y="172" font-size="9" fill="#166534" font-weight="700">GUADALAJARA</text>
+            <polygon points="440,225 565,220 555,305 430,295" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+            <text x="475" y="265" font-size="9" fill="#166534" font-weight="700">CUENCA</text>
+            <polygon points="215,248 385,248 380,320 205,315" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+            <text x="245" y="295" font-size="9" fill="#166534" font-weight="700">TOLEDO</text>
+            <polygon points="225,315 395,320 390,395 220,390" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+            <text x="275" y="365" font-size="9" fill="#166534" font-weight="700">CIUDAD REAL</text>
+            <polygon points="395,300 545,305 535,390 390,388" fill="#dcfce7" stroke="#4ade80" stroke-width="1.2" />
+            <text x="440" y="355" font-size="9" fill="#166534" font-weight="700">ALBACETE</text>
+
+            <!-- Ríos principales -->
+            <path d="M 385 110 Q 250 155 110 175" fill="none" stroke="#38bdf8" stroke-width="2" stroke-dasharray="4 2" opacity="0.8" />
+            <text x="175" y="138" font-size="8" fill="#0284c7" font-style="italic">Río Duero</text>
+            <path d="M 455 215 Q 345 255 190 275" fill="none" stroke="#0284c7" stroke-width="2.2" opacity="0.8" />
+            <text x="305" y="266" font-size="8" fill="#0369a1" font-style="italic">Río Tajo</text>
+            <path d="M 332 162 Q 336 210 330 246" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.8" />
+            <path d="M 402 182 Q 370 198 338 212" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.8" />
+            <path d="M 455 315 Q 330 345 195 352" fill="none" stroke="#38bdf8" stroke-width="1.8" stroke-dasharray="3 2" opacity="0.7" />
+            <text x="330" y="335" font-size="8" fill="#0284c7" font-style="italic">Río Guadiana</text>
+            <path d="M 505 245 Q 500 315 540 355" fill="none" stroke="#38bdf8" stroke-width="1.6" opacity="0.7" />
+
+            <!-- Sistemas montañosos y autovías -->
+            <text x="242" y="160" font-size="7.5" fill="#64748b" font-weight="600">▲ Sierra de Guadarrama</text>
+            <text x="235" y="328" font-size="7.5" fill="#64748b" font-weight="600">▲ Montes de Toledo</text>
+            <text x="327" y="148" font-size="7" fill="#94a3b8" font-weight="700">A-1</text>
+            <text x="415" y="192" font-size="7" fill="#94a3b8" font-weight="700">A-2</text>
+            <text x="415" y="250" font-size="7" fill="#94a3b8" font-weight="700">A-3</text>
+            <text x="318" y="305" font-size="7" fill="#94a3b8" font-weight="700">A-4</text>
+            <text x="265" y="232" font-size="7" fill="#94a3b8" font-weight="700">A-42</text>
+            <text x="265" y="185" font-size="7" fill="#94a3b8" font-weight="700">A-6</text>
+
+            <!-- Rosa de los vientos -->
+            <g transform="translate(590, 48)">
+              <circle cx="0" cy="0" r="18" fill="white" stroke="#cbd5e1" stroke-width="1" />
+              <text x="0" y="-6" text-anchor="middle" font-size="9" font-weight="800" fill="#00425A">N</text>
+              <line x1="0" y1="-2" x2="0" y2="10" stroke="#00A3E0" stroke-width="2" />
+            </g>
+
+            <!-- Capa dinámica de marcadores -->
+            <g id="map-markers"></g>
+          </svg>
+        </div>
+        <div id="map-zone-summary" class="rounded-xl bg-slate-50 border border-slate-200 p-4 text-xs space-y-2">
+          <p class="font-extrabold text-slate-900">Resumen de la zona</p>
+          <p class="text-slate-600">Haz clic en cualquier localidad del mapa para ver sus ofertas, salario medio inicial y proyección de carrera.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Radar de Ofertas -->
+  <section id="radar" class="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Radar de Ofertas (<span id="offers-count">38</span>)</h2>
+          <p class="text-xs text-slate-500">Filtra por empresa, localidad, área, nivel, salario mínimo o impacto estimado de la IA.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs no-print">
+          <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Guardadas: <strong id="trk-guardadas" class="text-sky-600">0</strong></span>
+          <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Enviadas: <strong id="trk-enviadas" class="text-amber-600">0</strong></span>
+          <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Entrevistas: <strong id="trk-entrevistas" class="text-emerald-600">0</strong></span>
+          <button onclick="exportarTrackerJSON()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-download"></i> Exportar JSON
+          </button>
+          <label class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 font-semibold flex items-center gap-1 cursor-pointer">
+            <i class="fa-solid fa-upload"></i> Importar JSON
+            <input type="file" accept=".json,application/json" onchange="importarTrackerJSON(this)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Barra de búsqueda y selectores -->
+      <div class="grid sm:grid-cols-2 lg:grid-cols-5 gap-2.5 no-print">
+        <div class="lg:col-span-2 relative">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-2.5 text-slate-400 text-xs"></i>
+          <input id="offer-search" type="text" oninput="debouncedSearch()" placeholder="Buscar puesto, empresa, IA, certificación..." class="w-full rounded-xl border border-slate-200 bg-slate-50 pl-8 pr-3 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-indra-cyan" />
+        </div>
+        <select id="offer-min-salary" onchange="aplicarFiltrosYRender()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <option value="0">Salario inicial: Todos</option>
+          <option value="20000">≥ 20.000 €/año</option>
+          <option value="24000">≥ 24.000 €/año</option>
+          <option value="28000">≥ 28.000 €/año</option>
+        </select>
+        <select id="offer-ia-filter" onchange="aplicarFiltrosYRender()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs">
+          <option value="">Impacto IA: Todos</option>
+          <option value="Bajo">Bajo (Alta resiliencia)</option>
+          <option value="Medio">Medio (Copiloto)</option>
+          <option value="Alto">Alto</option>
+          <option value="Muy alto">Muy alto / Dominante</option>
+        </select>
+        <select id="offer-sort-select" onchange="renderOfertas()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold">
+          <option value="afinidad">Ordenar: Afinidad</option>
+          <option value="sal_ini">Salario inicial (Mayor)</option>
+          <option value="sal_sen">Salario senior (Mayor)</option>
+          <option value="ia_menor">Menor impacto IA</option>
+        </select>
+      </div>
+
+      <!-- Chips activos y toggle solo seguidas -->
+      <div class="flex flex-wrap items-center justify-between gap-2 text-xs no-print">
+        <div id="active-filter-chips" class="flex flex-wrap gap-1.5"></div>
+        <div class="flex items-center gap-3">
+          <label class="inline-flex items-center gap-1.5 text-[11px] font-semibold text-slate-600 cursor-pointer">
+            <input id="only-tracked" type="checkbox" onchange="aplicarFiltrosYRender()" class="rounded border-slate-300 text-indra-navy focus:ring-indra-cyan" />
+            Solo candidaturas seguidas
+          </label>
+          <button onclick="resetFiltrosOfertas()" class="text-[11px] font-bold text-rose-600 hover:underline">Limpiar todo</button>
+        </div>
+      </div>
+
+      <!-- Botones de filtro cruzado con conteo numérico -->
+      <div class="space-y-2 text-[11px] no-print">
+        <div>
+          <span class="font-bold text-slate-500 mr-2">Empresa:</span>
+          <span id="filter-companies" class="inline-flex flex-wrap gap-1.5"></span>
+        </div>
+        <div>
+          <span class="font-bold text-slate-500 mr-2">Ubicación:</span>
+          <span id="filter-locations" class="inline-flex flex-wrap gap-1.5"></span>
+        </div>
+        <div>
+          <span class="font-bold text-slate-500 mr-2">Área:</span>
+          <span id="filter-areas" class="inline-flex flex-wrap gap-1.5"></span>
+        </div>
+        <div>
+          <span class="font-bold text-slate-500 mr-2">Nivel:</span>
+          <span id="filter-levels" class="inline-flex flex-wrap gap-1.5"></span>
+        </div>
+      </div>
+
+      <!-- Listado de Ofertas -->
+      <div id="offers-list" class="grid md:grid-cols-2 gap-4 pt-2"></div>
+    </div>
+  </section>
+
+  <!-- Análisis Económico y Plan de Carrera -->
+  <section id="proyeccion" class="max-w-7xl mx-auto px-4 sm:px-6 pb-8">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Análisis Económico y Plan de Carrera</h2>
+          <p class="text-xs text-slate-500">Proyección Salarial, Impacto IA y Estudio Continuo · Dic. 2026</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs no-print">
+          <select id="proj-area-filter" onchange="renderProyeccion()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold">
+            <option value="">Todas las áreas</option>
+          </select>
+          <select id="proj-sort" onchange="renderProyeccion()" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 font-semibold">
+            <option value="growth">Ordenar: Mayor crecimiento (%)</option>
+            <option value="senior">Mayor salario senior</option>
+            <option value="initial">Mayor salario inicial</option>
+          </select>
+        </div>
+      </div>
+      <div id="projection-bars" class="grid sm:grid-cols-2 lg:grid-cols-5 gap-3"></div>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs">
+          <thead>
+            <tr class="border-b border-slate-200 text-slate-500 uppercase text-[10px]">
+              <th class="py-2 pr-3">Ámbito / Área</th>
+              <th class="py-2 pr-3">Inicial (0-1 a.)</th>
+              <th class="py-2 pr-3">Medio (2-4 a.)</th>
+              <th class="py-2 pr-3">Senior (5+ a.)</th>
+              <th class="py-2 pr-3">Vector de mejora</th>
+              <th class="py-2 pr-3">Impacto IA</th>
+              <th class="py-2 pr-3">Estudio continuo y certificaciones</th>
+            </tr>
+          </thead>
+          <tbody id="projection-table-body" class="divide-y divide-slate-100"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- Generador de Carta de Presentación -->
+  <section id="carta" class="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+    <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="text-lg font-extrabold text-slate-900">Generador de Carta de Presentación · Madrid · CLM · CyL</h2>
+          <p class="text-xs text-slate-500">Selecciona una oferta (agrupada por empresa) o pulsa “Usar en carta” desde cualquier tarjeta.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 no-print">
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
+            <button id="tone-formal" onclick="cambiarTonoCarta('formal')" class="rounded-lg bg-white text-indra-navy shadow px-3 py-1 transition">Formal</button>
+            <button id="tone-directo" onclick="cambiarTonoCarta('directo')" class="rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1 transition">Directo / Técnico</button>
+          </div>
+          <button onclick="copiarTexto(document.getElementById('cover-letter-text').value, 'Carta copiada al portapapeles')" class="rounded-xl bg-indra-navy hover:bg-sky-900 text-white px-4 py-2 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-copy"></i> Copiar carta
+          </button>
+        </div>
+      </div>
+      <select id="offer-select" onchange="generarCarta()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold no-print"></select>
+      <textarea id="cover-letter-text" rows="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-sm text-slate-800 leading-relaxed focus:outline-none focus:ring-2 focus:ring-indra-cyan"></textarea>
+    </div>
+  </section>
+
+  <!-- Modal Comparador -->
+  <div id="compare-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm p-4 items-center justify-center no-print">
+    <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[85vh] overflow-y-auto p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">Comparador de Ofertas (máx. 3)</h3>
+        <button onclick="cerrarModalComparador()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="compare-body" class="grid md:grid-cols-3 gap-3 text-xs"></div>
+    </div>
+  </div>
+
+  <script>
+    const FORMACION = [
+      { titulo: 'CFGS Administración de Sistemas Informáticos en Red (ASIR)', centro: 'Salesianos Loyola, Aranjuez' },
+      { titulo: 'CFGM Instalaciones Eléctricas y Automáticas', centro: 'Salesianos Loyola, Aranjuez' },
+      { titulo: 'Certificado ENAE0108 · Montaje y Mantenimiento de Instalaciones Solares Fotovoltaicas', centro: 'Salesianos Loyola, Aranjuez' },
+      { titulo: 'FP Básica Electricidad y Electrónica', centro: 'Salesianos Loyola, Aranjuez' }
+    ];
+
+    const EXPERIENCIA = [
+      { puesto: 'Técnico / Prácticas en INDRAMIND FFE', empresa: 'Indra Group', fecha: '2025 – 2026', desc: 'Apoyo en entornos de sistemas, integración técnica, documentación y soporte en laboratorio/operaciones dentro de Indra Group.' },
+      { puesto: 'Soporte técnico y sistemas', empresa: 'ICM Aranjuez', fecha: '2024 – 2025', desc: 'Mantenimiento de equipos, redes locales, resolución de incidencias N1/N2 y configuración de sistemas Windows/Linux.' },
+      { puesto: 'Instalaciones y mantenimiento eléctrico', empresa: 'Electro-Industrial Aranjuez S.L.', fecha: '2023 – 2024', desc: 'Montaje de cuadros eléctricos, cableado estructurado, diagnóstico de averías y mantenimiento preventivo industrial.' },
+      { puesto: 'Atención y operativa en taller / servicio', empresa: 'Cerrajería López y García · Pizzería Mayor', fecha: '2022 – 2023', desc: 'Trato directo con clientes, trabajo en equipo bajo presión y responsabilidad operativa.' }
+    ];
+
+    const APTITUDES = [
+      { nombre: 'Linux & Windows Server (ASIR)', cat: 'Sistemas y Redes', nivel: 88 },
+      { nombre: 'Redes TCP/IP, Routing y Switching', cat: 'Sistemas y Redes', nivel: 85 },
+      { nombre: 'Virtualización (VMware / Proxmox / Docker)', cat: 'Sistemas y Redes', nivel: 80 },
+      { nombre: 'Fundamentos SIEM, Logs y Hardening', cat: 'Ciberseguridad', nivel: 76 },
+      { nombre: 'Cortafuegos y Seguridad Perimetral', cat: 'Ciberseguridad', nivel: 74 },
+      { nombre: 'Soldadura SMD/PCBA e Instrumentación', cat: 'Electrónica y Lab', nivel: 82 },
+      { nombre: 'Diagnóstico Hardware y Bancos de Prueba', cat: 'Electrónica y Lab', nivel: 84 },
+      { nombre: 'Cuadros Eléctricos y Baja Tensión', cat: 'Electricidad / Energía', nivel: 90 },
+      { nombre: 'Solar Fotovoltaica (ENAE0108)', cat: 'Electricidad / Energía', nivel: 86 },
+      { nombre: 'Documentación Técnica y Soporte', cat: 'Calidad y Procesos', nivel: 88 },
+      { nombre: 'Trabajo en Equipo y Orientación a Calidad', cat: 'Calidad y Procesos', nivel: 92 }
+    ];
+
+    const PORTALES_GLOBALES = [
+      { nombre: 'LinkedIn', url: 'https://www.linkedin.com/jobs/search/?keywords=ASIR%20sistemas%20electronica%20redes&location=Madrid%2C%20Espa%C3%B1a' },
+      { nombre: 'InfoJobs', url: 'https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=ASIR+sistemas+electronica' },
+      { nombre: 'Tecnoempleo', url: 'https://www.tecnoempleo.com/ofertas-trabajo/?te=ASIR+redes+ciberseguridad' },
+      { nombre: 'Indeed', url: 'https://es.indeed.com/jobs?q=sistemas+ASIR+electronica&l=Madrid' },
+      { nombre: 'InfoEmpleo', url: 'https://www.infoempleo.com/trabajo/?search=sistemas+electronica+redes' },
+      { nombre: 'Glassdoor', url: 'https://www.glassdoor.es/Empleo/madrid-empleos-sistemas-SRCH_IL.0,6_IC2664602_KO7,15.htm' },
+      { nombre: 'Trabajos.com', url: 'https://www.trabajos.com/ofertas/?buscar=sistemas+electronica' },
+      { nombre: 'Jobatus', url: 'https://www.jobatus.es/trabajo?q=ASIR+sistemas+redes&l=Madrid' },
+      { nombre: 'Jooble', url: 'https://es.jooble.org/SearchResult?rgns=Madrid&ukw=sistemas%20ASIR%20electronica' },
+      { nombre: 'Milanuncios', url: 'https://www.milanuncios.com/ofertas-de-empleo/?demanda=n&s=electronica%20sistemas' },
+      { nombre: 'Talent.com', url: 'https://es.talent.com/jobs?k=ASIR+sistemas+electronica&l=Madrid' },
+      { nombre: 'Monster', url: 'https://www.monster.es/trabajo/buscar?q=sistemas+ASIR+electronica&where=Madrid' },
+      { nombre: 'Ticjob', url: 'https://www.ticjob.es/esp/busqueda?keywords=ASIR+sistemas+redes' },
+      { nombre: 'Manfred', url: 'https://www.getmanfred.com/ofertas-empleo' },
+      { nombre: 'Randstad', url: 'https://www.randstad.es/candidatos/ofertas-empleo/?k=sistemas+electronica' },
+      { nombre: 'Adecco', url: 'https://www.adecco.es/ofertas-trabajo?k=sistemas+electronica+redes' },
+      { nombre: 'Manpower', url: 'https://www.manpower.es/es/ofertas-empleo?keywords=sistemas+electronica' }
+    ];
+
+    const PROYECCION_POR_AREA = {
+      'Sistemas / ASIR': { inicial: 21500, medio: 29500, senior: 39000, vector: 'Cloud, Linux y automatización Ansible', iaNivel: 'Medio', cert: 'LPIC-1, CCNA, AZ-900 / AWS SAA', herramientas: 'Docker, Kubernetes, Ansible, Terraform', estudios: 'Especialización en Cloud, Linux y Automatización (Ansible/Docker).' },
+      'Ciberseguridad / SOC': { inicial: 23500, medio: 33500, senior: 46000, vector: 'SOC L2, Blue Team y seguridad Cloud', iaNivel: 'Alto', cert: 'CompTIA Security+, eJPT, Fortinet NSE', herramientas: 'Wazuh, Splunk, Wireshark, Nmap', estudios: 'Análisis de logs, SIEM (Splunk/Wazuh) y respuesta ante incidentes con IA.' },
+      'Electrónica / RF': { inicial: 22500, medio: 31000, senior: 41000, vector: 'Laboratorios RF, aviónica e IPC', iaNivel: 'Bajo', cert: 'IPC-A-610 / J-STD-001, LabVIEW', herramientas: 'Osciloscopio, analizador de espectro, Altium', estudios: 'Instrumentación RF, soldadura SMD/PCBA, bancos de prueba y depuración HW.' },
+      'Aeroespacial / Defensa': { inicial: 24500, medio: 34500, senior: 47000, vector: 'AIT, normativa ECSS y defensa', iaNivel: 'Bajo', cert: 'EN 9100, ECSS, DO-178/254', herramientas: 'DOORS, MATLAB, sistemas de test AIT', estudios: 'Integración AIT, verificación de subsistemas, RAMS/ILS y normativa OTAN.' },
+      'Software / Embebido': { inicial: 25000, medio: 35500, senior: 49000, vector: 'Tiempo real, C/C++ y verificación', iaNivel: 'Muy alto', cert: 'MISRA C, FreeRTOS, Kubernetes (CKA)', herramientas: 'C/C++, Python, Git, CI/CD, FreeRTOS', estudios: 'C/C++ en tiempo real, testing automatizado y uso dominante de copilotos IA.' }
+    };
+
+    const COORDENADAS_SVG = {
+      'León': [175, 88], 'Burgos': [335, 98], 'Valladolid': [220, 168], 'Salamanca': [125, 212],
+      'Tres Cantos': [322, 186], 'Madrid': [328, 206], 'San Fernando de Henares': [348, 203],
+      'Torrejón de Ardoz': [360, 198], 'Alcalá de Henares': [374, 194], 'Getafe': [326, 224], 'Aranjuez': [332, 244],
+      'Guadalajara': [408, 184], 'Toledo': [296, 272], 'Cuenca': [485, 250], 'Ciudad Real': [302, 344], 'Albacete': [460, 340]
+    };
+
+    // 38 ofertas completas
+    const OFERTAS_INDRA = [
+      { id:'ind-01', empresa:'Indra / Minsait', titulo:'Técnico/a de Sistemas y Redes Junior (ASIR)', ubicacion:'Aranjuez', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:96, salIni:21000, salSen:36000, ia:'Medio', iaUso:'Copilotos para scripts PowerShell/Bash y ticketing.', iaSal:'Mantiene salarios estables con prima por automatización.', iaCar:'Acelera el salto a SysAdmin Cloud.' },
+      { id:'ind-02', empresa:'Indra / Minsait', titulo:'Ingeniero/a C/C++ Embebido (Defensa)', ubicacion:'Aranjuez', area:'Software / Embebido', nivel:'Ingeniería', afinidad:82, salIni:26000, salSen:48000, ia:'Muy alto', iaUso:'Generación asistida de código, pruebas unitarias y refactorización.', iaSal:'Fuerte diferenciación salarial para quien domine arquitectura.', iaCar:'Paso natural a Arquitecto Embebido.' },
+      { id:'ind-03', empresa:'Indra / Minsait', titulo:'Ingeniero/a RF y Bancos de Prueba', ubicacion:'Aranjuez', area:'Electrónica / RF', nivel:'Ingeniería', afinidad:85, salIni:25500, salSen:45000, ia:'Bajo', iaUso:'Apoyo en procesado de señales y documentación.', iaSal:'Alta resiliencia salarial por trabajo en laboratorio físico.', iaCar:'Proyección a Jefe de Laboratorio RF.' },
+      { id:'ind-04', empresa:'Indra / Minsait', titulo:'Especialista PCBA y Soldadura Manual', ubicacion:'Aranjuez', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:94, salIni:22000, salSen:36000, ia:'Bajo', iaUso:'Inspección óptica asistida (AOI), no sustituye destreza manual.', iaSal:'Muy estable en defensa y aeroespacial.', iaCar:'Certificación IPC trainer o responsable AIT.' },
+      { id:'ind-05', empresa:'Indra / Minsait', titulo:'Técnico/a ILS / RAMS Junior', ubicacion:'Aranjuez', area:'Aeroespacial / Defensa', nivel:'FP / Técnico', afinidad:88, salIni:23000, salSen:40000, ia:'Medio', iaUso:'Síntesis de manuales técnicos y análisis de fallos.', iaSal:'Crecimiento sostenido en grandes contratos públicos.', iaCar:'Evolución a Ingeniero de Soporte Logístico Integrado.' },
+      { id:'ind-06', empresa:'Indra / Minsait', titulo:'Técnico/a de Integración de Sistemas Defensa', ubicacion:'Torrejón de Ardoz', area:'Aeroespacial / Defensa', nivel:'FP / Técnico', afinidad:91, salIni:23500, salSen:42000, ia:'Bajo', iaUso:'Diagnóstico guiado, pero integración presencial crítica.', iaSal:'Alza por escasez de técnicos con habilitación.', iaCar:'Líder de Integración y Pruebas.' },
+      { id:'ind-07', empresa:'Indra / Minsait', titulo:'Administrador/a Linux & Virtualización', ubicacion:'Madrid', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:92, salIni:23000, salSen:41000, ia:'Medio', iaUso:'AIOps para alertas y creación de playbooks Ansible.', iaSal:'Estable al alza con certificaciones Cloud.', iaCar:'Transición directa a DevOps / SRE.' },
+      { id:'ind-08', empresa:'Indra / Minsait', titulo:'Analista SOC Nivel 1 (Ciberseguridad)', ubicacion:'Madrid', area:'Ciberseguridad / SOC', nivel:'FP / Técnico', afinidad:93, salIni:22500, salSen:44000, ia:'Alto', iaUso:'Triaje automático de alertas SIEM y correlación de amenazas.', iaSal:'Polarización: sube para analistas L2/Threat Hunting.', iaCar:'Escalada rápida a SOC L2 o Blue Team.' },
+      { id:'ind-09', empresa:'Indra / Minsait', titulo:'Técnico/a de Soporte Microinformática', ubicacion:'San Fernando de Henares', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:95, salIni:19500, salSen:30000, ia:'Medio', iaUso:'Chatbots internos resuelven dudas básicas; queda campo físico.', iaSal:'Moderado si no se evoluciona a redes/sistemas.', iaCar:'Puerta de entrada ideal para pasar a N2.' },
+      { id:'ind-10', empresa:'Indra / Minsait', titulo:'Técnico/a de Sistemas ATM / Tráfico Aéreo', ubicacion:'San Fernando de Henares', area:'Aeroespacial / Defensa', nivel:'FP / Técnico', afinidad:89, salIni:24500, salSen:45000, ia:'Bajo', iaUso:'Supervisión normativa estricta con IA solo de apoyo.', iaSal:'Excelente progresión y estabilidad.', iaCar:'Ingeniero de Puesta en Marcha internacional.' },
+      { id:'gmv-01', empresa:'GMV', titulo:'Technical Support Specialist', ubicacion:'Tres Cantos', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:90, salIni:22500, salSen:39000, ia:'Medio', iaUso:'Base de conocimiento inteligente y diagnóstico.', iaSal:'Sólido con inglés técnico.', iaCar:'Especialista de Operaciones Espacio.' },
+      { id:'gmv-02', empresa:'GMV', titulo:'Junior Embedded / Test Engineer', ubicacion:'Tres Cantos', area:'Software / Embebido', nivel:'Ingeniería', afinidad:81, salIni:26500, salSen:49000, ia:'Muy alto', iaUso:'Automatización de bancos de test y copilotos C/C++.', iaSal:'Alta recompensa para perfiles híbridos HW/SW.', iaCar:'Responsable de Verificación y Validación.' },
+      { id:'gmv-03', empresa:'GMV', titulo:'Junior IT / Kubernetes Administrator', ubicacion:'Tres Cantos', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:86, salIni:24000, salSen:46000, ia:'Alto', iaUso:'Manifiestos YAML y observabilidad asistidos por IA.', iaSal:'Fuerte demanda y mejora salarial.', iaCar:'Cloud Platform Engineer.' },
+      { id:'gmv-04', empresa:'GMV', titulo:'Técnico/a de Operaciones Satelitales', ubicacion:'Tres Cantos', area:'Aeroespacial / Defensa', nivel:'FP / Técnico', afinidad:88, salIni:24000, salSen:43000, ia:'Bajo', iaUso:'Detección temprana de anomalías en telemetría.', iaSal:'Pluses por turnos y alta especialización.', iaCar:'Controller Senior de Misiones Espaciales.' },
+      { id:'gmv-05', empresa:'GMV', titulo:'Analista de Ciberseguridad Junior', ubicacion:'Valladolid', area:'Ciberseguridad / SOC', nivel:'FP / Técnico', afinidad:87, salIni:21500, salSen:39000, ia:'Alto', iaUso:'Análisis asistido de vulnerabilidades.', iaSal:'Crecimiento rápido en nodos tecnológicos de CyL.', iaCar:'Consultor de Ciberseguridad.' },
+      { id:'sen-01', empresa:'Sener', titulo:'Ingeniería de Comandado y Control', ubicacion:'Tres Cantos', area:'Aeroespacial / Defensa', nivel:'Ingeniería', afinidad:78, salIni:27000, salSen:50000, ia:'Medio', iaUso:'Asistencia en modelado y simulaciones.', iaSal:'Muy competitivo en aeroespacial.', iaCar:'Lead Systems Engineer.' },
+      { id:'sen-02', empresa:'Sener', titulo:'Técnico/a Electrónica y Cableado Espacial', ubicacion:'Tres Cantos', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:92, salIni:23000, salSen:38000, ia:'Bajo', iaUso:'Trabajo manual de alta precisión (ECSS).', iaSal:'Estable con fuerte demanda.', iaCar:'Técnico Senior Sala Limpia.' },
+      { id:'tha-01', empresa:'Thales', titulo:'System Engineering Junior', ubicacion:'Tres Cantos', area:'Aeroespacial / Defensa', nivel:'Ingeniería', afinidad:80, salIni:26000, salSen:47000, ia:'Medio', iaUso:'Trazabilidad de requisitos asistida por IA.', iaSal:'Progresión estructurada multinacional.', iaCar:'Arquitecto de Sistemas Defensa.' },
+      { id:'tha-02', empresa:'Thales', titulo:'Técnico/a de Pruebas Electrónicas', ubicacion:'Madrid', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:90, salIni:22500, salSen:39000, ia:'Bajo', iaUso:'Equipos de medida físicos y validación.', iaSal:'Estable y en crecimiento.', iaCar:'Ingeniero de Test y Calidad.' },
+      { id:'air-01', empresa:'Airbus', titulo:'AIT Shopfloor Technician (Satélites)', ubicacion:'Getafe', area:'Aeroespacial / Defensa', nivel:'FP / Técnico', afinidad:93, salIni:25000, salSen:44000, ia:'Bajo', iaUso:'Montaje e integración física en hangar/sala limpia.', iaSal:'Top sectorial con convenio aeroespacial.', iaCar:'Team Leader de Producción.' },
+      { id:'air-02', empresa:'Airbus', titulo:'Técnico/a de Aviónica y Sistemas Eléctricos', ubicacion:'Getafe', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:94, salIni:25500, salSen:45000, ia:'Bajo', iaUso:'Diagnóstico físico en aeronave y arneses.', iaSal:'Alta estabilidad y beneficios sociales.', iaCar:'Especialista Certificador de Línea.' },
+      { id:'air-03', empresa:'Airbus', titulo:'Soporte IT de Planta (OT/IT)', ubicacion:'Getafe', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:89, salIni:23500, salSen:41000, ia:'Medio', iaUso:'Automatización de soporte y redes industriales.', iaSal:'Buena prima por entorno crítico.', iaCar:'Responsable de Ciberseguridad Industrial.' },
+      { id:'esc-01', empresa:'Escribano M&E', titulo:'Técnico/a de Integración Electromecánica', ubicacion:'Alcalá de Henares', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:92, salIni:22500, salSen:39000, ia:'Bajo', iaUso:'Integración física de estaciones remotas.', iaSal:'Alza por expansión industrial en defensa.', iaCar:'Jefe de Turno de Integración.' },
+      { id:'esc-02', empresa:'Escribano M&E', titulo:'Técnico/a de Redes y Sistemas', ubicacion:'Alcalá de Henares', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:88, salIni:22000, salSen:38000, ia:'Medio', iaUso:'Gestión de redes seguras y ticketing.', iaSal:'Estable con proyección interna.', iaCar:'Administrador de Infraestructura.' },
+      { id:'arq-01', empresa:'ARQUIMEA', titulo:'Técnico/a de Electrónica y Prototipado', ubicacion:'Torrejón de Ardoz', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:91, salIni:22500, salSen:38000, ia:'Bajo', iaUso:'Montaje y depuración de PCB en laboratorio.', iaSal:'Buen margen de mejora por desempeño.', iaCar:'Responsable de Prototipado.' },
+      { id:'met-01', empresa:'Métrica', titulo:'Técnico/a en Electrónica / RF (FP)', ubicacion:'Getafe', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:91, salIni:21500, salSen:36000, ia:'Bajo', iaUso:'Mediciones RF y soporte en laboratorio.', iaSal:'Estable en consultoría de ingeniería.', iaCar:'Paso directo a plantilla de cliente final.' },
+      { id:'ust-01', empresa:'UST', titulo:'Junior Cybersecurity Analyst', ubicacion:'Madrid', area:'Ciberseguridad / SOC', nivel:'FP / Técnico', afinidad:89, salIni:22500, salSen:42000, ia:'Alto', iaUso:'Automatización de respuestas con SOAR e IA.', iaSal:'Fuerte subida tras los 2 primeros años.', iaCar:'Especialista en Seguridad Cloud.' },
+      { id:'sal-01', empresa:'SALESLAND', titulo:'Técnico/a de Redes y Soporte N1', ubicacion:'Madrid', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:87, salIni:19500, salSen:30000, ia:'Medio', iaUso:'Asistentes conversacionales para incidencias N1.', iaSal:'Entrada rápida al sector IT.', iaCar:'Promoción a Técnico de Campo o N2.' },
+      { id:'bao-01', empresa:'Baoss', titulo:'Técnico/a de Sistemas MikroTik / Cisco', ubicacion:'Toledo', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:92, salIni:20500, salSen:34000, ia:'Medio', iaUso:'Monitorización proactiva de enlaces.', iaSal:'Muy competitivo para la zona de Toledo.', iaCar:'Ingeniero de Redes Senior.' },
+      { id:'sed-01', empresa:'Sedecal', titulo:'Técnico/a de Electrónica y Rayos X', ubicacion:'Alcalá de Henares', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:90, salIni:23000, salSen:39000, ia:'Bajo', iaUso:'Calibración y diagnóstico físico médico.', iaSal:'Alta estabilidad en sector salud.', iaCar:'Field Service Engineer internacional.' },
+      { id:'cis-01', empresa:'CISET', titulo:'Técnico/a de Sistemas y Seguridad (ASIR)', ubicacion:'Guadalajara', area:'Ciberseguridad / SOC', nivel:'FP / Técnico', afinidad:93, salIni:21500, salSen:38000, ia:'Alto', iaUso:'Seguridad gestionada con apoyo de IA.', iaSal:'Crecimiento rápido cerca del corredor Henares.', iaCar:'Arquitecto de Seguridad Gestionada.' },
+      { id:'ind-11', empresa:'Indra / Minsait', titulo:'Técnico/a de Soporte y Redes (CLM)', ubicacion:'Ciudad Real', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:89, salIni:20000, salSen:33000, ia:'Medio', iaUso:'Soporte remoto asistido.', iaSal:'Buena calidad de vida frente al coste local.', iaCar:'Responsable de Cuenta Técnica.' },
+      { id:'ind-12', empresa:'Indra / Minsait', titulo:'Analista Junior Ciberseguridad', ubicacion:'León', area:'Ciberseguridad / SOC', nivel:'FP / Técnico', afinidad:90, salIni:21000, salSen:38000, ia:'Alto', iaUso:'Entorno INCIBE con herramientas IA avanzadas.', iaSal:'Polo nacional de ciberseguridad al alza.', iaCar:'Especialista en Forense / Red Team.' },
+      { id:'ind-13', empresa:'Indra / Minsait', titulo:'Técnico/a de Sistemas y Cloud', ubicacion:'Cuenca', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:85, salIni:19500, salSen:32000, ia:'Medio', iaUso:'Automatización de tareas rutinarias.', iaSal:'Estable con opción híbrida.', iaCar:'SysAdmin Senior.' },
+      { id:'ind-14', empresa:'Indra / Minsait', titulo:'Técnico/a de Mantenimiento Electrónico', ubicacion:'Albacete', area:'Electrónica / RF', nivel:'FP / Técnico', afinidad:88, salIni:21000, salSen:35000, ia:'Bajo', iaUso:'Mantenimiento presencial aeronáutico/defensa.', iaSal:'Estable en entorno helicópteros.', iaCar:'Supervisor de Mantenimiento.' },
+      { id:'ind-15', empresa:'Indra / Minsait', titulo:'Técnico/a de Sistemas y Redes (CyL)', ubicacion:'Burgos', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:86, salIni:20500, salSen:34000, ia:'Medio', iaUso:'Soporte de infraestructuras y redes.', iaSal:'Estable en entorno industrial.', iaCar:'SysAdmin Senior.' },
+      { id:'ind-16', empresa:'Indra / Minsait', titulo:'Técnico/a de Soporte IT Junior', ubicacion:'Salamanca', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:84, salIni:19500, salSen:31000, ia:'Medio', iaUso:'Ticketing y soporte remoto N1/N2.', iaSal:'Acorde al coste de vida local.', iaCar:'Especialista de Sistemas.' },
+      { id:'gmv-06', empresa:'GMV', titulo:'Técnico/a de Sistemas y Virtualización', ubicacion:'Valladolid', area:'Sistemas / ASIR', nivel:'FP / Técnico', afinidad:88, salIni:21500, salSen:37000, ia:'Medio', iaUso:'Automatización de despliegues VM/Linux.', iaSal:'Competitivo en CyL.', iaCar:'DevOps / Cloud Engineer.' }
+    ];
+
+    let filtroEmpresas = [];
+    let filtroAreas = [];
+    let filtroUbicaciones = [];
+    let filtroNiveles = [];
+    let filtroAptitud = 'Todas';
+    let tabTrayectoria = 'exp';
+    let tonoCarta = 'formal';
+    let trackerState = JSON.parse(localStorage.getItem('dossier_adrian_tracker') || '{}');
+    let ofertasComparar = new Set(JSON.parse(localStorage.getItem('dossier_adrian_comparar') || '[]'));
+    let debounceTimer = null;
+
+    function fmtEuro(n) {
+      return Number(n || 0).toLocaleString('es-ES') + ' €';
+    }
+
+    function pesoIA(nivel) {
+      if (nivel === 'Bajo') return 1;
+      if (nivel === 'Medio') return 2;
+      if (nivel === 'Alto') return 3;
+      return 4;
+    }
+
+    function badgeIA(nivel) {
+      if (nivel === 'Bajo') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (nivel === 'Medio') return 'bg-sky-50 text-sky-700 border-sky-200';
+      if (nivel === 'Alto') return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-rose-50 text-rose-700 border-rose-200';
+    }
+
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function copiarTexto(texto, msg) {
+      const fallback = () => {
+        const ta = document.createElement('textarea');
+        ta.value = texto;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try { document.execCommand('copy'); } catch (e) {}
+        document.body.removeChild(ta);
+        mostrarToast(msg || 'Copiado al portapapeles');
+      };
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(texto).then(() => mostrarToast(msg || 'Copiado al portapapeles')).catch(fallback);
+      } else {
+        fallback();
+      }
+    }
+
+    function actualizarKPIs() {
+      document.getElementById('kpi-total').textContent = OFERTAS_INDRA.length;
+      const navCount = document.getElementById('nav-offers-count');
+      if (navCount) navCount.textContent = OFERTAS_INDRA.length;
+      document.getElementById('kpi-empresas').textContent = new Set(OFERTAS_INDRA.map(o => o.empresa)).size;
+      document.getElementById('kpi-max-encaje').textContent = Math.max(...OFERTAS_INDRA.map(o => o.afinidad)) + '%';
+      document.getElementById('kpi-avg-encaje').textContent = Math.round(OFERTAS_INDRA.reduce((s, o) => s + o.afinidad, 0) / OFERTAS_INDRA.length) + '%';
+      document.getElementById('kpi-fp').textContent = OFERTAS_INDRA.filter(o => o.nivel === 'FP / Técnico').length;
+    }
+
+    function renderCV() {
+      const grid = document.getElementById('cv-grid');
+      if (!grid) return;
+      grid.innerHTML = `
+        <div>
+          <p class="font-bold uppercase tracking-wider text-sky-300 text-[10px] mb-2">Formación Oficial</p>
+          <ul class="space-y-1.5 text-slate-100">
+            ${FORMACION.map(f => `<li><strong>${f.titulo}</strong><span class="block text-slate-300 text-[11px]">${f.centro}</span></li>`).join('')}
+          </ul>
+        </div>
+        <div>
+          <p class="font-bold uppercase tracking-wider text-emerald-300 text-[10px] mb-2">Experiencia Destacada</p>
+          <ul class="space-y-1.5 text-slate-100">
+            ${EXPERIENCIA.map(e => `<li><strong>${e.puesto}</strong> · ${e.empresa}<span class="block text-slate-300 text-[11px]">${e.fecha}</span></li>`).join('')}
+          </ul>
+        </div>`;
+    }
+
+    function renderPortalesGlobales() {
+      const el = document.getElementById('global-portals');
+      if (!el) return;
+      el.innerHTML = PORTALES_GLOBALES.map(p => `
+        <a href="${p.url}" target="_blank" rel="noopener" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-indra-navy transition flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-indra-cyan"></i> ${p.nombre}
+        </a>`).join('');
+    }
+
+    function renderAptitudes() {
+      const cats = ['Todas', 'Sistemas y Redes', 'Ciberseguridad', 'Electrónica y Lab', 'Electricidad / Energía', 'Calidad y Procesos'];
+      document.getElementById('skills-filter-bar').innerHTML = cats.map(c => {
+        const active = filtroAptitud === c;
+        return `<button onclick="filtroAptitud='${c}';renderAptitudes()" class="rounded-lg px-2.5 py-1 border font-semibold ${active ? 'bg-indra-navy text-white border-indra-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${c}</button>`;
+      }).join('');
+      const items = filtroAptitud === 'Todas' ? APTITUDES : APTITUDES.filter(a => a.cat === filtroAptitud);
+      document.getElementById('skills-grid').innerHTML = items.map(a => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+          <div class="flex items-center justify-between gap-2 text-xs">
+            <span class="font-bold text-slate-900">${a.nombre}</span>
+            <span class="font-extrabold text-indra-navy">${a.nivel}%</span>
+          </div>
+          <p class="text-[10px] text-slate-500">${a.cat}</p>
+          <div class="w-full bg-slate-200 rounded-full h-2 overflow-hidden">
+            <div class="bg-gradient-to-r from-indra-navy to-indra-cyan h-2 rounded-full transition-all duration-500" style="width:${a.nivel}%"></div>
+          </div>
+        </div>`).join('');
+    }
+
+    function cambiarTabTrayectoria(tab) {
+      tabTrayectoria = tab;
+      const bExp = document.getElementById('tab-exp');
+      const bEdu = document.getElementById('tab-edu');
+      if (tab === 'exp') {
+        bExp.className = 'rounded-lg bg-white text-indra-navy shadow px-3 py-1.5 transition';
+        bEdu.className = 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1.5 transition';
+      } else {
+        bEdu.className = 'rounded-lg bg-white text-indra-navy shadow px-3 py-1.5 transition';
+        bExp.className = 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1.5 transition';
+      }
+      renderTrayectoria();
+    }
+
+    function renderTrayectoria() {
+      const el = document.getElementById('trayectoria-content');
+      if (!el) return;
+      if (tabTrayectoria === 'exp') {
+        el.innerHTML = EXPERIENCIA.map(e => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4 flex flex-col sm:flex-row sm:items-start justify-between gap-2">
+            <div>
+              <p class="text-sm font-extrabold text-slate-900">${e.puesto}</p>
+              <p class="text-xs font-bold text-indra-cyan">${e.empresa}</p>
+              <p class="text-xs text-slate-600 mt-1">${e.desc}</p>
+            </div>
+            <span class="shrink-0 rounded-full bg-white border border-slate-200 px-3 py-0.5 text-[10px] font-bold text-slate-600">${e.fecha || 'Reciente'}</span>
+          </div>`).join('');
+      } else {
+        el.innerHTML = FORMACION.map(f => `
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-4">
+            <p class="text-sm font-extrabold text-slate-900">${f.titulo}</p>
+            <p class="text-xs font-semibold text-indra-navy mt-0.5">${f.centro}</p>
+          </div>`).join('');
+      }
+    }
+
+    function toggleValorArray(arr, val) {
+      const i = arr.indexOf(val);
+      if (i >= 0) arr.splice(i, 1); else arr.push(val);
+    }
+
+    function toggleFiltroEmpresa(e) { toggleValorArray(filtroEmpresas, e); aplicarFiltrosYRender(); }
+    function toggleFiltroArea(a) { toggleValorArray(filtroAreas, a); aplicarFiltrosYRender(); }
+    function toggleFiltroUbicacion(u) { toggleValorArray(filtroUbicaciones, u); aplicarFiltrosYRender(); }
+    function toggleFiltroNivel(n) { toggleValorArray(filtroNiveles, n); aplicarFiltrosYRender(); }
+
+    function resetFiltrosOfertas() {
+      filtroEmpresas = [];
+      filtroAreas = [];
+      filtroUbicaciones = [];
+      filtroNiveles = [];
+      document.getElementById('offer-search').value = '';
+      document.getElementById('offer-min-salary').value = '0';
+      document.getElementById('offer-ia-filter').value = '';
+      document.getElementById('only-tracked').checked = false;
+      aplicarFiltrosYRender();
+      mostrarToast('Filtros restablecidos');
+    }
+
+    function debouncedSearch() {
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(aplicarFiltrosYRender, 150);
+    }
+
+    function obtenerOfertasFiltradas(opts) {
+      opts = opts || {};
+      const q = (document.getElementById('offer-search').value || '').toLowerCase().trim();
+      const minSal = Number(document.getElementById('offer-min-salary').value || 0);
+      const iaFil = document.getElementById('offer-ia-filter').value;
+      const onlyTrk = document.getElementById('only-tracked').checked;
+
+      return OFERTAS_INDRA.filter(o => {
+        if (!opts.ignorarEmpresa && filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
+        if (!opts.ignorarArea && filtroAreas.length && !filtroAreas.includes(o.area)) return false;
+        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(o.ubicacion)) return false;
+        if (!opts.ignorarNivel && filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
+        if (minSal > 0 && o.salIni < minSal) return false;
+        if (iaFil && o.ia !== iaFil) return false;
+        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+        if (onlyTrk && st === 'Sin aplicar') return false;
+        if (q) {
+          const p = PROYECCION_POR_AREA[o.area] || {};
+          const hay = [o.empresa, o.titulo, o.ubicacion, o.area, o.nivel, o.ia, o.iaUso, o.iaSal, o.iaCar, p.cert, p.estudios, p.herramientas].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+    }
+
+    function renderFiltros() {
+      const empresas = Array.from(new Set(OFERTAS_INDRA.map(o => o.empresa))).sort();
+      const baseEmp = obtenerOfertasFiltradas({ ignorarEmpresa: true });
+      document.getElementById('filter-companies').innerHTML = empresas.map(e => {
+        const cnt = baseEmp.filter(o => o.empresa === e).length;
+        const active = filtroEmpresas.includes(e);
+        return `<button onclick="toggleFiltroEmpresa('${e.replace(/'/g, "\\'")}')" class="rounded-lg px-2 py-0.5 border font-semibold ${active ? 'bg-indra-navy text-white border-indra-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${e} (${cnt})</button>`;
+      }).join('');
+
+      const areas = Object.keys(PROYECCION_POR_AREA);
+      const baseArea = obtenerOfertasFiltradas({ ignorarArea: true });
+      document.getElementById('filter-areas').innerHTML = areas.map(a => {
+        const cnt = baseArea.filter(o => o.area === a).length;
+        const active = filtroAreas.includes(a);
+        return `<button onclick="toggleFiltroArea('${a}')" class="rounded-lg px-2.5 py-1 border font-semibold ${active ? 'bg-indra-navy text-white border-indra-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${a} (${cnt})</button>`;
+      }).join('');
+
+      const locs = Object.keys(COORDENADAS_SVG);
+      const baseLoc = obtenerOfertasFiltradas({ ignorarUbicacion: true });
+      document.getElementById('filter-locations').innerHTML = locs.map(l => {
+        const cnt = baseLoc.filter(o => o.ubicacion === l).length;
+        const active = filtroUbicaciones.includes(l);
+        return `<button onclick="toggleFiltroUbicacion('${l}')" class="rounded-lg px-2 py-0.5 border font-semibold ${active ? 'bg-indra-cyan text-white border-indra-cyan' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${l} (${cnt})</button>`;
+      }).join('');
+
+      const niveles = ['FP / Técnico', 'Ingeniería'];
+      const baseNiv = obtenerOfertasFiltradas({ ignorarNivel: true });
+      document.getElementById('filter-levels').innerHTML = niveles.map(n => {
+        const cnt = baseNiv.filter(o => o.nivel === n).length;
+        const active = filtroNiveles.includes(n);
+        return `<button onclick="toggleFiltroNivel('${n}')" class="rounded-lg px-2.5 py-0.5 border font-semibold ${active ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-slate-100'}">${n} (${cnt})</button>`;
+      }).join('');
+
+      const chips = [];
+      filtroEmpresas.forEach(e => chips.push(`<span class="inline-flex items-center gap-1 rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 text-[10px] font-bold">${e} <button onclick="toggleFiltroEmpresa('${e.replace(/'/g, "\\'")}')" class="hover:text-rose-600">×</button></span>`));
+      filtroAreas.forEach(a => chips.push(`<span class="inline-flex items-center gap-1 rounded-full bg-sky-100 text-indra-navy px-2.5 py-0.5 text-[10px] font-bold">${a} <button onclick="toggleFiltroArea('${a}')" class="hover:text-rose-600">×</button></span>`));
+      filtroUbicaciones.forEach(u => chips.push(`<span class="inline-flex items-center gap-1 rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">${u} <button onclick="toggleFiltroUbicacion('${u}')" class="hover:text-rose-600">×</button></span>`));
+      filtroNiveles.forEach(n => chips.push(`<span class="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">${n} <button onclick="toggleFiltroNivel('${n}')" class="hover:text-rose-600">×</button></span>`));
+      document.getElementById('active-filter-chips').innerHTML = chips.join('');
+    }
+
+    function renderMapaLocalidades() {
+      const g = document.getElementById('map-markers');
+      if (!g) return;
+      let html = '';
+      Object.keys(COORDENADAS_SVG).forEach(loc => {
+        const [x, y] = COORDENADAS_SVG[loc];
+        const items = OFERTAS_INDRA.filter(o => o.ubicacion === loc);
+        const count = items.length;
+        const avgK = count ? Math.round(items.reduce((s, o) => s + o.salIni, 0) / count / 1000) : 0;
+        const active = filtroUbicaciones.includes(loc);
+        const r = Math.max(7, Math.min(13, 6 + count * 1.4));
+        const fill = active ? '#00A3E0' : (count > 0 ? '#00425A' : '#94a3b8');
+        const showLabel = ['Tres Cantos', 'Aranjuez', 'Valladolid', 'León', 'Burgos', 'Salamanca', 'Toledo', 'Cuenca', 'Ciudad Real', 'Albacete', 'Guadalajara'].includes(loc);
+        html += `<g class="map-marker" onclick="toggleFiltroUbicacion('${loc}')">
+          <title>${loc}: ${count} ofertas (~${avgK}k € inicial)</title>
+          <circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" stroke="#ffffff" stroke-width="2" />
+          <text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8" fill="#ffffff" font-weight="800">${count}</text>
+          ${showLabel ? `<text x="${x}" y="${y - r - 3}" text-anchor="middle" font-size="7.5" fill="#0f172a" font-weight="700">${loc} (~${avgK}k)</text>` : ''}
+        </g>`;
+      });
+      g.innerHTML = html;
+
+      const filtradas = obtenerOfertasFiltradas();
+      const media = filtradas.length ? Math.round(filtradas.reduce((s, o) => s + o.salIni, 0) / filtradas.length) : 0;
+      const mediaSen = filtradas.length ? Math.round(filtradas.reduce((s, o) => s + o.salSen, 0) / filtradas.length) : 0;
+      document.getElementById('map-zone-summary').innerHTML = `
+        <p class="font-extrabold text-slate-900">Resumen de selección</p>
+        <p class="text-slate-600"><strong>${filtradas.length}</strong> ofertas visibles</p>
+        <p class="text-slate-600">Salario medio inicial: <strong class="text-indra-navy">${fmtEuro(media)}</strong></p>
+        <p class="text-slate-600">Proyección senior: <strong class="text-emerald-700">${fmtEuro(mediaSen)}</strong></p>
+        <p class="text-[11px] text-slate-500">${filtroUbicaciones.length ? 'Localidades: ' + filtroUbicaciones.join(', ') : 'Mostrando las 16 localidades.'}</p>
+      `;
+    }
+
+    function renderOfertas() {
+      const filtradas = obtenerOfertasFiltradas();
+      const sortVal = document.getElementById('offer-sort-select').value;
+      if (sortVal === 'afinidad') filtradas.sort((a, b) => b.afinidad - a.afinidad);
+      else if (sortVal === 'sal_ini') filtradas.sort((a, b) => b.salIni - a.salIni);
+      else if (sortVal === 'sal_sen') filtradas.sort((a, b) => b.salSen - a.salSen);
+      else if (sortVal === 'ia_menor') filtradas.sort((a, b) => pesoIA(a.ia) - pesoIA(b.ia));
+
+      document.getElementById('offers-count').textContent = filtradas.length;
+      const list = document.getElementById('offers-list');
+      if (!filtradas.length) {
+        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas que coincidan con los filtros actuales.</div>`;
+        return;
+      }
+
+      list.innerHTML = filtradas.map(o => {
+        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+        const nota = ((trackerState[o.id] && trackerState[o.id].nota) || '').replace(/"/g, '&quot;');
+        const borderSt = st === 'Entrevista' ? 'border-l-4 border-l-emerald-500' : (st === 'Enviada' ? 'border-l-4 border-l-amber-400' : (st === 'Guardada' ? 'border-l-4 border-l-sky-500' : ''));
+        const isCmp = ofertasComparar.has(o.id);
+        const p = PROYECCION_POR_AREA[o.area] || {};
+        const qEnc = encodeURIComponent(o.titulo + ' ' + o.empresa);
+        const lEnc = encodeURIComponent(o.ubicacion);
+        const badgeAuto = o.esAuto ? `<span class="rounded-full bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-0.5 text-[9px] font-bold">AUTO</span>` : '';
+
+        return `
+          <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3 ${borderSt}">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-indra-cyan flex items-center gap-1.5">${o.empresa} · ${o.ubicacion} ${badgeAuto}</p>
+                <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${o.titulo}</h3>
+                <p class="text-[11px] text-slate-500">${o.area} · ${o.nivel}</p>
+              </div>
+              <div class="flex flex-col items-end gap-1 shrink-0">
+                <span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">${o.afinidad}% afinidad</span>
+                <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">IA: ${o.ia}</span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+              <span>Rango estimado:</span>
+              <strong class="text-indra-navy">${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</strong>
+            </div>
+
+            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+              <div class="rounded-lg bg-slate-50 p-2 border border-slate-100"><p class="font-bold text-slate-700">Uso dominante IA</p><p class="text-slate-500 mt-0.5">${o.iaUso}</p></div>
+              <div class="rounded-lg bg-slate-50 p-2 border border-slate-100"><p class="font-bold text-slate-700">Impacto salarios</p><p class="text-slate-500 mt-0.5">${o.iaSal}</p></div>
+              <div class="rounded-lg bg-slate-50 p-2 border border-slate-100"><p class="font-bold text-slate-700">Avance carrera</p><p class="text-slate-500 mt-0.5">${o.iaCar}</p></div>
+            </div>
+
+            <details class="text-[11px] text-slate-600 bg-slate-50 rounded-xl px-3 py-2 border border-slate-100">
+              <summary class="font-bold text-slate-800 cursor-pointer">Estudios futuros, certificaciones, herramientas y portales</summary>
+              <p class="mt-1"><strong>Estudios futuros:</strong> ${p.estudios || '-'}</p>
+              <p class="mt-0.5"><strong>Certificaciones clave:</strong> ${p.cert || '-'}</p>
+              <p class="mt-0.5"><strong>Herramientas a dominar:</strong> ${p.herramientas || '-'}</p>
+              <div class="flex flex-wrap gap-2 mt-2 text-[10px] font-bold text-sky-700">
+                ${o.url ? `<a target="_blank" rel="noopener" href="${o.url}" class="text-emerald-700 hover:underline">Oferta directa</a>` : ''}
+                <a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=${qEnc}&location=${lEnc}" class="hover:underline">LinkedIn</a>
+                <a target="_blank" rel="noopener" href="https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${qEnc}" class="hover:underline">InfoJobs</a>
+                <a target="_blank" rel="noopener" href="https://www.tecnoempleo.com/ofertas-trabajo/?te=${qEnc}" class="hover:underline">Tecnoempleo</a>
+                <a target="_blank" rel="noopener" href="https://es.indeed.com/jobs?q=${qEnc}&l=${lEnc}" class="hover:underline">Indeed</a>
+                <a target="_blank" rel="noopener" href="https://www.infoempleo.com/trabajo/?search=${qEnc}" class="hover:underline">InfoEmpleo</a>
+                <a target="_blank" rel="noopener" href="https://www.trabajos.com/ofertas/?buscar=${qEnc}" class="hover:underline">Trabajos.com</a>
+                <a target="_blank" rel="noopener" href="https://www.jobatus.es/trabajo?q=${qEnc}&l=${lEnc}" class="hover:underline">Jobatus</a>
+                <a target="_blank" rel="noopener" href="https://es.jooble.org/SearchResult?rgns=${lEnc}&ukw=${qEnc}" class="hover:underline">Jooble</a>
+                <a target="_blank" rel="noopener" href="https://es.talent.com/jobs?k=${qEnc}&l=${lEnc}" class="hover:underline">Talent.com</a>
+                <a target="_blank" rel="noopener" href="https://www.monster.es/trabajo/buscar?q=${qEnc}&where=${lEnc}" class="hover:underline">Monster</a>
+                <a target="_blank" rel="noopener" href="https://www.ticjob.es/esp/busqueda?keywords=${qEnc}" class="hover:underline">Ticjob</a>
+                <a target="_blank" rel="noopener" href="https://www.getmanfred.com/ofertas-empleo" class="hover:underline">Manfred</a>
+                <a target="_blank" rel="noopener" href="https://www.randstad.es/candidatos/ofertas-empleo/?k=${qEnc}" class="hover:underline">Randstad</a>
+                <a target="_blank" rel="noopener" href="https://www.adecco.es/ofertas-trabajo?k=${qEnc}" class="hover:underline">Adecco</a>
+                <a target="_blank" rel="noopener" href="https://www.manpower.es/es/ofertas-empleo?keywords=${qEnc}" class="hover:underline">Manpower</a>
+              </div>
+            </details>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 no-print">
+              <select onchange="actualizarEstadoOferta('${o.id}', this.value)" class="rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-semibold">
+                <option value="Sin aplicar" ${st === 'Sin aplicar' ? 'selected' : ''}>Sin aplicar</option>
+                <option value="Guardada" ${st === 'Guardada' ? 'selected' : ''}>Guardada</option>
+                <option value="Enviada" ${st === 'Enviada' ? 'selected' : ''}>Enviada</option>
+                <option value="Entrevista" ${st === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
+              </select>
+              <div class="flex items-center gap-1.5">
+                <button onclick="copiarTexto('${o.empresa.replace(/'/g, "\\'")} - ${o.titulo.replace(/'/g, "\\'")} (${o.ubicacion})', 'Resumen copiado')" class="rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-2 py-1 text-[11px] font-semibold"><i class="fa-solid fa-copy"></i></button>
+                <button onclick="toggleCompararOferta('${o.id}')" class="rounded-lg border px-2.5 py-1 text-[11px] font-bold ${isCmp ? 'bg-indra-cyan text-white border-indra-cyan' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${isCmp ? 'Comparando' : 'Comparar'}</button>
+                <button onclick="usarOfertaEnCarta('${o.id}')" class="rounded-lg bg-indra-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold">Usar en carta</button>
+              </div>
+            </div>
+
+            <div class="no-print">
+              <input type="text" value="${nota}" oninput="actualizarNotaOferta('${o.id}', this.value)" placeholder="Nota rápida (fecha entrevista, contacto, enlace exacto)..." class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] focus:outline-none focus:ring-2 focus:ring-indra-cyan" />
+            </div>
+          </article>`;
+      }).join('');
+    }
+
+    function renderProyeccion() {
+      const filtradas = obtenerOfertasFiltradas();
+      const areasActivas = new Set(filtradas.map(o => o.area));
+      const hayFiltro = (filtradas.length < OFERTAS_INDRA.length);
+      const areaSel = document.getElementById('proj-area-filter').value;
+      const sortSel = document.getElementById('proj-sort').value;
+
+      let areas = Object.keys(PROYECCION_POR_AREA);
+      if (areaSel) areas = areas.filter(a => a === areaSel);
+
+      if (sortSel === 'growth') {
+        areas.sort((a, b) => ((PROYECCION_POR_AREA[b].senior - PROYECCION_POR_AREA[b].inicial) / PROYECCION_POR_AREA[b].inicial) - ((PROYECCION_POR_AREA[a].senior - PROYECCION_POR_AREA[a].inicial) / PROYECCION_POR_AREA[a].inicial));
+      } else if (sortSel === 'senior') {
+        areas.sort((a, b) => PROYECCION_POR_AREA[b].senior - PROYECCION_POR_AREA[a].senior);
+      } else {
+        areas.sort((a, b) => PROYECCION_POR_AREA[b].inicial - PROYECCION_POR_AREA[a].inicial);
+      }
+
+      document.getElementById('projection-bars').innerHTML = areas.map(a => {
+        const p = PROYECCION_POR_AREA[a];
+        const activa = !hayFiltro || areasActivas.has(a);
+        const count = filtradas.filter(o => o.area === a).length;
+        const pctIni = Math.round((p.inicial / 50000) * 100);
+        const pctMed = Math.round((p.medio / 50000) * 100);
+        const pctSen = Math.round((p.senior / 50000) * 100);
+        const growth = Math.round(((p.senior - p.inicial) / p.inicial) * 100);
+        return `
+          <div class="rounded-xl border p-3 transition space-y-2 ${activa ? 'bg-white border-sky-300 shadow-sm' : 'bg-slate-50 border-slate-200 opacity-40'}">
+            <div class="flex items-center justify-between gap-1">
+              <span class="text-[11px] font-extrabold text-slate-900 truncate">${a}</span>
+              <span class="rounded-full bg-emerald-100 text-emerald-800 px-1.5 py-0.5 text-[9px] font-bold">+${growth}%</span>
+            </div>
+            ${hayFiltro && activa ? `<span class="inline-block rounded-full bg-sky-100 text-indra-navy px-2 py-0.5 text-[9px] font-bold">${count} en filtros</span>` : ''}
+            <div class="space-y-1 text-[9px]">
+              <div class="flex justify-between"><span>Inicial</span><strong>${fmtEuro(p.inicial)}</strong></div>
+              <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-slate-500 h-1.5 rounded-full" style="width:${pctIni}%"></div></div>
+              <div class="flex justify-between"><span>Medio 2–4 a.</span><strong>${fmtEuro(p.medio)}</strong></div>
+              <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-sky-500 h-1.5 rounded-full" style="width:${pctMed}%"></div></div>
+              <div class="flex justify-between"><span>Senior 5+ a.</span><strong>${fmtEuro(p.senior)}</strong></div>
+              <div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-indra-navy h-1.5 rounded-full" style="width:${pctSen}%"></div></div>
+            </div>
+          </div>`;
+      }).join('');
+
+      document.getElementById('projection-table-body').innerHTML = areas.map(a => {
+        const p = PROYECCION_POR_AREA[a];
+        const activa = !hayFiltro || areasActivas.has(a);
+        return `
+          <tr class="${activa ? 'bg-white' : 'bg-slate-50 opacity-40'}">
+            <td class="py-2.5 pr-3 font-bold text-slate-900">${a}</td>
+            <td class="py-2.5 pr-3">${fmtEuro(p.inicial)}</td>
+            <td class="py-2.5 pr-3">${fmtEuro(p.medio)}</td>
+            <td class="py-2.5 pr-3 font-bold text-indra-navy">${fmtEuro(p.senior)}</td>
+            <td class="py-2.5 pr-3 text-slate-600">${p.vector}</td>
+            <td class="py-2.5 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${p.iaNivel}</span></td>
+            <td class="py-2.5 pr-3 text-slate-600"><strong>${p.cert}</strong> · ${p.estudios}</td>
+          </tr>`;
+      }).join('');
+    }
+
+    function actualizarEstadoOferta(id, nuevoEstado) {
+      if (!trackerState[id]) trackerState[id] = { estado: 'Sin aplicar', nota: '' };
+      trackerState[id].estado = nuevoEstado;
+      localStorage.setItem('dossier_adrian_tracker', JSON.stringify(trackerState));
+      actualizarResumenTracker();
+      aplicarFiltrosYRender();
+      mostrarToast('Estado actualizado: ' + nuevoEstado);
+    }
+
+    function actualizarNotaOferta(id, nota) {
+      if (!trackerState[id]) trackerState[id] = { estado: 'Sin aplicar', nota: '' };
+      trackerState[id].nota = nota;
+      localStorage.setItem('dossier_adrian_tracker', JSON.stringify(trackerState));
+    }
+
+    function actualizarResumenTracker() {
+      let g = 0, e = 0, en = 0;
+      Object.values(trackerState).forEach(v => {
+        if (v.estado === 'Guardada') g++;
+        else if (v.estado === 'Enviada') e++;
+        else if (v.estado === 'Entrevista') en++;
+      });
+      document.getElementById('trk-guardadas').textContent = g;
+      document.getElementById('trk-enviadas').textContent = e;
+      document.getElementById('trk-entrevistas').textContent = en;
+    }
+
+    function exportarTrackerJSON() {
+      const data = JSON.stringify({ tracker: trackerState, comparar: Array.from(ofertasComparar) }, null, 2);
+      const blob = new Blob([data], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'tracker_candidaturas_adrian.json'; a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast('Tracker exportado a JSON');
+    }
+
+    function importarTrackerJSON(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function (e) {
+        try {
+          const parsed = JSON.parse(e.target.result);
+          if (parsed.tracker && typeof parsed.tracker === 'object') {
+            trackerState = parsed.tracker;
+            localStorage.setItem('dossier_adrian_tracker', JSON.stringify(trackerState));
+          }
+          if (Array.isArray(parsed.comparar)) {
+            ofertasComparar = new Set(parsed.comparar.slice(0, 3));
+            localStorage.setItem('dossier_adrian_comparar', JSON.stringify(Array.from(ofertasComparar)));
+            document.getElementById('compare-count').textContent = ofertasComparar.size;
+          }
+          actualizarResumenTracker();
+          aplicarFiltrosYRender();
+          mostrarToast('Tracker importado correctamente');
+        } catch (err) {
+          mostrarToast('Archivo JSON no válido');
+        }
+        input.value = '';
+      };
+      reader.readAsText(file);
+    }
+
+    function toggleCompararOferta(id) {
+      if (ofertasComparar.has(id)) ofertasComparar.delete(id);
+      else {
+        if (ofertasComparar.size >= 3) { mostrarToast('Máximo 3 ofertas en el comparador'); return; }
+        ofertasComparar.add(id);
+      }
+      localStorage.setItem('dossier_adrian_comparar', JSON.stringify(Array.from(ofertasComparar)));
+      document.getElementById('compare-count').textContent = ofertasComparar.size;
+      renderOfertas();
+    }
+
+    function abrirModalComparador() {
+      const modal = document.getElementById('compare-modal');
+      const body = document.getElementById('compare-body');
+      const items = OFERTAS_INDRA.filter(o => ofertasComparar.has(o.id));
+      body.innerHTML = items.length ? items.map(o => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+          <p class="text-[10px] font-bold text-indra-cyan uppercase">${o.empresa} · ${o.ubicacion}</p>
+          <p class="font-extrabold text-slate-900">${o.titulo}</p>
+          <p><strong>Afinidad:</strong> ${o.afinidad}%</p>
+          <p><strong>Área / Nivel:</strong> ${o.area} (${o.nivel})</p>
+          <p><strong>Salario:</strong> ${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</p>
+          <p><strong>Impacto IA:</strong> <span class="rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">${o.ia}</span></p>
+          <p class="text-[11px] text-slate-600">${o.iaCar}</p>
+          <div class="pt-1 flex gap-2">
+            <button onclick="cerrarModalComparador();usarOfertaEnCarta('${o.id}')" class="rounded-lg bg-indra-navy text-white px-2.5 py-1 text-[10px] font-bold">Usar en carta</button>
+            <button onclick="toggleCompararOferta('${o.id}');abrirModalComparador()" class="rounded-lg bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 text-[10px] font-bold">Quitar</button>
+          </div>
+        </div>`).join('') : '<p class="md:col-span-3 text-center text-slate-500 py-6">Pulsa “Comparar” en hasta 3 ofertas del radar para verlas lado a lado.</p>';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function cerrarModalComparador() {
+      const modal = document.getElementById('compare-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function poblarSelectorCarta() {
+      const sel = document.getElementById('offer-select');
+      if (!sel) return;
+      const porEmpresa = {};
+      OFERTAS_INDRA.forEach(o => {
+        if (!porEmpresa[o.empresa]) porEmpresa[o.empresa] = [];
+        porEmpresa[o.empresa].push(o);
+      });
+      sel.innerHTML = Object.keys(porEmpresa).sort().map(emp => `
+        <optgroup label="${emp}">
+          ${porEmpresa[emp].map(o => `<option value="${o.id}">${o.titulo} (${o.ubicacion})</option>`).join('')}
+        </optgroup>`).join('');
+    }
+
+    function usarOfertaEnCarta(id) {
+      const sel = document.getElementById('offer-select');
+      if (sel) sel.value = id;
+      generarCarta();
+      document.getElementById('carta').scrollIntoView({ behavior: 'smooth' });
+      mostrarToast('Oferta cargada en la carta de presentación');
+    }
+
+    function cambiarTonoCarta(tono) {
+      tonoCarta = tono;
+      const bFor = document.getElementById('tone-formal');
+      const bDir = document.getElementById('tone-directo');
+      if (tono === 'formal') {
+        bFor.className = 'rounded-lg bg-white text-indra-navy shadow px-3 py-1 transition';
+        bDir.className = 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1 transition';
+      } else {
+        bDir.className = 'rounded-lg bg-white text-indra-navy shadow px-3 py-1 transition';
+        bFor.className = 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1 transition';
+      }
+      generarCarta();
+    }
+
+    function generarCarta() {
+      const id = document.getElementById('offer-select').value;
+      const o = OFERTAS_INDRA.find(x => x.id === id) || OFERTAS_INDRA[0];
+      const texto = tonoCarta === 'directo'
+        ? `Hola equipo de ${o.empresa},
+
+Me presento como candidato para ${o.titulo} en ${o.ubicacion}.
+
+Soy técnico en Sistemas (CFGS ASIR), Instalaciones Eléctricas y Automáticas (CFGM) y Fotovoltaica (ENAE0108), con experiencia real en INDRAMIND FFE (Indra Group), ICM Aranjuez y Electro-Industrial Aranjuez S.L.
+
+Aporto base práctica en redes, sistemas, electrónica y mantenimiento eléctrico, junto con rápida capacidad de aprendizaje en ${o.area}.
+
+Disponible para entrevista técnica cuando consideréis oportuno.
+
+Un saludo,
+Adrián Rincón Otero · 640 196 434 · adrisfrt@gmail.com`
+        : `Estimado equipo de Selección de ${o.empresa},
+
+Les escribo con gran interés para presentar mi candidatura al puesto de ${o.titulo} en ${o.ubicacion}.
+
+Actualmente cuento con formación oficial cursada en Salesianos Loyola (Aranjuez), destacando el Ciclo Formativo de Grado Superior en Administración de Sistemas Informáticos en Red (ASIR), el Grado Medio en Instalaciones Eléctricas y Automáticas y el certificado profesional en Energía Solar Fotovoltaica (ENAE0108).
+
+En el plano práctico, he podido aportar valor en entornos técnicos reales como INDRAMIND FFE (Indra Group), ICM Aranjuez y Electro-Industrial Aranjuez S.L., lo que me permite combinar visión de sistemas/redes con base eléctrica y electrónica aplicada.
+
+Estoy convencido de que mi capacidad de adaptación, rigor técnico y disposición para seguir formándome en el ámbito de ${o.area} pueden aportar un impacto positivo a su equipo desde el primer día.
+
+Quedo a su disposición para ampliar cualquier información en una entrevista.
+
+Un cordial saludo,
+Adrián Rincón Otero
+Tel.: 640 196 434
+Email: adrisfrt@gmail.com
+Aranjuez, Madrid`;
+      document.getElementById('cover-letter-text').value = texto;
+    }
+
+    function cargarFeedAutomatico() {
+      if (!location.protocol.startsWith('http')) return;
+      fetch('ofertas.json').then(r => r.ok ? r.json() : null).then(data => {
+        if (!data || !Array.isArray(data.ofertas)) return;
+        const existentes = new Set(OFERTAS_INDRA.map(o => o.id));
+        let nuevas = 0;
+
+        data.ofertas.forEach((raw, idx) => {
+          const id = raw.id || ('auto-' + idx);
+          if (existentes.has(id)) return;
+          const area = PROYECCION_POR_AREA[raw.area] ? raw.area : 'Sistemas / ASIR';
+          const infoArea = PROYECCION_POR_AREA[area];
+          OFERTAS_INDRA.unshift({
+            id: id,
+            empresa: raw.empresa || 'Empresa por confirmar',
+            titulo: raw.titulo || 'Oferta automática',
+            ubicacion: COORDENADAS_SVG[raw.ubicacion] ? raw.ubicacion : 'Madrid',
+            area: area,
+            nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
+            afinidad: Number(raw.afinidad || 82),
+            salIni: Number(raw.salIni || raw.salarioInicial || infoArea.inicial),
+            salSen: Number(raw.salSen || raw.salarioSenior || infoArea.senior),
+            ia: raw.ia || infoArea.iaNivel || 'Medio',
+            iaUso: raw.iaUso || 'Apoyo de IA en tareas técnicas y documentación.',
+            iaSal: raw.iaSal || 'Referencia automática del sector.',
+            iaCar: raw.iaCar || infoArea.vector,
+            url: raw.url || '',
+            esAuto: true
+          });
+          existentes.add(id);
+          nuevas++;
+        });
+
+        const b = document.getElementById('auto-feed-banner');
+        const t = document.getElementById('auto-feed-text');
+        if (b && t) {
+          t.textContent = `Feed automático activo: ${nuevas} nuevas ofertas fusionadas de ${data.ofertas.length} en ${data.origen || 'ofertas.json'}.`;
+          b.classList.remove('hidden');
+        }
+
+        if (nuevas > 0) {
+          actualizarKPIs();
+          poblarSelectorCarta();
+          aplicarFiltrosYRender();
+        }
+      }).catch(() => {});
+    }
+
+    function aplicarFiltrosYRender() {
+      renderFiltros();
+      renderMapaLocalidades();
+      renderOfertas();
+      renderProyeccion();
+    }
+
+    window.onload = function () {
+      actualizarKPIs();
+
+      const projSel = document.getElementById('proj-area-filter');
+      if (projSel) {
+        Object.keys(PROYECCION_POR_AREA).forEach(a => {
+          const opt = document.createElement('option');
+          opt.value = a; opt.textContent = a;
+          projSel.appendChild(opt);
+        });
+      }
+
+      renderCV();
+      renderAptitudes();
+      renderTrayectoria();
+      renderPortalesGlobales();
+      poblarSelectorCarta();
+      generarCarta();
+      actualizarResumenTracker();
+      document.getElementById('compare-count').textContent = ofertasComparar.size;
+      aplicarFiltrosYRender();
+      cargarFeedAutomatico();
+    };
+  </script>
+</body>
+</html>
