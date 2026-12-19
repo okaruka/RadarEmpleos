@@ -294,6 +294,7 @@
         localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
         localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
         if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
+        else localStorage.removeItem('radar_cv_filename');
         localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
         localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
         localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
