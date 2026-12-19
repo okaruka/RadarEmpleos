@@ -241,7 +241,7 @@
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Radar de Ofertas (<span id="offers-count">0</span>)</h2>
-          <p class="text-xs text-slate-500">Se alimenta de <code>ofertas.json</code> y permite seguimiento local.</p>
+          <p id="offers-source-label" class="text-xs text-slate-500">Se alimenta de <code>ofertas.json</code> y permite seguimiento local.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 text-xs no-print">
           <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Guardadas: <strong id="trk-guardadas" class="text-sky-600">0</strong></span>
@@ -511,8 +511,84 @@
       const projSel = document.getElementById('proj-area-filter');
       if (projSel) {
         const prev = projSel.value;
-        projSel.innerHTML = '<option value="">Todas las áreas</option>' + Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
-        if (prev && PROYECCION_POR_AREA[prev]) projSel.value = prev;
+        projSel.innerHTML = '<option value="">Todas las áreas</option>' + Array.from(areas).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+        if (prev && areas.has(prev)) projSel.value = prev;
+      }
+    }
+
+    function cargarParametrosDesdeInicio() {
+      const params = new URLSearchParams(window.location.search || '');
+      const urlQ = (params.get('q') || '').trim();
+      const urlProv = (params.get('provincia') || '').trim();
+
+      let q = '';
+      let prov = 'España';
+      let provs = [];
+      let suggested = false;
+      let filename = '';
+      let skills = [];
+      let exp = [];
+      let edu = [];
+
+      try {
+        q = (localStorage.getItem('radar_cv_query') || '').trim();
+        prov = (localStorage.getItem('radar_cv_province') || 'España').trim() || 'España';
+        provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]') || [];
+        suggested = localStorage.getItem('radar_cv_suggested') === '1';
+        filename = localStorage.getItem('radar_cv_filename') || '';
+        skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]') || [];
+        exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]') || [];
+        edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]') || [];
+      } catch (e) {}
+
+      if (urlQ) q = urlQ;
+      if (urlProv) {
+        const listaUrl = urlProv.split(',').map(s => s.trim()).filter(Boolean);
+        if (listaUrl.length) {
+          provs = listaUrl;
+          prov = listaUrl[0];
+        }
+      }
+
+      const qInput = document.getElementById('cv-query-input');
+      const qBadge = document.getElementById('cv-query-suggested-badge');
+      const provSel = document.getElementById('province-select');
+
+      if (qInput && q) qInput.value = q;
+      if (qBadge) {
+        if (suggested || filename) qBadge.classList.remove('hidden');
+        else qBadge.classList.add('hidden');
+      }
+      if (provSel) {
+        const match = Array.from(provSel.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
+        provSel.value = match ? match.value : 'España';
+      }
+
+      if (Array.isArray(skills) && skills.length) {
+        aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
+          nombre: sk,
+          categoria: categorizarSkill(sk),
+          nivel: Math.max(60, 95 - idx * 3)
+        }));
+      }
+
+      trayectoriaCV = {
+        exp: Array.isArray(exp) ? exp.slice(0, 6) : [],
+        edu: Array.isArray(edu) ? edu.slice(0, 6) : []
+      };
+
+      if (filename || aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length) {
+        const resBox = document.getElementById('cv-analysis-result');
+        const resStatus = document.getElementById('cv-file-status');
+        const resChips = document.getElementById('cv-keywords-chips');
+        if (resBox) resBox.classList.remove('hidden');
+        if (resStatus) {
+          const provLabel = Array.isArray(provs) && provs.length ? provs.join(', ') : prov;
+          resStatus.textContent = `CV activo: ${filename || 'Perfil local'} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form. · ${provLabel})`;
+        }
+        if (resChips) {
+          resChips.innerHTML = aptitudesCV.slice(0, 8).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s.nombre)}</span>`).join('');
+        }
       }
     }
 
@@ -619,6 +695,10 @@
         renderAptitudes();
         renderTrayectoria();
         actualizarPortalesDesdeInputs();
+        generarOfertasDesdeCVYProvincias();
+        actualizarKPIs();
+        poblarSelectorCarta();
+        generarCarta();
         aplicarFiltrosYRender();
         mostrarToast('Dossier actualizado con tu CV');
       } catch (err) {
@@ -903,112 +983,246 @@
     function importarTrackerJSON(input) {
       const file = input.files && input.files[0];
       if (!file) return;
-      const r = new FileReader();
-      r.onload = e => {
+      const reader = new FileReader();
+      reader.onload = function (e) {
         try {
-          const p = JSON.parse(e.target.result);
-          if (p.tracker) { trackerState = p.tracker; localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); }
-          if (Array.isArray(p.comparar)) { ofertasComparar = new Set(p.comparar.slice(0, 3)); localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar))); document.getElementById('compare-count').textContent = ofertasComparar.size; }
-          actualizarResumenTracker(); aplicarFiltrosYRender(); mostrarToast('Tracker importado');
-        } catch (err) { mostrarToast('JSON no válido'); }
+          const parsed = JSON.parse(e.target.result);
+          if (parsed && parsed.tracker && typeof parsed.tracker === 'object') {
+            trackerState = parsed.tracker;
+            localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState));
+          }
+          if (parsed && Array.isArray(parsed.comparar)) {
+            ofertasComparar = new Set(parsed.comparar.slice(0, 3));
+            localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar)));
+            document.getElementById('compare-count').textContent = ofertasComparar.size;
+          }
+          actualizarResumenTracker();
+          aplicarFiltrosYRender();
+          mostrarToast('Tracker importado correctamente');
+        } catch (err) {
+          mostrarToast('Archivo JSON no válido');
+        }
+        input.value = '';
       };
-      r.readAsText(file);
+      reader.readAsText(file);
     }
+
     function toggleCompararOferta(id) {
       if (ofertasComparar.has(id)) ofertasComparar.delete(id);
-      else { if (ofertasComparar.size >= 3) { mostrarToast('Máximo 3 ofertas'); return; } ofertasComparar.add(id); }
+      else {
+        if (ofertasComparar.size >= 3) { mostrarToast('Máximo 3 ofertas en el comparador'); return; }
+        ofertasComparar.add(id);
+      }
       localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar)));
       document.getElementById('compare-count').textContent = ofertasComparar.size;
       renderOfertas();
     }
+
     function abrirModalComparador() {
+      const modal = document.getElementById('compare-modal');
+      const body = document.getElementById('compare-body');
+      if (!modal || !body) return;
       const items = OFERTAS_RADAR.filter(o => ofertasComparar.has(o.id));
-      document.getElementById('compare-body').innerHTML = items.length ? items.map(o => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><p class="text-[10px] font-bold text-radar-cyan">${escapeHTML(o.empresa)}</p><p class="font-extrabold">${escapeHTML(o.titulo)}</p><p>${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</p></div>`).join('') : '<p class="md:col-span-3 text-center text-slate-500">Sin ofertas para comparar.</p>';
-      document.getElementById('compare-modal').classList.remove('hidden'); document.getElementById('compare-modal').classList.add('flex');
+      body.innerHTML = items.length ? items.map(o => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+          <p class="text-[10px] font-bold text-radar-cyan uppercase">${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</p>
+          <p class="font-extrabold text-slate-900">${escapeHTML(o.titulo)}</p>
+          <p><strong>Afinidad:</strong> ${escapeHTML(o.afinidad)}%</p>
+          <p><strong>Área / Nivel:</strong> ${escapeHTML(o.area)} (${escapeHTML(o.nivel)})</p>
+          <p><strong>Salario:</strong> ${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</p>
+          <p><strong>Impacto IA:</strong> <span class="rounded-full border px-1.5 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">${escapeHTML(o.ia)}</span></p>
+          <div class="pt-1 flex gap-2">
+            <button onclick="cerrarModalComparador();usarOfertaEnCarta('${escapeHTML(o.id)}')" class="rounded-lg bg-radar-navy text-white px-2.5 py-1 text-[10px] font-bold">Usar en carta</button>
+            <button onclick="toggleCompararOferta('${escapeHTML(o.id)}');abrirModalComparador()" class="rounded-lg bg-rose-50 text-rose-700 border border-rose-200 px-2.5 py-1 text-[10px] font-bold">Quitar</button>
+          </div>
+        </div>`).join('') : '<p class="md:col-span-3 text-center text-slate-500 py-6">Pulsa “Comparar” en hasta 3 ofertas del radar para verlas lado a lado.</p>';
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
     }
-    function cerrarModalComparador() { document.getElementById('compare-modal').classList.add('hidden'); document.getElementById('compare-modal').classList.remove('flex'); }
+
+    function cerrarModalComparador() {
+      const modal = document.getElementById('compare-modal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
     function poblarSelectorCarta() {
-      document.getElementById('offer-select').innerHTML = OFERTAS_RADAR.length
-        ? OFERTAS_RADAR.map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.empresa)} — ${escapeHTML(o.titulo)}</option>`).join('')
-        : '<option value="">Perfil general (sin ofertas cargadas)</option>';
+      const sel = document.getElementById('offer-select');
+      if (!sel) return;
+      if (!OFERTAS_RADAR.length) {
+        sel.innerHTML = '<option value="">Oferta general según tu CV y provincia</option>';
+        return;
+      }
+      const porEmpresa = {};
+      OFERTAS_RADAR.forEach(o => {
+        if (!porEmpresa[o.empresa]) porEmpresa[o.empresa] = [];
+        porEmpresa[o.empresa].push(o);
+      });
+      sel.innerHTML = Object.keys(porEmpresa).sort().map(emp => `
+        <optgroup label="${escapeHTML(emp)}">
+          ${porEmpresa[emp].map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.titulo)} (${escapeHTML(o.ubicacion)})</option>`).join('')}
+        </optgroup>`).join('');
     }
-    function usarOfertaEnCarta(id) { document.getElementById('offer-select').value = id; generarCarta(); document.getElementById('carta').scrollIntoView({ behavior: 'smooth' }); }
-    function cambiarTonoCarta(t) { tonoCarta = t; generarCarta(); }
+
+    function usarOfertaEnCarta(id) {
+      const sel = document.getElementById('offer-select');
+      if (sel) sel.value = id;
+      generarCarta();
+      document.getElementById('carta').scrollIntoView({ behavior: 'smooth' });
+      mostrarToast('Oferta cargada en la carta');
+    }
+
+    function cambiarTonoCarta(tono) {
+      tonoCarta = tono;
+      const bFor = document.getElementById('tone-formal');
+      const bDir = document.getElementById('tone-directo');
+      if (tono === 'formal') {
+        bFor.className = 'rounded-lg bg-white text-radar-navy shadow px-3 py-1';
+        bDir.className = 'rounded-lg text-slate-600 px-3 py-1';
+      } else {
+        bDir.className = 'rounded-lg bg-white text-radar-navy shadow px-3 py-1';
+        bFor.className = 'rounded-lg text-slate-600 px-3 py-1';
+      }
+      generarCarta();
+    }
+
     function generarCarta() {
-      const o = OFERTAS_RADAR.find(x => x.id === document.getElementById('offer-select').value) || {
-        empresa: '[Empresa]',
-        titulo: (document.getElementById('cv-query-input').value || '').trim() || '[Puesto]',
-        ubicacion: (document.getElementById('province-select').value || '').trim() || 'España'
-      };
-      const nombre = document.getElementById('candidate-name').value.trim() || '[Tu Nombre]';
-      const email = document.getElementById('candidate-email').value.trim() || '[tu@correo.com]';
-      const tel = document.getElementById('candidate-phone').value.trim() || '[Tu Teléfono]';
-      document.getElementById('cover-letter-text').value = tonoCarta === 'directo'
-        ? `Hola equipo de ${o.empresa},\n\nMe presento para ${o.titulo} en ${o.ubicacion}.\n\n${nombre} · ${tel} · ${email}`
-        : `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
+      const sel = document.getElementById('offer-select');
+      const id = sel ? sel.value : '';
+      const qFallback = (document.getElementById('cv-query-input').value || '').trim() || '[Puesto]';
+      const pFallback = (document.getElementById('province-select').value || '').trim() || '[Provincia]';
+      const o = OFERTAS_RADAR.find(x => x.id === id) || OFERTAS_RADAR[0] || { empresa: '[Empresa]', titulo: qFallback, ubicacion: pFallback, area: 'tu especialidad' };
+      const nombre = (document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre y Apellidos]';
+      const email = (document.getElementById('candidate-email').value || '').trim() || '[tu.correo@ejemplo.com]';
+      const tel = (document.getElementById('candidate-phone').value || '').trim() || '[Tu Teléfono]';
+      const texto = tonoCarta === 'directo'
+        ? `Hola equipo de ${o.empresa},
+
+Me presento como candidato/a para ${o.titulo} en ${o.ubicacion}.
+
+Cuento con base práctica en ${o.area}, adaptación rápida y orientación a resultados.
+
+Un saludo,
+${nombre} · ${tel} · ${email}`
+        : `Estimado equipo de Selección de ${o.empresa},
+
+Les escribo para presentar mi candidatura al puesto de ${o.titulo} en ${o.ubicacion}.
+
+Cuento con motivación y experiencia aplicable en ${o.area} para aportar valor desde el primer día.
+
+Un cordial saludo,
+${nombre}
+Tel.: ${tel}
+Email: ${email}`;
+      document.getElementById('cover-letter-text').value = texto;
     }
 
-    function cargarParametrosDesdeInicio() {
-      try {
-        const params = new URLSearchParams(window.location.search);
-        const q = params.get('q') || localStorage.getItem('radar_cv_query') || '';
-        const prov = (params.get('provincia') || localStorage.getItem('radar_cv_province') || 'España').split(',')[0].trim();
-        const esSugerido = localStorage.getItem('radar_cv_suggested') === '1';
-        if (q) document.getElementById('cv-query-input').value = q;
-        document.getElementById('cv-query-suggested-badge').classList.toggle('hidden', !(esSugerido && q));
-        const provSel = document.getElementById('province-select');
-        const match = Array.from(provSel.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
-        provSel.value = match ? match.value : 'España';
+    function generarOfertasDesdeCVYProvincias() {
+      const q = (document.getElementById('cv-query-input').value || '').trim();
+      const provsRaw = (() => {
+        try { return JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]'); } catch (e) { return []; }
+      })();
+      const provSel = (document.getElementById('province-select').value || '').trim();
+      const provincias = Array.isArray(provsRaw) && provsRaw.length
+        ? provsRaw.filter(p => p && p !== 'España')
+        : (provSel && provSel !== 'España' ? [provSel] : ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza']);
 
-        const skillsRaw = localStorage.getItem('radar_cv_skills');
-        if (skillsRaw) {
-          const skills = JSON.parse(skillsRaw);
-          if (Array.isArray(skills)) aptitudesCV = skills.map((sk, idx) => ({ nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 95 - idx * 3) }));
-        }
-        const expRaw = localStorage.getItem('radar_cv_exp');
-        const eduRaw = localStorage.getItem('radar_cv_edu');
-        if (expRaw) trayectoriaCV.exp = JSON.parse(expRaw) || [];
-        if (eduRaw) trayectoriaCV.edu = JSON.parse(eduRaw) || [];
-        const fileName = localStorage.getItem('radar_cv_filename');
-        if (fileName && (aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length)) {
-          document.getElementById('cv-analysis-result').classList.remove('hidden');
-          document.getElementById('cv-file-status').textContent = `CV activo: ${fileName} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)`;
-          document.getElementById('cv-keywords-chips').innerHTML = aptitudesCV.slice(0, 6).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s.nombre)}</span>`).join('');
-        }
-      } catch (e) {}
+      const skills = aptitudesCV.length ? aptitudesCV.map(a => a.nombre) : (q ? q.split(/\s+/).filter(Boolean) : ['Sistemas', 'Soporte IT']);
+      const empresasBase = ['Indra / Minsait', 'GMV', 'Telefónica Tech', 'NTT Data', 'Accenture', 'Capgemini', 'Ayesa', 'Sacyr'];
+      const areasDisponibles = Object.keys(PROYECCION_POR_AREA).length ? Object.keys(PROYECCION_POR_AREA) : Object.keys(CATALOGO_AREAS_BASE);
+
+      const generadas = [];
+      provincias.slice(0, 6).forEach((prov, pIdx) => {
+        const skill1 = skills[pIdx % skills.length] || 'Técnico';
+        const skill2 = skills[(pIdx + 1) % skills.length] || 'Soporte';
+        const area = areasDisponibles[pIdx % areasDisponibles.length];
+        const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
+        const empresa = empresasBase[pIdx % empresasBase.length];
+        const id = `cv-sim-${pIdx}-${prov.toLowerCase().replace(/\s+/g, '-')}`;
+        if (OFERTAS_RADAR.some(o => o.id === id)) return;
+        generadas.push({
+          id,
+          empresa,
+          titulo: `Técnico/a ${skill1} · ${skill2}`,
+          ubicacion: prov,
+          area,
+          nivel: pIdx % 3 === 0 ? 'Ingeniería' : 'FP / Técnico',
+          afinidad: Math.max(72, 95 - pIdx * 4),
+          salIni: info.inicial + (pIdx % 2) * 1500,
+          salSen: info.senior + (pIdx % 2) * 2000,
+          ia: info.iaNivel,
+          url: `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(skill1 + ' ' + skill2)}&location=${encodeURIComponent(prov)}`,
+          esSugeridaCV: true
+        });
+      });
+
+      for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
+        if (OFERTAS_RADAR[i].esSugeridaCV) OFERTAS_RADAR.splice(i, 1);
+      }
+      OFERTAS_RADAR.push(...generadas);
+      reconstruirContextoDinamico();
+
+      const srcEl = document.getElementById('offers-source-label');
+      if (srcEl && !OFERTAS_RADAR.some(o => o.esAuto)) {
+        srcEl.innerHTML = 'Ofertas orientativas generadas desde tu <strong>CV y provincias</strong> (se fusionan con <code>ofertas.json</code> cuando exista).';
+      }
     }
 
     function cargarFeedAutomatico() {
-      if (!location.protocol.startsWith('http')) return;
-      fetch('ofertas.json').then(r => r.ok ? r.json() : null).then(data => {
-        if (!data || !Array.isArray(data.ofertas)) return;
-        const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
-        let nuevas = 0;
-        data.ofertas.forEach((raw, idx) => {
-          const id = raw.id || ('auto-' + idx);
-          if (existentes.has(id)) return;
-          const area = raw.area || 'Sistemas / ASIR';
-          const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
-          OFERTAS_RADAR.unshift({
-            id,
-            empresa: raw.empresa || 'Empresa por confirmar',
-            titulo: raw.titulo || 'Oferta automática',
-            ubicacion: raw.ubicacion || 'España',
-            area,
-            nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
-            afinidad: Number(raw.afinidad || 82),
-            salIni: Number(raw.salIni || raw.salarioInicial || info.inicial),
-            salSen: Number(raw.salSen || raw.salarioSenior || info.senior),
-            ia: raw.ia || info.iaNivel,
-            url: esURLSegura(raw.url) ? raw.url : ''
+      const usarRespaldo = () => {
+        generarOfertasDesdeCVYProvincias();
+        actualizarKPIs();
+        poblarSelectorCarta();
+        generarCarta();
+        aplicarFiltrosYRender();
+      };
+
+      if (!location.protocol.startsWith('http')) {
+        usarRespaldo();
+        return;
+      }
+
+      fetch('ofertas.json')
+        .then(r => r.ok ? r.json() : null)
+        .then(data => {
+          if (!data || !Array.isArray(data.ofertas) || !data.ofertas.length) {
+            usarRespaldo();
+            return;
+          }
+          const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
+          let nuevas = 0;
+          data.ofertas.forEach((raw, idx) => {
+            const id = raw.id || ('auto-' + idx);
+            if (existentes.has(id)) return;
+            const area = raw.area || 'Sistemas / ASIR';
+            const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
+            OFERTAS_RADAR.unshift({
+              id,
+              empresa: raw.empresa || 'Empresa por confirmar',
+              titulo: raw.titulo || 'Oferta automática',
+              ubicacion: raw.ubicacion || 'España',
+              area,
+              nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
+              afinidad: Number(raw.afinidad || 82),
+              salIni: Number(raw.salIni || raw.salarioInicial || info.inicial),
+              salSen: Number(raw.salSen || raw.salarioSenior || info.senior),
+              ia: raw.ia || info.iaNivel,
+              url: esURLSegura(raw.url) ? raw.url : '',
+              esAuto: true
+            });
+            existentes.add(id);
+            nuevas++;
           });
-          existentes.add(id); nuevas++;
-        });
-        reconstruirContextoDinamico();
-        document.getElementById('auto-feed-text').textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}.`;
-        document.getElementById('auto-feed-banner').classList.remove('hidden');
-        actualizarKPIs(); poblarSelectorCarta(); generarCarta(); aplicarFiltrosYRender();
-      }).catch(() => {});
+          reconstruirContextoDinamico();
+          const srcEl = document.getElementById('offers-source-label');
+          if (srcEl) srcEl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}.`;
+          actualizarKPIs();
+          poblarSelectorCarta();
+          generarCarta();
+          aplicarFiltrosYRender();
+        })
+        .catch(usarRespaldo);
     }
 
     function aplicarFiltrosYRender() {
@@ -1019,6 +1233,7 @@
       poblarProvincias();
       cargarParametrosDesdeInicio();
       reconstruirContextoDinamico();
+      generarOfertasDesdeCVYProvincias();
       actualizarKPIs();
       renderAptitudes();
       renderTrayectoria();
