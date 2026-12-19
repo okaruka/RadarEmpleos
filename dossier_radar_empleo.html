@@ -1119,18 +1119,28 @@ Email: ${email}`;
     }
 
     function generarOfertasDesdeCVYProvincias() {
-      const q = (document.getElementById('cv-query-input').value || '').trim();
-      const provsRaw = (() => {
-        try { return JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]'); } catch (e) { return []; }
-      })();
-      const provSel = (document.getElementById('province-select').value || '').trim();
-      const provincias = Array.isArray(provsRaw) && provsRaw.length
+      const qEl = document.getElementById('cv-query-input');
+      const provEl = document.getElementById('province-select');
+      const q = (qEl && qEl.value || '').trim();
+      let provsRaw = [];
+      try {
+        const parsed = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]');
+        if (Array.isArray(parsed)) provsRaw = parsed;
+      } catch (e) { provsRaw = []; }
+
+      const provSel = (provEl && provEl.value || '').trim();
+      const provincias = provsRaw.length
         ? provsRaw.filter(p => p && p !== 'España')
         : (provSel && provSel !== 'España' ? [provSel] : ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza']);
+      if (!provincias.length) provincias.push('Madrid');
 
-      const skills = aptitudesCV.length ? aptitudesCV.map(a => a.nombre) : (q ? q.split(/\s+/).filter(Boolean) : ['Sistemas', 'Soporte IT']);
+      const skills = aptitudesCV.length
+        ? aptitudesCV.map(a => a.nombre)
+        : (q ? q.split(/\s+/).filter(Boolean) : ['Sistemas', 'Soporte IT']);
       const empresasBase = ['Indra / Minsait', 'GMV', 'Telefónica Tech', 'NTT Data', 'Accenture', 'Capgemini', 'Ayesa', 'Sacyr'];
-      const areasDisponibles = Object.keys(PROYECCION_POR_AREA).length ? Object.keys(PROYECCION_POR_AREA) : Object.keys(CATALOGO_AREAS_BASE);
+      const areasDisponibles = Object.keys(PROYECCION_POR_AREA).length
+        ? Object.keys(PROYECCION_POR_AREA)
+        : Object.keys(CATALOGO_AREAS_BASE);
 
       const generadas = [];
       provincias.slice(0, 6).forEach((prov, pIdx) => {
@@ -1232,26 +1242,31 @@ Email: ${email}`;
     }
 
     function iniciarDossier() {
-      if (window.__dossierInicializado) return;
-      window.__dossierInicializado = true;
-      poblarProvincias();
-      cargarParametrosDesdeInicio();
-      reconstruirContextoDinamico();
-      generarOfertasDesdeCVYProvincias();
-      actualizarKPIs();
-      renderAptitudes();
-      renderTrayectoria();
-      actualizarPortalesDesdeInputs();
-      poblarSelectorCarta();
-      generarCarta();
-      actualizarResumenTracker();
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = ofertasComparar.size;
-      aplicarFiltrosYRender();
+      try {
+        poblarProvincias();
+        cargarParametrosDesdeInicio();
+        reconstruirContextoDinamico();
+        generarOfertasDesdeCVYProvincias();
+        actualizarKPIs();
+        renderAptitudes();
+        renderTrayectoria();
+        actualizarPortalesDesdeInputs();
+        poblarSelectorCarta();
+        generarCarta();
+        actualizarResumenTracker();
+        const cmpEl = document.getElementById('compare-count');
+        if (cmpEl) cmpEl.textContent = ofertasComparar.size;
+        aplicarFiltrosYRender();
+      } catch (e) {
+        generarOfertasDesdeCVYProvincias();
+        actualizarKPIs();
+        renderOfertas();
+      }
       cargarFeedAutomatico();
     }
 
-    window.onload = iniciarDossier;
+    window.addEventListener('DOMContentLoaded', iniciarDossier);
+    window.addEventListener('load', iniciarDossier);
     if (document.readyState === 'complete' || document.readyState === 'interactive') {
       setTimeout(iniciarDossier, 0);
     }
