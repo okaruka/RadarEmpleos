@@ -655,6 +655,25 @@
       return Number(n || 0).toLocaleString('es-ES') + ' €';
     }
 
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function esURLSegura(url) {
+      if (!url || typeof url !== 'string') return false;
+      try {
+        const parsed = new URL(url);
+        return parsed.protocol === 'https:' || parsed.protocol === 'http:';
+      } catch (e) {
+        return false;
+      }
+    }
+
     function categorizarSkill(skill) {
       const s = skill.toLowerCase();
       if (['asir', 'linux', 'windows server', 'redes', 'tcp/ip', 'cisco', 'mikrotik', 'virtualización', 'vmware', 'proxmox', 'docker', 'kubernetes', 'cloud', 'aws', 'azure', 'ansible', 'terraform', 'soporte', 'helpdesk'].includes(s)) return 'Sistemas y Redes';
@@ -685,11 +704,11 @@
       grid.innerHTML = visibles.map(a => `
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
-            <span class="text-xs font-extrabold text-slate-900">${a.nombre}</span>
-            <span class="rounded-full bg-sky-100 text-indra-navy px-2 py-0.5 text-[9px] font-bold">${a.categoria}</span>
+            <span class="text-xs font-extrabold text-slate-900">${escapeHTML(a.nombre)}</span>
+            <span class="rounded-full bg-sky-100 text-indra-navy px-2 py-0.5 text-[9px] font-bold">${escapeHTML(a.categoria)}</span>
           </div>
           <div class="w-full bg-slate-200 rounded-full h-1.5">
-            <div class="bg-gradient-to-r from-indra-navy to-indra-cyan h-1.5 rounded-full" style="width:${a.nivel}%"></div>
+            <div class="bg-gradient-to-r from-indra-navy to-indra-cyan h-1.5 rounded-full" style="width:${Number(a.nivel) || 0}%"></div>
           </div>
         </div>`).join('');
     }
@@ -718,7 +737,7 @@
       }
       box.innerHTML = items.map(it => `
         <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 border-l-4 ${tabTrayectoria === 'exp' ? 'border-l-indra-cyan' : 'border-l-emerald-500'}">
-          <p class="font-semibold text-slate-800 leading-relaxed">${it}</p>
+          <p class="font-semibold text-slate-800 leading-relaxed">${escapeHTML(it)}</p>
         </div>`).join('');
     }
 
@@ -848,12 +867,15 @@
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
       filtroAptitud = 'Todas';
+      ['radar_cv_query', 'radar_cv_province', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename'].forEach(k => {
+        try { localStorage.removeItem(k); } catch (e) {}
+      });
       renderAptitudes();
       renderTrayectoria();
       renderPortalesGlobales(PORTALES_GLOBALES);
       document.getElementById('offer-search').value = '';
       aplicarFiltrosYRender();
-      mostrarToast('Búsqueda y secciones personalizadas limpiadas');
+      mostrarToast('Búsqueda y datos locales del CV borrados');
     }
 
     function pesoIA(nivel) {
@@ -1102,8 +1124,8 @@
               <p class="mt-0.5"><strong>Certificaciones clave:</strong> ${p.cert || '-'}</p>
               <p class="mt-0.5"><strong>Herramientas a dominar:</strong> ${p.herramientas || '-'}</p>
               <div class="flex flex-wrap gap-2 mt-2 text-[10px] font-bold text-sky-700">
-                ${o.url ? `<a target="_blank" rel="noopener" href="${o.url}" class="text-emerald-700 hover:underline">Oferta directa</a>` : ''}
-                <a target="_blank" rel="noopener" href="https://www.linkedin.com/jobs/search/?keywords=${qEnc}&location=${lEnc}" class="hover:underline">LinkedIn</a>
+                ${(o.url && esURLSegura(o.url)) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="text-emerald-700 hover:underline">Oferta directa</a>` : ''}
+                <a target="_blank" rel="noopener noreferrer" href="https://www.linkedin.com/jobs/search/?keywords=${qEnc}&location=${lEnc}" class="hover:underline">LinkedIn</a>
                 <a target="_blank" rel="noopener" href="https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${qEnc}" class="hover:underline">InfoJobs</a>
                 <a target="_blank" rel="noopener" href="https://www.tecnoempleo.com/ofertas-trabajo/?te=${qEnc}" class="hover:underline">Tecnoempleo</a>
                 <a target="_blank" rel="noopener" href="https://es.indeed.com/jobs?q=${qEnc}&l=${lEnc}" class="hover:underline">Indeed</a>
@@ -1397,6 +1419,33 @@ Email: ${email}`;
             }));
           }
         }
+
+        // Cargar también Experiencia y Formación detectadas en index.html
+        const expRaw = localStorage.getItem('radar_cv_exp');
+        const eduRaw = localStorage.getItem('radar_cv_edu');
+        if (expRaw) {
+          const expArr = JSON.parse(expRaw);
+          if (Array.isArray(expArr)) trayectoriaCV.exp = expArr;
+        }
+        if (eduRaw) {
+          const eduArr = JSON.parse(eduRaw);
+          if (Array.isArray(eduArr)) trayectoriaCV.edu = eduArr;
+        }
+
+        // Mostrar banner de CV cargado y sincronizar buscador del radar
+        const fileName = localStorage.getItem('radar_cv_filename');
+        if (fileName && aptitudesCV.length) {
+          const resBox = document.getElementById('cv-analysis-result');
+          const resStatus = document.getElementById('cv-file-status');
+          const resChips = document.getElementById('cv-keywords-chips');
+          if (resBox && resStatus && resChips) {
+            resBox.classList.remove('hidden');
+            resStatus.textContent = `CV cargado desde inicio: ${fileName} (${aptitudesCV.length} habilidades detectadas)`;
+            resChips.innerHTML = aptitudesCV.slice(0, 6).map(s => `<span class="rounded-full bg-sky-100 text-indra-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s.nombre)}</span>`).join('');
+          }
+          const searchEl = document.getElementById('offer-search');
+          if (searchEl && !searchEl.value) searchEl.value = aptitudesCV[0].nombre;
+        }
       } catch (e) {}
     }
 
@@ -1426,7 +1475,7 @@ Email: ${email}`;
             iaUso: raw.iaUso || 'Apoyo de IA en tareas técnicas y documentación.',
             iaSal: raw.iaSal || 'Referencia automática del sector.',
             iaCar: raw.iaCar || infoArea.vector,
-            url: raw.url || '',
+            url: esURLSegura(raw.url) ? raw.url : '',
             esAuto: true
           });
           existentes.add(id);
