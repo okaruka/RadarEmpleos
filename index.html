@@ -34,6 +34,7 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-slate-900 via-brand-navy to-sky-900 text-slate-800 flex flex-col">
 
+  <!-- Toast de notificaciones -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl border border-slate-700"></div>
 
   <header class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex items-center justify-between text-white">
@@ -41,7 +42,7 @@
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-cyan to-sky-400 flex items-center justify-center font-extrabold text-sm shadow-lg">RE</div>
       <div class="leading-tight">
         <p class="text-sm font-extrabold tracking-tight">Radar de Empleo · España</p>
-        <p class="text-[11px] text-sky-200">50 provincias · 17 portales en vivo</p>
+        <p class="text-[11px] text-sky-200">50 provincias + Ceuta y Melilla · 17 portales en vivo</p>
       </div>
     </div>
     <a href="dossier_radar_empleo.html?sin_cv=1" class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-bold transition flex items-center gap-1.5">
@@ -96,15 +97,20 @@
         </div>
 
         <div id="result-box" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
-          <div class="flex items-center justify-between gap-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
             <p id="result-title" class="text-xs font-extrabold text-brand-navy"></p>
-            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">CV subido y listo</span>
+            <div class="flex items-center gap-2">
+              <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">CV subido y listo</span>
+              <button type="button" onclick="limpiarCVSesion()" class="rounded-lg border border-rose-200 bg-white hover:bg-rose-50 text-rose-700 px-2.5 py-0.5 text-[10px] font-bold transition">
+                <i class="fa-solid fa-trash-can"></i> Limpiar CV
+              </button>
+            </div>
           </div>
           <div id="result-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
-          <button onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
+          <button type="button" onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-lines"></i> Generar dossier con ofertas de empleo
           </button>
           <a href="dossier_radar_empleo.html?sin_cv=1" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-5 text-xs font-bold transition flex items-center justify-center gap-1.5">
@@ -123,7 +129,8 @@
       'Huesca', 'Illes Balears', 'Jaén', 'A Coruña', 'La Rioja', 'Las Palmas', 'León',
       'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
       'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria',
-      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza'
+      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza',
+      'Ceuta', 'Melilla'
     ];
 
     const DICCIONARIO_SKILLS = [
@@ -177,10 +184,27 @@
       return vals;
     }
 
+    function seleccionarProvincias(lista) {
+      const sel = document.getElementById('province-select');
+      if (!sel) return;
+      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => String(p).toLowerCase());
+      let ok = false;
+      Array.from(sel.options).forEach(opt => {
+        const m = norm.includes(opt.value.toLowerCase());
+        opt.selected = m;
+        if (m) ok = true;
+      });
+      if (!ok) {
+        const esp = Array.from(sel.options).find(o => o.value === 'España');
+        if (esp) esp.selected = true;
+      }
+      actualizarResumenProvincias();
+    }
+
     function actualizarResumenProvincias() {
       const provs = obtenerProvinciasSeleccionadas();
       const el = document.getElementById('provinces-summary');
-      if (el) el.textContent = 'Seleccionado: ' + provs.join(', ');
+      if (el) el.textContent = 'Seleccionado: ' + (provs.includes('España') ? 'Toda España' : provs.join(', '));
     }
 
     async function extraerTexto(file) {
@@ -218,6 +242,38 @@
       };
     }
 
+    function pintarEstadoCV(nombre, skills, exp, edu, tamKb) {
+      const dz = document.getElementById('dropzone');
+      const dzIcon = document.getElementById('dropzone-icon');
+      const dzTitle = document.getElementById('dropzone-title');
+      const dzPill = document.getElementById('dropzone-file-pill');
+      const dzName = document.getElementById('dropzone-file-name');
+      if (dz) {
+        dz.classList.remove('border-slate-300', 'bg-slate-50');
+        dz.classList.add('border-emerald-500', 'bg-emerald-50/60');
+      }
+      if (dzIcon) {
+        dzIcon.className = 'w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-3';
+        dzIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
+      }
+      if (dzTitle) dzTitle.textContent = 'Fichero subido y analizado en local';
+      if (dzPill) dzPill.classList.remove('hidden');
+      if (dzName) dzName.textContent = `${nombre || 'CV en sesión'}${tamKb ? ` (${tamKb} KB)` : ''}`;
+
+      const resBox = document.getElementById('result-box');
+      const resTitle = document.getElementById('result-title');
+      const resChips = document.getElementById('result-chips');
+      if (resBox) resBox.classList.remove('hidden');
+      if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${(exp || []).length} exp. · ${(edu || []).length} form.`;
+      if (resChips) {
+        const chips = skills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`);
+        const qVal = (document.getElementById('query-input').value || '').trim() || 'empleo';
+        resChips.innerHTML = chips.length
+          ? chips.join('')
+          : `<span class="rounded-full bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 text-[10px] font-semibold">Búsqueda sugerida: ${escapeHTML(qVal)}</span>`;
+      }
+    }
+
     async function procesarCV(file) {
       if (!file) return;
       mostrarToast('Analizando ' + file.name + ' en tu navegador...');
@@ -234,52 +290,70 @@
         ultimaTrayectoria = extraerSeccionesCV(texto);
         busquedaSugerida = true;
 
-        const dz = document.getElementById('dropzone');
-        const dzIcon = document.getElementById('dropzone-icon');
-        const dzTitle = document.getElementById('dropzone-title');
-        const dzPill = document.getElementById('dropzone-file-pill');
-        const dzName = document.getElementById('dropzone-file-name');
-        if (dz) {
-          dz.classList.remove('border-slate-300', 'bg-slate-50');
-          dz.classList.add('border-emerald-500', 'bg-emerald-50/60');
-        }
-        if (dzIcon) {
-          dzIcon.className = 'w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-3';
-          dzIcon.innerHTML = '<i class="fa-solid fa-circle-check"></i>';
-        }
-        if (dzTitle) dzTitle.textContent = 'Fichero subido y analizado en local';
-        if (dzPill) dzPill.classList.remove('hidden');
-        if (dzName) dzName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
-
         const qInput = document.getElementById('query-input');
         const qBadge = document.getElementById('query-suggested-badge');
         if (qInput) qInput.value = query;
         if (qBadge) qBadge.classList.remove('hidden');
+        seleccionarProvincias(provsFinales);
 
-        const sel = document.getElementById('province-select');
-        if (sel) {
-          Array.from(sel.options).forEach(opt => {
-            opt.selected = provsFinales.includes(opt.value);
-          });
-          actualizarResumenProvincias();
-        }
-
-        const resBox = document.getElementById('result-box');
-        const resTitle = document.getElementById('result-title');
-        const resChips = document.getElementById('result-chips');
-        if (resBox) resBox.classList.remove('hidden');
-        if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
-        if (resChips) {
-          const chips = ultimasSkills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`);
-          resChips.innerHTML = chips.length
-            ? chips.join('')
-            : `<span class="rounded-full bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 text-[10px] font-semibold">Búsqueda sugerida: ${escapeHTML(query)}</span>`;
-        }
-
+        pintarEstadoCV(file.name, ultimasSkills, ultimaTrayectoria.exp, ultimaTrayectoria.edu, (file.size / 1024).toFixed(1));
         mostrarToast('CV listo. Pulsa "Generar dossier con ofertas de empleo".');
       } catch (err) {
         mostrarToast('Error al leer el CV: ' + err.message);
       }
+      const inp = document.getElementById('cv-input');
+      if (inp) inp.value = '';
+    }
+
+    function limpiarCVSesion() {
+      ultimoNombreArchivo = '';
+      ultimasSkills = [];
+      ultimaTrayectoria = { exp: [], edu: [] };
+      busquedaSugerida = false;
+      [
+        'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_suggested',
+        'radar_cv_filename', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu'
+      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      const inp = document.getElementById('cv-input'); if (inp) inp.value = '';
+      const qInput = document.getElementById('query-input'); if (qInput) qInput.value = '';
+      const qBadge = document.getElementById('query-suggested-badge'); if (qBadge) qBadge.classList.add('hidden');
+      seleccionarProvincias(['España']);
+      const dz = document.getElementById('dropzone');
+      const dzIcon = document.getElementById('dropzone-icon');
+      const dzTitle = document.getElementById('dropzone-title');
+      const dzPill = document.getElementById('dropzone-file-pill');
+      if (dz) { dz.classList.remove('border-emerald-500', 'bg-emerald-50/60'); dz.classList.add('border-slate-300', 'bg-slate-50'); }
+      if (dzIcon) { dzIcon.className = 'w-14 h-14 mx-auto rounded-2xl bg-sky-100 text-brand-navy flex items-center justify-center text-2xl mb-3'; dzIcon.innerHTML = '<i class="fa-solid fa-cloud-arrow-up"></i>'; }
+      if (dzTitle) dzTitle.textContent = 'Arrastra tu CV aquí o haz clic para seleccionarlo';
+      if (dzPill) dzPill.classList.add('hidden');
+      const resBox = document.getElementById('result-box'); if (resBox) resBox.classList.add('hidden');
+      mostrarToast('CV limpiado de la sesión');
+    }
+
+    function restaurarSesionGuardada() {
+      try {
+        const fn = localStorage.getItem('radar_cv_filename') || '';
+        const q = localStorage.getItem('radar_cv_query') || '';
+        const provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '["España"]');
+        const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
+        const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
+        const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
+        const sug = localStorage.getItem('radar_cv_suggested') === '1';
+
+        if (q) document.getElementById('query-input').value = q;
+        if (sug) {
+          busquedaSugerida = true;
+          document.getElementById('query-suggested-badge').classList.remove('hidden');
+        }
+        seleccionarProvincias(provs);
+
+        if (fn || skills.length || exp.length || edu.length) {
+          ultimoNombreArchivo = fn;
+          ultimasSkills = skills;
+          ultimaTrayectoria = { exp, edu };
+          pintarEstadoCV(fn, skills, exp, edu, '');
+        }
+      } catch (e) {}
     }
 
     function abrirRadar() {
@@ -306,6 +380,7 @@
 
     window.addEventListener('DOMContentLoaded', () => {
       poblarProvincias();
+      restaurarSesionGuardada();
       const dz = document.getElementById('dropzone');
       if (!dz) return;
       ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dropzone-active'); }));
