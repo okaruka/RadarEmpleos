@@ -247,6 +247,12 @@
           <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Guardadas: <strong id="trk-guardadas" class="text-sky-600">0</strong></span>
           <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Enviadas: <strong id="trk-enviadas" class="text-amber-600">0</strong></span>
           <span class="bg-slate-100 px-2.5 py-1 rounded-lg">Entrevistas: <strong id="trk-entrevistas" class="text-emerald-600">0</strong></span>
+          <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 font-semibold flex items-center gap-1">
+            <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
+          </button>
+          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
+            <i class="fa-brands fa-github"></i> Actualizar en GitHub
+          </a>
           <button onclick="exportarTrackerJSON()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 font-semibold">Exportar JSON</button>
           <label class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 font-semibold cursor-pointer">
             Importar JSON
@@ -1166,27 +1172,22 @@
         empresa: '[Empresa]',
         titulo: (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim() || '[Puesto]',
         ubicacion: (document.getElementById('province-select') && document.getElementById('province-select').value || '').trim() || 'España'
-      };
-      const nombre = (document.getElementById('candidate-name') && document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre]';
-      const email = (document.getElementById('candidate-email') && document.getElementById('candidate-email').value || '').trim() || '[tu@correo.com]';
-      const tel = (document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value || '').trim() || '[Tu Teléfono]';
-      const ta = document.getElementById('cover-letter-text');
-      if (ta) {
-        ta.value = tonoCarta === 'directo'
-          ? `Hola equipo de ${o.empresa},\n\nMe presento para ${o.titulo} en ${o.ubicacion}.\n\n${nombre} · ${tel} · ${email}`
-          : `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
+    function cargarFeedAutomatico(forzado) {
+      if (!location.protocol.startsWith('http')) {
+        if (forzado) mostrarToast('Sube la web a GitHub Pages o usa un servidor local para recargar ofertas.json');
+        return;
       }
-    }
-
-    function cargarFeedAutomatico() {
-      if (!location.protocol.startsWith('http')) return;
       const params = new URLSearchParams(window.location.search || '');
-      if (params.get('sin_cv') === '1') return;
+      if (!forzado && params.get('sin_cv') === '1') return;
       const qRaw = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
       const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
-      if (!hayCV) return;
-      fetch('ofertas.json').then(r => r.ok ? r.json() : null).then(data => {
-        if (!data || !Array.isArray(data.ofertas)) return;
+      if (!forzado && !hayCV) return;
+      if (forzado) mostrarToast('Recargando ofertas.json...');
+      fetch('ofertas.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
+        if (!data || !Array.isArray(data.ofertas)) {
+          if (forzado) mostrarToast('No se pudo leer ofertas.json');
+          return;
+        }
         const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
         let nuevas = 0;
         data.ofertas.forEach((raw, idx) => {
@@ -1217,8 +1218,13 @@
           poblarSelectorCarta();
           generarCarta();
           aplicarFiltrosYRender();
+          if (forzado) mostrarToast(`Se han cargado ${nuevas} ofertas nuevas`);
+        } else if (forzado) {
+          mostrarToast('Ya tienes todas las ofertas de ofertas.json al día');
         }
-      }).catch(() => {});
+      }).catch(() => {
+        if (forzado) mostrarToast('Error de red al recargar ofertas.json');
+      });
     }
 
     function aplicarFiltrosYRender() {
