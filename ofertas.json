@@ -1,0 +1,30 @@
+{
+"ultima_actualizacion": "2026-12-19T12:35:00Z",
+"origen": "Actualización automática (Adzuna API / RSS)",
+"ofertas": [
+{
+"id": "auto-001",
+"empresa": "Indra / Minsait",
+"titulo": "Técnico/a de Sistemas y Redes Junior (ASIR)",
+"ubicacion": "Aranjuez",
+"area": "Sistemas / ASIR",
+"nivel": "FP / Técnico",
+"afinidad": 94,
+"salarioInicial": 21000,
+"salarioSenior": 34000,
+"url": "https://www.trabajos.com/ofertas/"
+},
+{
+"id": "auto-002",
+"empresa": "GMV",
+"titulo": "Técnico/a de Soporte IT & Linux",
+"ubicacion": "Tres Cantos",
+"area": "Sistemas / ASIR",
+"nivel": "FP / Técnico",
+"afinidad": 89,
+"salarioInicial": 22500,
+"salarioSenior": 38000,
+"url": "https://www.tecnoempleo.com/"
+}
+]
+}
