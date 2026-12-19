@@ -1139,8 +1139,7 @@ Email: ${email}`;
         const area = areasDisponibles[pIdx % areasDisponibles.length];
         const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
         const empresa = empresasBase[pIdx % empresasBase.length];
-        const id = `cv-sim-${pIdx}-${prov.toLowerCase().replace(/\s+/g, '-')}`;
-        if (OFERTAS_RADAR.some(o => o.id === id)) return;
+        const id = `cv-sim-${pIdx}-${prov.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`;
         generadas.push({
           id,
           empresa,
@@ -1162,6 +1161,7 @@ Email: ${email}`;
       }
       OFERTAS_RADAR.push(...generadas);
       reconstruirContextoDinamico();
+      actualizarKPIs();
 
       const srcEl = document.getElementById('offers-source-label');
       if (srcEl && !OFERTAS_RADAR.some(o => o.esAuto)) {
