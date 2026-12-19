@@ -777,9 +777,9 @@
         const storedProvs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]');
         if (Array.isArray(storedProvs) && storedProvs.length) provs = storedProvs;
       } catch (e) {}
-      if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla'];
+      if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Zaragoza', 'Málaga', 'A Coruña'];
 
-      const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'Técnico / Especialista');
+      const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'empleo');
       const areaPrincipal = aptitudesCV.length
         ? (aptitudesCV[0].categoria === 'Ciberseguridad' ? 'Ciberseguridad'
           : aptitudesCV[0].categoria === 'Electrónica y Lab' ? 'Electrónica / RF'
@@ -790,9 +790,8 @@
       const infoArea = CATALOGO_AREAS_BASE[areaPrincipal] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
 
       const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
-      const empresasDemo = ['Indra / Minsait', 'GMV', 'Telefónica Tech', 'Airbus España', 'Accenture', 'S2 Grupo'];
+      const empresasDemo = ['Búsqueda abierta (LinkedIn)', 'Búsqueda abierta (InfoJobs)', 'Búsqueda abierta (Indeed)', 'Búsqueda abierta (Tecnoempleo)', 'Búsqueda abierta (Trabajos.com)', 'Búsqueda abierta (Jobatus)'];
 
-      // Limpiar sugeridas previas para regenerarlas según el CV/búsqueda actual
       for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
         if (String(OFERTAS_RADAR[i].id).startsWith('cv-sug-')) {
           existentes.delete(OFERTAS_RADAR[i].id);
@@ -800,11 +799,11 @@
         }
       }
 
-      provs.slice(0, 4).forEach((prov, idx) => {
+      provs.slice(0, 8).forEach((prov, idx) => {
         const id1 = `cv-sug-${prov.toLowerCase().replace(/\s+/g, '-')}-1`;
         const id2 = `cv-sug-${prov.toLowerCase().replace(/\s+/g, '-')}-2`;
         const emp1 = empresasDemo[idx % empresasDemo.length];
-        const emp2 = empresasDemo[(idx + 2) % empresasDemo.length];
+        const emp2 = empresasDemo[(idx + 1) % empresasDemo.length];
         const qEnc = encodeURIComponent(baseQuery);
         const lEnc = encodeURIComponent(prov);
 
@@ -812,11 +811,11 @@
           OFERTAS_RADAR.push({
             id: id1,
             empresa: emp1,
-            titulo: `Técnico/a ${baseQuery}`,
+            titulo: `Ofertas de ${baseQuery} en ${prov}`,
             ubicacion: prov,
             area: areaPrincipal,
             nivel: 'FP / Técnico',
-            afinidad: Math.max(82, 95 - idx * 3),
+            afinidad: Math.max(82, 95 - idx * 2),
             salIni: infoArea.inicial,
             salSen: infoArea.senior,
             ia: infoArea.iaNivel,
@@ -828,7 +827,7 @@
           OFERTAS_RADAR.push({
             id: id2,
             empresa: emp2,
-            titulo: `Especialista Junior · ${areaPrincipal}`,
+            titulo: `${baseQuery} · Todas las empresas (${prov})`,
             ubicacion: prov,
             area: areaPrincipal,
             nivel: idx % 2 === 0 ? 'FP / Técnico' : 'Ingeniería',
@@ -844,7 +843,7 @@
 
       const srcLbl = document.getElementById('offers-source-label');
       if (srcLbl) {
-        srcLbl.innerHTML = `Mostrando <strong>${OFERTAS_RADAR.length}</strong> ofertas orientativas y/o del feed según tu CV y provincias.`;
+        srcLbl.innerHTML = `Mostrando <strong>${OFERTAS_RADAR.length}</strong> accesos y ofertas abiertas para <strong>cualquier empresa</strong> en <strong>${escapeHTML(provs.join(', '))}</strong>.`;
       }
       reconstruirContextoDinamico();
     }
@@ -1181,7 +1180,11 @@
 
     function cargarFeedAutomatico() {
       if (!location.protocol.startsWith('http')) return;
-      if (new URLSearchParams(window.location.search || '').get('sin_cv') === '1') return;
+      const params = new URLSearchParams(window.location.search || '');
+      if (params.get('sin_cv') === '1') return;
+      const qRaw = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
+      const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
+      if (!hayCV) return;
       fetch('ofertas.json').then(r => r.ok ? r.json() : null).then(data => {
         if (!data || !Array.isArray(data.ofertas)) return;
         const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
