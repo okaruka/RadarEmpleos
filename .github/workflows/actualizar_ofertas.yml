@@ -1,88 +1,107 @@
 name: Actualizar ofertas.json diariamente
 
 on:
-schedule:
-# Todos los días a las 07:00 UTC (08:00 CET / 09:00 CEST)
-- cron: '0 7 * * *'
-workflow_dispatch:
+  schedule:
+    # Todos los días a las 07:00 UTC (08:00 CET / 09:00 CEST)
+    - cron: '0 7 * * *'
+  workflow_dispatch:
 
 permissions:
-contents: write
+  contents: write
 
 jobs:
-actualizar-ofertas:
-runs-on: ubuntu-latest
+  actualizar-ofertas:
+    runs-on: ubuntu-latest
 
-steps:
-  - name: Descargar repositorio
-    uses: actions/checkout@v4
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
 
-  - name: Configurar Node.js
-    uses: actions/setup-node@v4
-    with:
-      node-version: '20'
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
 
-  - name: Consultar API pública de empleo (Adzuna ES)
-    env:
-      ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
-      ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
-    run: |
-      node -e '
-        const fs = require("fs");
-        const CONSULTAS = [
-          { q: "empleo", area: "General", where: "España" },
-          { q: "sistemas redes linux ASIR", area: "Sistemas / ASIR", where: "España" },
-          { q: "ciberseguridad SOC SIEM", area: "Ciberseguridad", where: "España" },
-          { q: "electronica mantenimiento electricidad", area: "Electrónica / RF", where: "España" },
-          { q: "fotovoltaica energia renovable", area: "Electricidad / Energía", where: "España" },
-          { q: "desarrollador programador python java", area: "Desarrollo / Datos", where: "España" }
-        ];
-        async function main() {
-          const appId = process.env.ADZUNA_APP_ID;
-          const appKey = process.env.ADZUNA_APP_KEY;
-          if (!appId || !appKey) {
-            console.log("Sin secretos de Adzuna; se mantiene ofertas.json actual.");
-            return;
-          }
-          const vistas = new Set();
-          const ofertas = [];
-          for (const c of CONSULTAS) {
-            const url = `https://api.adzuna.com/v1/api/jobs/es/search/1?app_id=${appId}&app_key=${appKey}&results_per_page=10&what=${encodeURIComponent(c.q)}&where=${encodeURIComponent(c.where)}`;
-            const res = await fetch(url);
-            if (!res.ok) continue;
-            const data = await res.json();
-            for (const r of (data.results || [])) {
-              const id = "adzuna-" + r.id;
-              if (vistas.has(id)) continue;
-              vistas.add(id);
-              ofertas.push({
-                id,
-                empresa: (r.company && r.company.display_name) || "Empresa en España",
-                titulo: r.title,
-                ubicacion: (r.location && r.location.display_name) || "España",
-                area: c.area,
-                nivel: "FP / Técnico",
-                afinidad: 82,
-                salarioInicial: Math.round(r.salary_min || 21500),
-                salarioSenior: Math.round(r.salary_max || 38000),
-                url: r.redirect_url
-              });
+      - name: Consultar API pública de empleo (Adzuna ES)
+        env:
+          ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
+          ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const CONSULTAS = [
+              { q: "empleo", area: "General", where: "España" },
+              { q: "sistemas redes linux ASIR", area: "Sistemas / ASIR", where: "España" },
+              { q: "ciberseguridad SOC SIEM", area: "Ciberseguridad", where: "España" },
+              { q: "electronica mantenimiento electricidad", area: "Electrónica / RF", where: "España" },
+              { q: "fotovoltaica energia renovable", area: "Electricidad / Energía", where: "España" },
+              { q: "desarrollador programador python java", area: "Desarrollo / Datos", where: "España" }
+            ];
+
+            function inferirIA(area) {
+              if (area === "Desarrollo / Datos") return "Alto";
+              if (area === "Electrónica / RF" || area === "Electricidad / Energía") return "Bajo";
+              return "Medio";
             }
-          }
-          const payload = {
-            ultima_actualizacion: new Date().toISOString(),
-            origen: "Adzuna API España (cualquier empresa y ubicación)",
-            ofertas
-          };
-          fs.writeFileSync("ofertas.json", JSON.stringify(payload, null, 2));
-          console.log(`Actualizadas ${ofertas.length} ofertas de toda España en ofertas.json.`);
-        }
-        main();
-      '
 
-  - name: Guardar cambios en el repositorio
-    run: |
-      git config user.name "github-actions[bot]"
-      git config user.email "github-actions[bot]@users.noreply.github.com"
-      git add ofertas.json
-      git diff --cached --quiet || (git commit -m "chore: actualizar ofertas.json automáticamente" && git push)
+            async function main() {
+              const appId = process.env.ADZUNA_APP_ID;
+              const appKey = process.env.ADZUNA_APP_KEY;
+              if (!appId || !appKey) {
+                console.log("Sin secretos de Adzuna; se mantiene ofertas.json actual.");
+                return;
+              }
+              const vistas = new Set();
+              const ofertas = [];
+              for (const c of CONSULTAS) {
+                const url = `https://api.adzuna.com/v1/api/jobs/es/search/1?app_id=${appId}&app_key=${appKey}&results_per_page=10&what=${encodeURIComponent(c.q)}&where=${encodeURIComponent(c.where)}`;
+                const res = await fetch(url);
+                if (!res.ok) continue;
+                const data = await res.json();
+                for (const r of (data.results || [])) {
+                  const id = "adzuna-" + r.id;
+                  if (vistas.has(id)) continue;
+                  vistas.add(id);
+                  const salIni = Math.round(r.salary_min || 21500);
+                  const salSen = Math.max(salIni, Math.round(r.salary_max || 38000));
+                  ofertas.push({
+                    id,
+                    tipo: "real",
+                    empresa: (r.company && r.company.display_name) || "Empresa en España",
+                    titulo: r.title,
+                    ubicacion: (r.location && r.location.display_name) || "España",
+                    area: c.area,
+                    nivel: "FP / Técnico",
+                    afinidad: 82,
+                    salIni,
+                    salSen,
+                    ia: inferirIA(c.area),
+                    url: r.redirect_url
+                  });
+                }
+              }
+              if (!ofertas.length) {
+                console.log("No se obtuvieron ofertas nuevas; se conserva ofertas.json actual.");
+                return;
+              }
+              const payload = {
+                ultima_actualizacion: new Date().toISOString(),
+                origen: "Adzuna API España (cualquier empresa y ubicación)",
+                total_ofertas: ofertas.length,
+                ofertas
+              };
+              fs.writeFileSync("ofertas.json", JSON.stringify(payload, null, 2));
+              console.log(`Actualizadas ${ofertas.length} ofertas de toda España en ofertas.json.`);
+            }
+            main().catch((err) => {
+              console.error(err);
+              process.exit(1);
+            });
+          '
+
+      - name: Guardar cambios en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ofertas.json
+          git diff --cached --quiet || (git commit -m "chore: actualizar ofertas.json automáticamente" && git push)
