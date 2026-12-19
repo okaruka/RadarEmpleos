@@ -69,7 +69,7 @@
       <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
         <div class="space-y-3 max-w-2xl">
           <div class="flex flex-wrap items-center gap-2 text-[11px] font-bold">
-            <span class="rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30 px-3 py-0.5">50 Provincias · Toda España</span>
+            <span class="rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30 px-3 py-0.5">50 Provincias + Ceuta y Melilla</span>
             <span class="rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-3 py-0.5">100% Privado · Procesamiento local</span>
           </div>
           <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Dossier Dinámico de Empleo</h1>
@@ -196,7 +196,7 @@
     <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
         <div>
-          <h2 class="text-base font-extrabold text-slate-900">Mapa Interactivo de Cobertura (50 Provincias)</h2>
+          <h2 class="text-base font-extrabold text-slate-900">Mapa Interactivo de Cobertura (50 Provincias + Ceuta/Melilla)</h2>
           <p class="text-xs text-slate-500">Haz clic en cualquier provincia del mapa o de la cuadrícula para filtrar ofertas.</p>
         </div>
         <button onclick="resetFiltrosOfertas()" class="no-print rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold">Limpiar selección</button>
@@ -434,6 +434,33 @@
       'Melilla': { label: 'MELILLA', pts: '396,446 426,446 426,458 396,458', center: [411, 452] }
     };
 
+    const ALIAS_PROVINCIAS = {
+      'la coruña': 'A Coruña',
+      'a coruna': 'A Coruña',
+      'coruna': 'A Coruña',
+      'baleares': 'Illes Balears',
+      'islas baleares': 'Illes Balears',
+      'mallorca': 'Illes Balears',
+      'menorca': 'Illes Balears',
+      'ibiza': 'Illes Balears',
+      'tenerife': 'Santa Cruz de Tenerife',
+      'gran canaria': 'Las Palmas',
+      'araba': 'Álava',
+      'alava': 'Álava',
+      'bizkaia': 'Vizcaya',
+      'gipuzkoa': 'Guipúzcoa',
+      'guipuzcoa': 'Guipúzcoa',
+      'valdemoro': 'Madrid',
+      'tres cantos': 'Madrid',
+      'san fernando de henares': 'Madrid',
+      'torrejón de ardoz': 'Madrid',
+      'torrejon de ardoz': 'Madrid',
+      'alcalá de henares': 'Madrid',
+      'alcala de henares': 'Madrid',
+      'getafe': 'Madrid',
+      'aranjuez': 'Madrid'
+    };
+
     const DICCIONARIO_SKILLS_CV = [
       'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Redes', 'TCP/IP', 'Cisco', 'MikroTik',
       'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'Docker', 'Kubernetes',
@@ -475,14 +502,6 @@
     const COORDENADAS_BASE = Object.fromEntries(
       Object.entries(MAPA_50_PROVINCIAS).map(([prov, cfg]) => [prov, cfg.center])
     );
-    Object.assign(COORDENADAS_BASE, {
-      'Tres Cantos': [322, 236],
-      'San Fernando de Henares': [334, 248],
-      'Torrejón de Ardoz': [340, 244],
-      'Alcalá de Henares': [346, 240],
-      'Getafe': [312, 260],
-      'Aranjuez': [318, 272]
-    });
 
     let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
     let filtroAptitud = 'Todas', tabTrayectoria = 'exp', tonoCarta = 'formal', debounceTimer = null;
@@ -516,24 +535,37 @@
     function tipoOferta(o) {
       return o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
     }
+
     function normalizarProvincia(loc) {
       const raw = String(loc || '').trim();
       if (!raw) return '';
-      const lower = raw.toLowerCase();
-      if (lower.includes('tres cantos') || lower.includes('getafe') || lower.includes('aranjuez') || lower.includes('alcalá') || lower.includes('torrejón') || lower.includes('madrid')) return 'Madrid';
       if (MAPA_50_PROVINCIAS[raw]) return raw;
+      const lower = raw.toLowerCase();
+      for (const [alias, canon] of Object.entries(ALIAS_PROVINCIAS)) {
+        if (lower === alias || lower.includes(alias)) return canon;
+      }
       const match = Object.keys(MAPA_50_PROVINCIAS).find(p => lower.includes(p.toLowerCase()));
       return match || raw;
     }
+
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
       el.textContent = msg; el.classList.remove('hidden');
       clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
-    function copiarTexto(texto, msg) {
+
+    async function copiarTexto(texto, msg) {
+      const valor = String(texto || '');
+      try {
+        if (navigator.clipboard && window.isSecureContext && typeof navigator.clipboard.writeText === 'function') {
+          await navigator.clipboard.writeText(valor);
+          mostrarToast(msg || 'Copiado');
+          return;
+        }
+      } catch (e) {}
       const ta = document.createElement('textarea');
-      ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      ta.value = valor; ta.style.position = 'fixed'; ta.style.opacity = '0';
       document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
@@ -593,7 +625,7 @@
     function seleccionarProvinciasEnLista(lista) {
       const container = document.getElementById('province-checkbox-list');
       if (!container) return;
-      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => String(p).toLowerCase());
+      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => normalizarProvincia(p).toLowerCase());
       const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
       let alguna = false;
       checkboxes.forEach(c => {
@@ -884,7 +916,7 @@
       const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
       if (!hayCV) { reconstruirContextoDinamico(); return; }
       let provs = obtenerProvinciasSeleccionadas();
-      if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Bilbao', 'Zaragoza', 'Málaga', 'A Coruña'];
+      if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Vizcaya', 'Zaragoza', 'Málaga', 'A Coruña'];
 
       const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'empleo');
       const areaPrincipal = aptitudesCV.length
@@ -1223,7 +1255,7 @@
       const elEn = document.getElementById('trk-entrevistas'); if (elEn) elEn.textContent = en;
     }
     function exportarTrackerJSON() {
-      const blob = new Blob([JSON.stringify({ tracker: trackerState, comparar: Array.from(ofertasComparar) }, null, 2)], { type: 'application/json' });
+      const blob = new Blob([JSON.stringify({ tracker: trackerState, comparar: Array.from(ofertasComparar).slice(0, 3) }, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a'); a.href = url; a.download = 'tracker_radar_empleo.json'; a.click();
       URL.revokeObjectURL(url);
@@ -1235,8 +1267,17 @@
       r.onload = e => {
         try {
           const p = JSON.parse(e.target.result);
-          if (p.tracker) { trackerState = p.tracker; localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); }
-          if (Array.isArray(p.comparar)) { ofertasComparar = new Set(p.comparar.slice(0, 3)); localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar))); document.getElementById('compare-count').textContent = ofertasComparar.size; }
+          if (p && p.tracker && typeof p.tracker === 'object') {
+            trackerState = p.tracker;
+            try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (err) {}
+          }
+          if (Array.isArray(p && p.comparar)) {
+            const limpios = p.comparar.map(x => String(x || '').trim()).filter(Boolean).slice(0, 3);
+            ofertasComparar = new Set(limpios);
+            try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar))); } catch (err) {}
+            const cmpEl = document.getElementById('compare-count');
+            if (cmpEl) cmpEl.textContent = ofertasComparar.size;
+          }
           actualizarResumenTracker(); aplicarFiltrosYRender(); mostrarToast('Tracker importado');
         } catch (err) { mostrarToast('JSON no válido'); }
       };
@@ -1251,7 +1292,7 @@
       renderOfertas();
     }
     function abrirModalComparador() {
-      const items = OFERTAS_RADAR.filter(o => ofertasComparar.has(o.id));
+      const items = OFERTAS_RADAR.filter(o => ofertasComparar.has(o.id)).slice(0, 3);
       document.getElementById('compare-body').innerHTML = items.length ? items.map(o => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3"><p class="text-[10px] font-bold text-radar-cyan">${escapeHTML(o.empresa)}</p><p class="font-extrabold">${escapeHTML(o.titulo)}</p><p>${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</p></div>`).join('') : '<p class="md:col-span-3 text-center text-slate-500">Sin ofertas para comparar.</p>';
       document.getElementById('compare-modal').classList.remove('hidden'); document.getElementById('compare-modal').classList.add('flex');
     }
@@ -1284,6 +1325,7 @@
     }
 
     function cargarFeedAutomatico(forzado) {
+      if (forzado) modoSinCVActivo = false;
       if (!location.protocol.startsWith('http')) {
         if (forzado) mostrarToast('Sube la web a GitHub Pages o usa un servidor local para recargar ofertas.json');
         return;
@@ -1318,14 +1360,15 @@
           });
           existentes.add(id); nuevas++;
         });
-        if (nuevas > 0) {
+        const totalMeta = typeof data.total_ofertas === 'number' ? data.total_ofertas : data.ofertas.length;
+        const fechaMeta = data.ultima_actualizacion ? ` · Act.: ${String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ')}` : '';
+        const srcLbl = document.getElementById('offers-source-label');
+        if (srcLbl) srcLbl.textContent = `Feed ${data.origen || 'ofertas.json'}: ${totalMeta} ofertas en catálogo${fechaMeta} (${nuevas} nuevas añadidas).`;
+
+        if (nuevas > 0 || forzado) {
           reconstruirContextoDinamico();
-          const srcLbl = document.getElementById('offers-source-label');
-          if (srcLbl) srcLbl.textContent = `Feed automático activo: ${nuevas} ofertas reales cargadas desde ${data.origen || 'ofertas.json'}.`;
           actualizarKPIs(); poblarSelectorCarta(); generarCarta(); aplicarFiltrosYRender();
-          if (forzado) mostrarToast(`Se han cargado ${nuevas} ofertas nuevas`);
-        } else if (forzado) {
-          mostrarToast('Ya tienes todas las ofertas de ofertas.json al día');
+          if (forzado) mostrarToast(nuevas > 0 ? `Se han cargado ${nuevas} ofertas nuevas` : `Catálogo al día (${totalMeta} ofertas)`);
         }
       }).catch(() => {
         if (forzado) mostrarToast('Error de red al recargar ofertas.json');
