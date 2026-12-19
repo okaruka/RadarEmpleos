@@ -235,24 +235,50 @@
         const lower = texto.toLowerCase();
 
         const skills = DICCIONARIO_SKILLS.filter(sk => lower.includes(sk.toLowerCase()));
-        const prov = PROVINCIAS.find(p => lower.includes(p.toLowerCase())) || 'España';
-        const query = skills.slice(0, 4).join(' ');
+        const prov = PROVINCIAS.find(c => lower.includes(c.toLowerCase())) || 'España';
+        const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
 
-        document.getElementById('query-input').value = query;
-        document.getElementById('province-select').value = prov;
+        const qInput = document.getElementById('query-input');
+        const pSelect = document.getElementById('province-select');
+        if (qInput) qInput.value = query;
+        if (pSelect) {
+          const matchOpt = Array.from(pSelect.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
+          pSelect.value = matchOpt ? matchOpt.value : 'España';
+        }
 
-        document.getElementById('result-box').classList.remove('hidden');
-        document.getElementById('result-title').textContent = `CV analizado: ${file.name} · ${skills.length} habilidades detectadas · ${prov}`;
-        document.getElementById('result-chips').innerHTML = skills.length
-          ? skills.slice(0, 10).map(s => `<span class="rounded-full bg-white border border-sky-200 text-brand-navy px-2.5 py-0.5 text-[10px] font-bold">${s}</span>`).join('')
-          : '<span class="text-[11px] text-slate-600">No se detectaron palabras clave técnicas conocidas; puedes escribir tu puesto arriba.</span>';
+        const resBox = document.getElementById('result-box');
+        const resTitle = document.getElementById('result-title');
+        const resChips = document.getElementById('result-chips');
+        if (resBox && resTitle && resChips) {
+          resBox.classList.remove('hidden');
+          resTitle.textContent = `CV analizado: ${file.name} (${skills.length} palabras clave · ${prov})`;
+          resChips.innerHTML = '';
+          skills.slice(0, 6).forEach(s => {
+            const span = document.createElement('span');
+            span.className = 'rounded-full bg-sky-100 text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold';
+            span.textContent = s;
+            resChips.appendChild(span);
+          });
+        }
 
-        // Guardar en localStorage para que el radar lo pueda leer si se abre
+        // Guardar en localStorage para que el radar lo pueda leer al instante
         localStorage.setItem('radar_cv_query', query);
         localStorage.setItem('radar_cv_province', prov);
         localStorage.setItem('radar_cv_skills', JSON.stringify(skills.slice(0, 12)));
 
-        mostrarToast('¡CV analizado con éxito!');
+        // Extraer también experiencia y formación para la sección Trayectoria del radar
+        const lineas = texto
+          .split(/[\r\n•·]+/)
+          .map(l => l.replace(/\s+/g, ' ').trim())
+          .filter(l => l.length >= 25 && l.length <= 220);
+        const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
+        const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
+        localStorage.setItem('radar_cv_exp', JSON.stringify(lineas.filter(l => expRegex.test(l)).slice(0, 6)));
+        localStorage.setItem('radar_cv_edu', JSON.stringify(lineas.filter(l => eduRegex.test(l)).slice(0, 6)));
+        localStorage.setItem('radar_cv_filename', file.name);
+
+        mostrarToast('¡CV analizado! Abriendo el radar actualizado...');
+        setTimeout(() => abrirRadar(), 1200);
       } catch (err) {
         mostrarToast('Error: ' + err.message);
       }
