@@ -1,4 +1,28 @@
- name: Consultar API pública de empleo (Adzuna ES)
+name: Actualizar ofertas.json diariamente
+
+on:
+  schedule:
+    # Todos los días a las 07:00 UTC (08:00 CET / 09:00 CEST)
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  actualizar-ofertas:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Consultar API pública de empleo (Adzuna ES)
         env:
           ADZUNA_APP_ID: ${{ secrets.ADZUNA_APP_ID }}
           ADZUNA_APP_KEY: ${{ secrets.ADZUNA_APP_KEY }}
@@ -94,3 +118,10 @@
               process.exit(1);
             });
           '
+
+      - name: Guardar cambios en el repositorio
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add ofertas.json
+          git diff --cached --quiet || (git commit -m "chore: actualizar ofertas.json automáticamente" && git push)
