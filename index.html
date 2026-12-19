@@ -88,7 +88,9 @@
         <!-- Selector rápido de provincia y puesto -->
         <div class="grid sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
-            <label for="query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Puesto o palabras clave (opcional)</label>
+            <label for="query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              Puesto o palabras clave <span id="query-suggested-badge" class="hidden ml-1 rounded-full bg-sky-100 text-brand-navy px-2 py-0.5 text-[9px] font-bold normal-case">Sugeridos del CV · editables</span>
+            </label>
             <input id="query-input" type="text" placeholder="Ej: administrativo, sistemas, enfermería, logística..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan" />
           </div>
           <div>
@@ -240,7 +242,9 @@
 
         const qInput = document.getElementById('query-input');
         const pSelect = document.getElementById('province-select');
+        const sugBadge = document.getElementById('query-suggested-badge');
         if (qInput) qInput.value = query;
+        if (sugBadge) sugBadge.classList.remove('hidden');
         if (pSelect) {
           const matchOpt = Array.from(pSelect.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
           pSelect.value = matchOpt ? matchOpt.value : 'España';
@@ -265,16 +269,22 @@
         localStorage.setItem('radar_cv_query', query);
         localStorage.setItem('radar_cv_province', prov);
         localStorage.setItem('radar_cv_skills', JSON.stringify(skills.slice(0, 12)));
+        localStorage.setItem('radar_cv_suggested', '1');
 
-        // Extraer también experiencia y formación para la sección Trayectoria del radar
+        // Extraer experiencia y formación de forma robusta (secciones, viñetas o líneas)
         const lineas = texto
-          .split(/[\r\n•·]+/)
+          .split(/[\r\n•·▪▸-]+/)
           .map(l => l.replace(/\s+/g, ' ').trim())
-          .filter(l => l.length >= 25 && l.length <= 220);
-        const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
-        const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
-        localStorage.setItem('radar_cv_exp', JSON.stringify(lineas.filter(l => expRegex.test(l)).slice(0, 6)));
-        localStorage.setItem('radar_cv_edu', JSON.stringify(lineas.filter(l => eduRegex.test(l)).slice(0, 6)));
+          .filter(l => l.length >= 15 && l.length <= 260);
+        const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|empleo|trabajo|20\d{2}|19\d{2})/i;
+        const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|académic|estudios|asir|dam|daw|smr)/i;
+        let expItems = lineas.filter(l => expRegex.test(l)).slice(0, 6);
+        let eduItems = lineas.filter(l => eduRegex.test(l)).slice(0, 6);
+        if (!expItems.length && lineas.length) expItems = lineas.slice(0, 3);
+        if (!eduItems.length && lineas.length) eduItems = lineas.slice(-3);
+
+        localStorage.setItem('radar_cv_exp', JSON.stringify(expItems));
+        localStorage.setItem('radar_cv_edu', JSON.stringify(eduItems));
         localStorage.setItem('radar_cv_filename', file.name);
 
         mostrarToast('¡CV analizado! Abriendo el radar actualizado...');
