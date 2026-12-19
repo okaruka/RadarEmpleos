@@ -95,7 +95,7 @@
             <label for="query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">
               Puesto o palabras clave <span id="query-suggested-badge" class="hidden ml-1 rounded-full bg-sky-100 text-brand-navy px-2 py-0.5 text-[9px] font-bold normal-case">Sugeridos del CV · editables</span>
             </label>
-            <input id="query-input" type="text" placeholder="Ej: administrativo, sistemas, enfermería, logística..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan" />
+            <input id="query-input" type="text" oninput="marcarManual()" placeholder="Ej: administrativo, sistemas, enfermería, logística..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan" />
           </div>
           <div>
             <label for="province-select" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincias de empleo (varias)</label>
@@ -150,6 +150,7 @@
     let ultimoNombreArchivo = '';
     let ultimasSkills = [];
     let ultimaTrayectoria = { exp: [], edu: [] };
+    let busquedaSugerida = false;
 
     function escapeHTML(str) {
       return String(str || '')
@@ -164,6 +165,12 @@
       el.classList.remove('hidden');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function marcarManual() {
+      busquedaSugerida = false;
+      const badge = document.getElementById('query-suggested-badge');
+      if (badge) badge.classList.add('hidden');
     }
 
     function poblarProvincias() {
@@ -213,7 +220,7 @@
     }
 
     function extraerSeccionesCV(texto) {
-      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 18 && l.length <= 240);
+      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 16 && l.length <= 240);
       const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
       const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
       return {
@@ -236,8 +243,8 @@
         ultimoNombreArchivo = file.name;
         ultimasSkills = skills.slice(0, 12);
         ultimaTrayectoria = extraerSeccionesCV(texto);
+        busquedaSugerida = true;
 
-        // Actualizar dropzone visualmente
         const dz = document.getElementById('dropzone');
         const dzIcon = document.getElementById('dropzone-icon');
         const dzTitle = document.getElementById('dropzone-title');
@@ -255,7 +262,6 @@
         if (dzPill) dzPill.classList.remove('hidden');
         if (dzName) dzName.textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
 
-        // Rellenar puesto sugerido y provincias
         const qInput = document.getElementById('query-input');
         const qBadge = document.getElementById('query-suggested-badge');
         if (qInput) qInput.value = query;
@@ -269,7 +275,6 @@
           actualizarResumenProvincias();
         }
 
-        // Mostrar resumen
         const resBox = document.getElementById('result-box');
         const resTitle = document.getElementById('result-title');
         const resChips = document.getElementById('result-chips');
@@ -290,13 +295,12 @@
       const query = ((qInput && qInput.value) || '').trim() || 'empleo';
       const provs = obtenerProvinciasSeleccionadas();
       const provPrincipal = provs[0] || 'España';
-      const esSugerido = document.getElementById('query-suggested-badge') && !document.getElementById('query-suggested-badge').classList.contains('hidden');
 
       try {
         localStorage.setItem('radar_cv_query', query);
         localStorage.setItem('radar_cv_province', provPrincipal);
         localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-        localStorage.setItem('radar_cv_suggested', esSugerido ? '1' : '0');
+        localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
         if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
         if (ultimasSkills.length) localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
         if (ultimaTrayectoria.exp.length) localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
