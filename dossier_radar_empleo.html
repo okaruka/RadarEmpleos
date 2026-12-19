@@ -446,7 +446,7 @@
     let filtroAptitud = 'Todas', tabTrayectoria = 'exp', tonoCarta = 'formal', debounceTimer = null;
     let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
     let PROYECCION_POR_AREA = {}, COORDENADAS_SVG = {};
-    let dossierIniciado = false;
+    let dossierIniciado = false, modoSinCVActivo = false;
     const OFERTAS_RADAR = [];
 
     let trackerState = {};
@@ -542,8 +542,17 @@
     }
 
     function cargarParametrosDesdeInicio() {
-      const params = new URLSearchParams(window.location.search || '');
-      const sinCV = params.get('sin_cv') === '1';
+      const rawHref = String(window.location.href || '');
+      if (rawHref.includes('\\')) {
+        const limpia = rawHref.replace(/\\/g, '?');
+        try { window.history.replaceState(null, '', limpia); } catch (e) {}
+      }
+      const rawSearch = String(window.location.search || '').replace(/\\/g, '?');
+      const queryString = rawSearch.includes('?') ? rawSearch.slice(rawSearch.indexOf('?')) : rawSearch;
+      const params = new URLSearchParams(queryString);
+      const sinCV = params.get('sin_cv') === '1' || /(?:^|[?\\])sin_cv=1(?:&|$)/.test(rawHref);
+      modoSinCVActivo = sinCV;
+
       if (sinCV) {
         ['radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested'].forEach(k => {
           try { localStorage.removeItem(k); } catch (e) {}
@@ -692,15 +701,18 @@
       const activeSum = document.getElementById('provinces-active-summary');
       if (activeSum) activeSum.textContent = 'Seleccionado: ' + provLabel;
       document.getElementById('portal-active-summary').textContent = `${q} · ${provLabel}`;
-      try {
-        localStorage.setItem('radar_cv_query', q);
-        localStorage.setItem('radar_cv_province', l);
-        localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-      } catch (e) {}
+      if (!modoSinCVActivo) {
+        try {
+          localStorage.setItem('radar_cv_query', q);
+          localStorage.setItem('radar_cv_province', l);
+          localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
+        } catch (e) {}
+      }
       renderPortalesGlobales(construirPortalesPorQuery(q, l));
     }
 
     function marcarBusquedaManual() {
+      modoSinCVActivo = false;
       try { localStorage.removeItem('radar_cv_suggested'); } catch (e) {}
       document.getElementById('cv-query-suggested-badge').classList.add('hidden');
     }
@@ -737,6 +749,7 @@
     async function procesarArchivoCV(input) {
       const file = input.files && input.files[0];
       if (!file) return;
+      modoSinCVActivo = false;
       mostrarToast('Analizando CV en local...');
       try {
         const texto = await extraerTextoDeArchivo(file);
@@ -773,6 +786,7 @@
         renderTrayectoria();
         actualizarPortalesDesdeInputs();
         generarOfertasDesdeCVYProvincias();
+        cargarFeedAutomatico(false);
         actualizarKPIs();
         poblarSelectorCarta();
         generarCarta();
@@ -788,6 +802,7 @@
       ['radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested'].forEach(k => {
         try { localStorage.removeItem(k); } catch (e) {}
       });
+      modoSinCVActivo = true;
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
       filtroAptitud = 'Todas';
@@ -811,7 +826,6 @@
       renderAptitudes();
       renderTrayectoria();
       actualizarPortalesDesdeInputs();
-      cargarFeedAutomatico(true);
       actualizarKPIs();
       poblarSelectorCarta();
       generarCarta();
@@ -820,6 +834,7 @@
     }
 
     function generarOfertasDesdeCVYProvincias() {
+      if (modoSinCVActivo) return;
       const qRaw = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
       const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
       if (!hayCV) {
@@ -1078,7 +1093,7 @@
       document.getElementById('offers-count').textContent = filtradas.length;
       const list = document.getElementById('offers-list');
       if (!filtradas.length) {
-        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas cargadas o que coincidan con el filtro. Usa los <strong>17 portales</strong> o actualiza <code>ofertas.json</code>.</div>`;
+        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas cargadas o que coincidan con el filtro. Usa los <strong>17 portales</strong>, sube tu CV o pulsa <strong>Recargar ofertas.json</strong>.</div>`;
         return;
       }
       list.innerHTML = filtradas.map(o => {
@@ -1239,6 +1254,11 @@
         if (forzado) mostrarToast('Sube la web a GitHub Pages o usa un servidor local para recargar ofertas.json');
         return;
       }
+      const qVal = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
+      const hayContexto = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qVal;
+      if (!forzado && (modoSinCVActivo || !hayContexto)) {
+        return;
+      }
       if (forzado) mostrarToast('Recargando ofertas.json...');
       fetch('ofertas.json?t=' + Date.now(), { cache: 'no-store' }).then(r => r.ok ? r.json() : null).then(data => {
         if (!data || !Array.isArray(data.ofertas)) {
@@ -1300,6 +1320,7 @@
         cargarParametrosDesdeInicio();
         reconstruirContextoDinamico();
         generarOfertasDesdeCVYProvincias();
+        cargarFeedAutomatico(false);
         actualizarKPIs();
         renderAptitudes();
         renderTrayectoria();
@@ -1310,7 +1331,6 @@
         const cmpEl = document.getElementById('compare-count');
         if (cmpEl) cmpEl.textContent = ofertasComparar.size;
         aplicarFiltrosYRender();
-        cargarFeedAutomatico(false);
       } catch (e) {
         console.error('Error al iniciar dossier:', e);
       }
