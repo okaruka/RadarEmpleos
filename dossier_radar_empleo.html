@@ -602,14 +602,39 @@
       const listaSeleccion = Array.isArray(provs) && provs.length ? provs : [prov];
       seleccionarProvinciasEnLista(listaSeleccion);
     }
-      if (provSel) {
-        const listaSeleccion = Array.isArray(provs) && provs.length ? provs : [prov];
-        Array.from(provSel.options).forEach(opt => {
-          opt.selected = listaSeleccion.some(p => p.toLowerCase() === opt.value.toLowerCase());
-        });
-        if (!Array.from(provSel.selectedOptions).length) {
-          provSel.value = 'España';
+
+    function categorizarSkill(skill) {
+      const s = String(skill || '').toLowerCase();
+      if (/(ciber|soc|siem|wazuh|splunk|firewall|fortinet)/.test(s)) return 'Ciberseguridad';
+      if (/(electrónica|rf|soldadura|pcba)/.test(s)) return 'Electrónica y Lab';
+      if (/(electricidad|fotovoltaica|enae0108)/.test(s)) return 'Electricidad / Energía';
+      if (/(python|java|javascript|react|node\.js|sql|git|c\+\+|embebido)/.test(s)) return 'Desarrollo y Datos';
+      if (/(marketing|seo|ventas|administración|contabilidad|finanzas|enfermería|logística|almacén|calidad)/.test(s)) return 'Gestión y Operaciones';
+      return 'Sistemas y Redes';
+    }
+
+    function reconstruirContextoDinamico() {
+      PROYECCION_POR_AREA = {};
+      OFERTAS_RADAR.forEach(o => {
+        if (o.area && CATALOGO_AREAS_BASE[o.area]) {
+          PROYECCION_POR_AREA[o.area] = CATALOGO_AREAS_BASE[o.area];
         }
+      });
+      if (!Object.keys(PROYECCION_POR_AREA).length && aptitudesCV.length > 0) {
+        PROYECCION_POR_AREA['Sistemas / ASIR'] = CATALOGO_AREAS_BASE['Sistemas / ASIR'];
+      }
+      COORDENADAS_SVG = {};
+      OFERTAS_RADAR.forEach(o => {
+        if (o.ubicacion && COORDENADAS_BASE[o.ubicacion]) {
+          COORDENADAS_SVG[o.ubicacion] = COORDENADAS_BASE[o.ubicacion];
+        }
+      });
+      const projSel = document.getElementById('proj-area-filter');
+      if (projSel) {
+        const valActual = projSel.value;
+        projSel.innerHTML = '<option value="">Todas las áreas</option>' +
+          Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+        if (valActual && PROYECCION_POR_AREA[valActual]) projSel.value = valActual;
       }
     }
 
