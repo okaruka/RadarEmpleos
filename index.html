@@ -34,7 +34,7 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-slate-900 via-brand-navy to-sky-900 text-slate-800 flex flex-col">
 
-  <!-- Toast -->
+  <!-- Toast flotante para mensajes sin alert() -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl border border-slate-700"></div>
 
   <!-- Cabecera -->
@@ -64,7 +64,7 @@
           Sube tu CV y encuentra empleo<br class="hidden sm:inline" /> en toda España al instante
         </h1>
         <p class="text-sm text-sky-100 max-w-xl mx-auto">
-          Detectamos tus palabras clave técnicas, aptitudes y provincia automáticamente para personalizar el radar, las ofertas y los 17 portales de empleo.
+          Detectamos tus palabras clave técnicas, aptitudes y provincias automáticamente para personalizar el radar, las ofertas y los 17 portales de empleo.
         </p>
       </div>
 
@@ -73,19 +73,23 @@
 
         <!-- Dropzone -->
         <label id="dropzone" for="cv-input" class="block rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-sky-50/60 hover:border-brand-cyan transition p-8 sm:p-10 text-center cursor-pointer">
-          <div class="w-14 h-14 mx-auto rounded-2xl bg-sky-100 text-brand-navy flex items-center justify-center text-2xl mb-3">
+          <div id="dropzone-icon" class="w-14 h-14 mx-auto rounded-2xl bg-sky-100 text-brand-navy flex items-center justify-center text-2xl mb-3">
             <i class="fa-solid fa-cloud-arrow-up"></i>
           </div>
-          <p class="text-sm sm:text-base font-extrabold text-slate-900">
+          <p id="dropzone-title" class="text-sm sm:text-base font-extrabold text-slate-900">
             Arrastra tu CV aquí o haz clic para seleccionarlo
           </p>
-          <p class="text-xs text-slate-500 mt-1">
+          <p id="dropzone-subtitle" class="text-xs text-slate-500 mt-1">
             Formatos admitidos: <strong>PDF</strong>, <strong>Word (.docx)</strong> o <strong>TXT</strong>
           </p>
+          <div id="dropzone-file-pill" class="hidden mt-3 inline-flex items-center gap-2 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300 px-3.5 py-1 text-xs font-extrabold">
+            <i class="fa-solid fa-circle-check text-emerald-600"></i>
+            <span id="dropzone-file-name"></span>
+          </div>
           <input id="cv-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden" onchange="procesarCV(this.files[0])" />
         </label>
 
-        <!-- Selector rápido de provincia y puesto -->
+        <!-- Selector rápido de provincias y puesto -->
         <div class="grid sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
             <label for="query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">
@@ -94,60 +98,9 @@
             <input id="query-input" type="text" placeholder="Ej: administrativo, sistemas, enfermería, logística..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan" />
           </div>
           <div>
-            <label for="province-select" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincia de empleo</label>
-            <select id="province-select" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan">
-              <option value="España">Toda España</option>
-              <option value="Álava">Álava</option>
-              <option value="Albacete">Albacete</option>
-              <option value="Alicante">Alicante</option>
-              <option value="Almería">Almería</option>
-              <option value="Asturias">Asturias</option>
-              <option value="Ávila">Ávila</option>
-              <option value="Badajoz">Badajoz</option>
-              <option value="Barcelona">Barcelona</option>
-              <option value="Burgos">Burgos</option>
-              <option value="Cáceres">Cáceres</option>
-              <option value="Cádiz">Cádiz</option>
-              <option value="Cantabria">Cantabria</option>
-              <option value="Castellón">Castellón</option>
-              <option value="Ciudad Real">Ciudad Real</option>
-              <option value="Córdoba">Córdoba</option>
-              <option value="Cuenca">Cuenca</option>
-              <option value="Girona">Girona</option>
-              <option value="Granada">Granada</option>
-              <option value="Guadalajara">Guadalajara</option>
-              <option value="Guipúzcoa">Guipúzcoa</option>
-              <option value="Huelva">Huelva</option>
-              <option value="Huesca">Huesca</option>
-              <option value="Illes Balears">Illes Balears</option>
-              <option value="Jaén">Jaén</option>
-              <option value="A Coruña">A Coruña</option>
-              <option value="La Rioja">La Rioja</option>
-              <option value="Las Palmas">Las Palmas</option>
-              <option value="León">León</option>
-              <option value="Lleida">Lleida</option>
-              <option value="Lugo">Lugo</option>
-              <option value="Madrid">Madrid</option>
-              <option value="Málaga">Málaga</option>
-              <option value="Murcia">Murcia</option>
-              <option value="Navarra">Navarra</option>
-              <option value="Ourense">Ourense</option>
-              <option value="Palencia">Palencia</option>
-              <option value="Pontevedra">Pontevedra</option>
-              <option value="Salamanca">Salamanca</option>
-              <option value="Santa Cruz de Tenerife">Santa Cruz de Tenerife</option>
-              <option value="Segovia">Segovia</option>
-              <option value="Sevilla">Sevilla</option>
-              <option value="Soria">Soria</option>
-              <option value="Tarragona">Tarragona</option>
-              <option value="Teruel">Teruel</option>
-              <option value="Toledo">Toledo</option>
-              <option value="Valencia">Valencia</option>
-              <option value="Valladolid">Valladolid</option>
-              <option value="Vizcaya">Vizcaya</option>
-              <option value="Zamora">Zamora</option>
-              <option value="Zaragoza">Zaragoza</option>
-            </select>
+            <label for="province-select" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincias de empleo (varias)</label>
+            <select id="province-select" multiple size="4" onchange="actualizarResumenProvincias()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-cyan"></select>
+            <p id="provinces-summary" class="text-[10px] text-slate-500 mt-1">Seleccionado: Toda España</p>
           </div>
         </div>
 
@@ -155,7 +108,7 @@
         <div id="result-box" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <p id="result-title" class="text-xs font-extrabold text-brand-navy"></p>
-            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">Listo</span>
+            <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">CV subido y listo</span>
           </div>
           <div id="result-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
@@ -163,22 +116,26 @@
         <!-- Botón principal -->
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
           <button onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
-            <i class="fa-solid fa-magnifying-glass"></i> Buscar empleos en el Radar
+            <i class="fa-solid fa-file-lines"></i> Generar dossier con ofertas de empleo
           </button>
           <a href="dossier_radar_empleo.html" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-5 text-xs font-bold transition flex items-center justify-center gap-1.5">
             Ver todas las ofertas
           </a>
         </div>
       </div>
-
-      <!-- Pie -->
-      <p class="text-center text-[11px] text-sky-200/80">
-        Ningún archivo sale de tu dispositivo. Los enlaces se abren directamente en LinkedIn, InfoJobs, Tecnoempleo, Indeed y 13 portales más.
-      </p>
     </div>
   </main>
 
   <script>
+    const PROVINCIAS = [
+      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz', 'Barcelona',
+      'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real', 'Córdoba', 'Cuenca', 'Girona',
+      'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva', 'Huesca', 'Illes Balears', 'Jaén', 'A Coruña',
+      'La Rioja', 'Las Palmas', 'León', 'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
+      'Ourense', 'Palencia', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla',
+      'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza'
+    ];
+
     const DICCIONARIO_SKILLS = [
       'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Redes', 'TCP/IP', 'Cisco', 'MikroTik',
       'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'Docker', 'Kubernetes',
@@ -189,21 +146,34 @@
       'Almacén', 'Ingeniería', 'Calidad', 'Defensa', 'Aeroespacial', 'Aviónica'
     ];
 
-    const PROVINCIAS = [
-      'Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Murcia', 'Alicante', 'Córdoba',
-      'Valladolid', 'A Coruña', 'Granada', 'Toledo', 'Guadalajara', 'Cuenca', 'Ciudad Real', 'Albacete',
-      'León', 'Burgos', 'Salamanca', 'Ávila', 'Segovia', 'Soria', 'Zamora', 'Palencia', 'Huesca',
-      'Teruel', 'Girona', 'Lleida', 'Tarragona', 'Castellón', 'Almería', 'Cádiz', 'Huelva', 'Jaén',
-      'Badajoz', 'Cáceres', 'Lugo', 'Ourense', 'Pontevedra', 'La Rioja', 'Navarra', 'Cantabria',
-      'Asturias', 'Álava', 'Guipúzcoa', 'Vizcaya', 'Las Palmas', 'Santa Cruz de Tenerife', 'Illes Balears'
-    ];
+    function poblarProvincias() {
+      const sel = document.getElementById('province-select');
+      if (!sel) return;
+      sel.innerHTML = PROVINCIAS.map((p, i) => `<option value="${p}" ${i === 0 ? 'selected' : ''}>${p === 'España' ? 'Toda España' : p}</option>`).join('');
+      actualizarResumenProvincias();
+    }
 
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
+      if (!el) return;
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function obtenerProvinciasSeleccionadas() {
+      const sel = document.getElementById('province-select');
+      if (!sel) return ['España'];
+      const vals = Array.from(sel.selectedOptions).map(o => o.value).filter(Boolean);
+      if (!vals.length || vals.includes('España')) return ['España'];
+      return vals;
+    }
+
+    function actualizarResumenProvincias() {
+      const provs = obtenerProvinciasSeleccionadas();
+      const el = document.getElementById('provinces-summary');
+      if (el) el.textContent = 'Seleccionado: ' + (provs[0] === 'España' ? 'Toda España' : provs.join(', '));
     }
 
     async function extraerTexto(file) {
@@ -215,7 +185,9 @@
         return res.value || '';
       }
       if (nombre.endsWith('.pdf')) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        if (window.pdfjsLib) {
+          pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        }
         const buffer = await file.arrayBuffer();
         const pdf = await pdfjsLib.getDocument({ data: buffer }).promise;
         let texto = '';
@@ -237,8 +209,30 @@
         const lower = texto.toLowerCase();
 
         const skills = DICCIONARIO_SKILLS.filter(sk => lower.includes(sk.toLowerCase()));
-        const prov = PROVINCIAS.find(c => lower.includes(c.toLowerCase())) || 'España';
+        const provsDetectadas = PROVINCIAS.filter(c => c !== 'España' && lower.includes(c.toLowerCase()));
+        const provsFinales = provsDetectadas.length ? provsDetectadas.slice(0, 5) : ['España'];
         const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
+
+        const dz = document.getElementById('dropzone');
+        const dzIcon = document.getElementById('dropzone-icon');
+        const dzTitle = document.getElementById('dropzone-title');
+        const dzSub = document.getElementById('dropzone-subtitle');
+        const dzPill = document.getElementById('dropzone-file-pill');
+        const dzName = document.getElementById('dropzone-file-name');
+        if (dz) {
+          dz.classList.remove('border-slate-300', 'bg-slate-50');
+          dz.classList.add('border-emerald-500', 'bg-emerald-50/60');
+        }
+        if (dzIcon) {
+          dzIcon.className = 'w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl mb-3';
+          dzIcon.innerHTML = '<i class="fa-solid fa-file-circle-check"></i>';
+        }
+        if (dzTitle) dzTitle.textContent = 'Fichero subido y analizado correctamente';
+        if (dzSub) dzSub.textContent = 'Haz clic aquí si deseas sustituirlo por otro CV';
+        if (dzPill && dzName) {
+          dzName.textContent = `${file.name} (${Math.max(1, Math.round(file.size / 1024))} KB)`;
+          dzPill.classList.remove('hidden');
+        }
 
         const qInput = document.getElementById('query-input');
         const pSelect = document.getElementById('province-select');
@@ -246,8 +240,10 @@
         if (qInput) qInput.value = query;
         if (sugBadge) sugBadge.classList.remove('hidden');
         if (pSelect) {
-          const matchOpt = Array.from(pSelect.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
-          pSelect.value = matchOpt ? matchOpt.value : 'España';
+          Array.from(pSelect.options).forEach(opt => {
+            opt.selected = provsFinales.some(p => p.toLowerCase() === opt.value.toLowerCase());
+          });
+          actualizarResumenProvincias();
         }
 
         const resBox = document.getElementById('result-box');
@@ -255,7 +251,7 @@
         const resChips = document.getElementById('result-chips');
         if (resBox && resTitle && resChips) {
           resBox.classList.remove('hidden');
-          resTitle.textContent = `CV analizado: ${file.name} (${skills.length} palabras clave · ${prov})`;
+          resTitle.textContent = `CV analizado: ${file.name} (${skills.length} palabras clave · ${provsFinales.join(', ')})`;
           resChips.innerHTML = '';
           skills.slice(0, 6).forEach(s => {
             const span = document.createElement('span');
@@ -265,13 +261,6 @@
           });
         }
 
-        // Guardar en localStorage para que el radar lo pueda leer al instante
-        localStorage.setItem('radar_cv_query', query);
-        localStorage.setItem('radar_cv_province', prov);
-        localStorage.setItem('radar_cv_skills', JSON.stringify(skills.slice(0, 12)));
-        localStorage.setItem('radar_cv_suggested', '1');
-
-        // Extraer experiencia y formación de forma robusta (secciones, viñetas o líneas)
         const lineas = texto
           .split(/[\r\n•·▪▸-]+/)
           .map(l => l.replace(/\s+/g, ' ').trim())
@@ -283,12 +272,18 @@
         if (!expItems.length && lineas.length) expItems = lineas.slice(0, 3);
         if (!eduItems.length && lineas.length) eduItems = lineas.slice(-3);
 
-        localStorage.setItem('radar_cv_exp', JSON.stringify(expItems));
-        localStorage.setItem('radar_cv_edu', JSON.stringify(eduItems));
-        localStorage.setItem('radar_cv_filename', file.name);
+        try {
+          localStorage.setItem('radar_cv_query', query);
+          localStorage.setItem('radar_cv_province', provsFinales[0]);
+          localStorage.setItem('radar_cv_provinces', JSON.stringify(provsFinales));
+          localStorage.setItem('radar_cv_skills', JSON.stringify(skills.slice(0, 12)));
+          localStorage.setItem('radar_cv_suggested', '1');
+          localStorage.setItem('radar_cv_exp', JSON.stringify(expItems));
+          localStorage.setItem('radar_cv_edu', JSON.stringify(eduItems));
+          localStorage.setItem('radar_cv_filename', file.name);
+        } catch (e) {}
 
-        mostrarToast('¡CV analizado! Abriendo el radar actualizado...');
-        setTimeout(() => abrirRadar(), 1200);
+        mostrarToast('CV listo. Revisa las opciones y pulsa "Generar dossier con ofertas de empleo".');
       } catch (err) {
         mostrarToast('Error: ' + err.message);
       }
@@ -296,24 +291,28 @@
 
     function abrirRadar() {
       const q = (document.getElementById('query-input').value || '').trim();
-      const p = document.getElementById('province-select').value || 'España';
+      const provs = obtenerProvinciasSeleccionadas();
+      try {
+        localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
+        localStorage.setItem('radar_cv_province', provs[0] || 'España');
+        if (q) localStorage.setItem('radar_cv_query', q);
+      } catch (e) {}
       const params = new URLSearchParams();
       if (q) params.set('q', q);
-      if (p) params.set('provincia', p);
+      params.set('provincia', provs.join(','));
       window.location.href = `dossier_radar_empleo.html?${params.toString()}`;
     }
 
-    // Drag & drop
-    const dz = document.getElementById('dropzone');
-    ['dragenter', 'dragover'].forEach(evt => {
-      dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.add('dropzone-active'); });
-    });
-    ['dragleave', 'drop'].forEach(evt => {
-      dz.addEventListener(evt, e => { e.preventDefault(); dz.classList.remove('dropzone-active'); });
-    });
-    dz.addEventListener('drop', e => {
-      const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
-      if (file) procesarCV(file);
+    window.addEventListener('DOMContentLoaded', () => {
+      poblarProvincias();
+      const dz = document.getElementById('dropzone');
+      if (!dz) return;
+      ['dragenter', 'dragover'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.add('dropzone-active'); }));
+      ['dragleave', 'drop'].forEach(ev => dz.addEventListener(ev, e => { e.preventDefault(); dz.classList.remove('dropzone-active'); }));
+      dz.addEventListener('drop', e => {
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) procesarCV(file);
+      });
     });
   </script>
 </body>
