@@ -150,8 +150,10 @@
 
         <div class="grid sm:grid-cols-3 gap-2.5 mt-3 pt-3 border-t border-sky-200/70">
           <div class="sm:col-span-2">
-            <label for="cv-query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Puesto o palabras clave</label>
-            <input id="cv-query-input" type="text" oninput="actualizarPortalesDesdeInputs()" placeholder="Ej: administrativo, técnico sistemas, enfermería, logística, electricista..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indra-cyan" />
+            <label for="cv-query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">
+              Puesto o palabras clave <span id="cv-query-suggested-badge" class="hidden ml-1 rounded-full bg-sky-100 text-indra-navy px-2 py-0.5 text-[9px] font-bold normal-case">Sugeridos del CV · puedes cambiarlos</span>
+            </label>
+            <input id="cv-query-input" type="text" oninput="marcarBusquedaManual();actualizarPortalesDesdeInputs()" placeholder="Ej: administrativo, técnico sistemas, enfermería, logística, electricista..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-indra-cyan" />
           </div>
           <div>
             <label for="province-select" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincia de empleo</label>
@@ -856,18 +858,30 @@
       const l = (provSel && provSel.value) || 'España';
       const sum = document.getElementById('portal-active-summary');
       if (sum) sum.textContent = `${q} · ${l}`;
+      try {
+        localStorage.setItem('radar_cv_query', q);
+        localStorage.setItem('radar_cv_province', l);
+      } catch (e) {}
       renderPortalesGlobales(construirPortalesPorQuery(q, l));
+    }
+
+    function marcarBusquedaManual() {
+      try { localStorage.removeItem('radar_cv_suggested'); } catch (e) {}
+      const badge = document.getElementById('cv-query-suggested-badge');
+      if (badge) badge.classList.add('hidden');
     }
 
     function restaurarBusquedaPerfilBase() {
       document.getElementById('cv-analysis-result').classList.add('hidden');
       document.getElementById('cv-query-input').value = '';
       document.getElementById('province-select').value = 'España';
+      const badge = document.getElementById('cv-query-suggested-badge');
+      if (badge) badge.classList.add('hidden');
       document.getElementById('portal-active-summary').textContent = 'empleo · España';
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
       filtroAptitud = 'Todas';
-      ['radar_cv_query', 'radar_cv_province', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename'].forEach(k => {
+      ['radar_cv_query', 'radar_cv_province', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested'].forEach(k => {
         try { localStorage.removeItem(k); } catch (e) {}
       });
       renderAptitudes();
@@ -1402,8 +1416,12 @@ Email: ${email}`;
         const q = params.get('q') || localStorage.getItem('radar_cv_query') || '';
         const prov = params.get('provincia') || localStorage.getItem('radar_cv_province') || 'España';
         const skillsRaw = localStorage.getItem('radar_cv_skills');
+        const esSugerido = localStorage.getItem('radar_cv_suggested') === '1';
 
         if (q) document.getElementById('cv-query-input').value = q;
+        const badge = document.getElementById('cv-query-suggested-badge');
+        if (badge) badge.classList.toggle('hidden', !(esSugerido && q));
+
         const provSel = document.getElementById('province-select');
         if (provSel && prov) {
           const matchOpt = Array.from(provSel.options).find(opt => opt.value.toLowerCase() === prov.toLowerCase());
@@ -1420,7 +1438,7 @@ Email: ${email}`;
           }
         }
 
-        // Cargar también Experiencia y Formación detectadas en index.html
+        // Cargar Experiencia y Formación detectadas en index.html
         const expRaw = localStorage.getItem('radar_cv_exp');
         const eduRaw = localStorage.getItem('radar_cv_edu');
         if (expRaw) {
@@ -1432,19 +1450,17 @@ Email: ${email}`;
           if (Array.isArray(eduArr)) trayectoriaCV.edu = eduArr;
         }
 
-        // Mostrar banner de CV cargado y sincronizar buscador del radar
+        // Mostrar banner de CV cargado (sin pisar el buscador del radar si el usuario quiere cambiarlo)
         const fileName = localStorage.getItem('radar_cv_filename');
-        if (fileName && aptitudesCV.length) {
+        if (fileName && (aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length)) {
           const resBox = document.getElementById('cv-analysis-result');
           const resStatus = document.getElementById('cv-file-status');
           const resChips = document.getElementById('cv-keywords-chips');
           if (resBox && resStatus && resChips) {
             resBox.classList.remove('hidden');
-            resStatus.textContent = `CV cargado desde inicio: ${fileName} (${aptitudesCV.length} habilidades detectadas)`;
+            resStatus.textContent = `CV cargado desde inicio: ${fileName} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)`;
             resChips.innerHTML = aptitudesCV.slice(0, 6).map(s => `<span class="rounded-full bg-sky-100 text-indra-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s.nombre)}</span>`).join('');
           }
-          const searchEl = document.getElementById('offer-search');
-          if (searchEl && !searchEl.value) searchEl.value = aptitudesCV[0].nombre;
         }
       } catch (e) {}
     }
