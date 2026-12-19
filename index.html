@@ -34,10 +34,8 @@
 </head>
 <body class="min-h-screen bg-gradient-to-br from-slate-900 via-brand-navy to-sky-900 text-slate-800 flex flex-col">
 
-  <!-- Toast flotante para mensajes sin alert() -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-2xl border border-slate-700"></div>
 
-  <!-- Cabecera -->
   <header class="max-w-5xl w-full mx-auto px-4 sm:px-6 py-5 flex items-center justify-between text-white">
     <div class="flex items-center gap-3">
       <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-cyan to-sky-400 flex items-center justify-center font-extrabold text-sm shadow-lg">RE</div>
@@ -51,11 +49,8 @@
     </a>
   </header>
 
-  <!-- Contenido principal -->
   <main class="flex-1 flex items-center justify-center px-4 sm:px-6 py-8">
     <div class="max-w-3xl w-full space-y-6">
-
-      <!-- Título -->
       <div class="text-center text-white space-y-3">
         <div class="inline-flex items-center gap-2 rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-3.5 py-1 text-[11px] font-bold">
           <i class="fa-solid fa-shield-halved"></i> 100% Privado · Tu CV se analiza solo en tu navegador
@@ -68,10 +63,7 @@
         </p>
       </div>
 
-      <!-- Tarjeta de subida -->
       <div class="rounded-3xl bg-white p-6 sm:p-8 shadow-2xl border border-slate-200 space-y-5">
-
-        <!-- Dropzone -->
         <label id="dropzone" for="cv-input" class="block rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50 hover:bg-sky-50/60 hover:border-brand-cyan transition p-8 sm:p-10 text-center cursor-pointer">
           <div id="dropzone-icon" class="w-14 h-14 mx-auto rounded-2xl bg-sky-100 text-brand-navy flex items-center justify-center text-2xl mb-3">
             <i class="fa-solid fa-cloud-arrow-up"></i>
@@ -89,7 +81,6 @@
           <input id="cv-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" class="hidden" onchange="procesarCV(this.files[0])" />
         </label>
 
-        <!-- Selector rápido de provincias y puesto -->
         <div class="grid sm:grid-cols-3 gap-3">
           <div class="sm:col-span-2">
             <label for="query-input" class="block text-[10px] font-bold uppercase text-slate-500 mb-1">
@@ -104,7 +95,6 @@
           </div>
         </div>
 
-        <!-- Resultado del análisis del CV -->
         <div id="result-box" class="hidden rounded-2xl bg-sky-50 border border-sky-200 p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2">
             <p id="result-title" class="text-xs font-extrabold text-brand-navy"></p>
@@ -113,7 +103,6 @@
           <div id="result-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- Botón principal -->
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
           <button onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-lines"></i> Generar dossier con ofertas de empleo
@@ -281,7 +270,10 @@
         if (resBox) resBox.classList.remove('hidden');
         if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
         if (resChips) {
-          resChips.innerHTML = ultimasSkills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
+          const chips = ultimasSkills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`);
+          resChips.innerHTML = chips.length
+            ? chips.join('')
+            : `<span class="rounded-full bg-white text-slate-600 border border-slate-200 px-2.5 py-0.5 text-[10px] font-semibold">Búsqueda sugerida: ${escapeHTML(query)}</span>`;
         }
 
         mostrarToast('CV listo. Pulsa "Generar dossier con ofertas de empleo".');
@@ -302,9 +294,9 @@
         localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
         localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
         if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
-        if (ultimasSkills.length) localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
-        if (ultimaTrayectoria.exp.length) localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
-        if (ultimaTrayectoria.edu.length) localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
+        localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
+        localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
+        localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
       } catch (e) {}
 
       const params = new URLSearchParams({ q: query, provincia: provs.join(',') });
