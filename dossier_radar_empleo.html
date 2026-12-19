@@ -519,6 +519,16 @@
 
     function cargarParametrosDesdeInicio() {
       const params = new URLSearchParams(window.location.search || '');
+      const sinCV = params.get('sin_cv') === '1';
+      if (sinCV) {
+        ['radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested'].forEach(k => {
+          try { localStorage.removeItem(k); } catch (e) {}
+        });
+        aptitudesCV = [];
+        trayectoriaCV = { exp: [], edu: [] };
+        return;
+      }
+
       const urlQ = (params.get('q') || '').trim();
       const urlProv = (params.get('provincia') || '').trim();
 
@@ -756,6 +766,11 @@
 
     function generarOfertasDesdeCVYProvincias() {
       const qRaw = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
+      const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
+      if (!hayCV) {
+        reconstruirContextoDinamico();
+        return;
+      }
       const provRaw = (document.getElementById('province-select') && document.getElementById('province-select').value || 'España').trim();
       let provs = [provRaw];
       try {
