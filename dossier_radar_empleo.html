@@ -1181,6 +1181,7 @@
 
     function cargarFeedAutomatico() {
       if (!location.protocol.startsWith('http')) return;
+      if (new URLSearchParams(window.location.search || '').get('sin_cv') === '1') return;
       fetch('ofertas.json').then(r => r.ok ? r.json() : null).then(data => {
         if (!data || !Array.isArray(data.ofertas)) return;
         const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
