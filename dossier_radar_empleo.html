@@ -475,13 +475,63 @@
     };
 
     const DICCIONARIO_SKILLS_CV = [
-      'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Redes', 'TCP/IP', 'Cisco', 'MikroTik',
-      'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'Docker', 'Kubernetes',
-      'Cloud', 'AWS', 'Azure', 'Ansible', 'Terraform', 'Python', 'SQL', 'Java', 'JavaScript', 'React', 'Node.js',
-      'Git', 'C++', 'Embebido', 'Electrónica', 'RF', 'Soldadura', 'PCBA', 'Electricidad', 'Fotovoltaica',
-      'ENAE0108', 'Autocad', 'Mantenimiento', 'Soporte', 'Helpdesk', 'Virtualización', 'VMware', 'Proxmox',
-      'Marketing', 'SEO', 'Ventas', 'Administración', 'Contabilidad', 'Finanzas', 'Enfermería', 'Logística',
-      'Almacén', 'Ingeniería', 'Calidad', 'Defensa', 'Aeroespacial', 'Aviónica'
+      // Sistemas, Redes, Cloud y DevOps
+      'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Active Directory', 'PowerShell', 'Bash',
+      'Redes', 'TCP/IP', 'Cisco', 'MikroTik', 'VLAN', 'VPN', 'VMware', 'Proxmox', 'Hyper-V', 'Virtualización',
+      'Cloud', 'AWS', 'Azure', 'Google Cloud', 'GCP', 'Docker', 'Kubernetes', 'Ansible', 'Terraform',
+      'CI/CD', 'DevOps', 'SRE', 'Zabbix', 'Grafana', 'Prometheus', 'Soporte', 'Helpdesk', 'ITIL',
+      'Hardware', 'Mikrotik', 'VoIP', 'Telecomunicaciones', 'Fibra óptica', '5G',
+      // Ciberseguridad y GRC
+      'Ciberseguridad', 'SOC', 'SIEM', 'SOAR', 'Wazuh', 'Splunk', 'QRadar', 'Firewall', 'Fortinet', 'Palo Alto',
+      'Pentesting', 'Hacking ético', 'Forense', 'OSINT', 'Hardening', 'ISO 27001', 'ENS', 'NIS2', 'RGPD', 'GDPR',
+      'Zero Trust', 'SASE', 'CrowdStrike', 'Nessus', 'Qualys', 'Vulnerabilidades',
+      // Desarrollo, Datos e Inteligencia Artificial
+      'Python', 'SQL', 'NoSQL', 'PostgreSQL', 'MySQL', 'MongoDB', 'Oracle', 'Java', 'Spring Boot',
+      'JavaScript', 'TypeScript', 'React', 'Angular', 'Vue', 'Node.js', 'Next.js', 'PHP', 'Laravel',
+      'C#', '.NET', 'C++', 'Go', 'Rust', 'Kotlin', 'Swift', 'Flutter', 'HTML', 'CSS', 'Tailwind', 'Git',
+      'API REST', 'GraphQL', 'Microservicios', 'SAP', 'ABAP', 'Salesforce', 'Odoo', 'ERP', 'CRM',
+      'Power BI', 'Tableau', 'Excel', 'Big Data', 'Spark', 'ETL', 'Machine Learning', 'Deep Learning',
+      'Inteligencia Artificial', 'IA Generativa', 'LLM', 'Data Science', 'Análisis de datos', 'QA', 'Testing',
+      'Selenium', 'Cypress', 'Scrum', 'Agile', 'Jira',
+      // Electrónica, Electricidad, Energía e Industria
+      'Embebido', 'RTOS', 'Arduino', 'ESP32', 'Raspberry Pi', 'PCB', 'PCBA', 'Soldadura', 'SMD', 'THT',
+      'Electrónica', 'RF', 'Radiofrecuencia', 'Osciloscopio', 'LabVIEW', 'IPC-A-610', 'J-STD-001',
+      'Electricidad', 'REBT', 'Media tensión', 'Alta tensión', 'Cuadros eléctricos', 'EPLAN', 'Domótica', 'KNX',
+      'Fotovoltaica', 'Energía solar', 'Eólica', 'Renovables', 'ENAE0108', 'Inversores', 'Hidrógeno',
+      'PLC', 'Siemens', 'TIA Portal', 'SCADA', 'Automatización', 'Robótica', 'CNC', 'Mecanizado', 'Mecatrónica',
+      'Mantenimiento', 'Climatización', 'HVAC', 'Frío industrial', 'Fontanería', 'Neumática', 'Hidráulica',
+      'AutoCAD', 'SolidWorks', 'CATIA', 'BIM', 'Revit', 'Topografía', 'Calidad', 'ISO 9001', 'EN 9100',
+      'Lean Six Sigma', 'PECAL', 'PRL', 'Defensa', 'Aeroespacial', 'Aviónica', 'Automoción', 'Química', 'Laboratorio',
+      // Sanidad, Salud y Ciencias
+      'Enfermería', 'Medicina', 'Auxiliar de enfermería', 'TCAE', 'Celador', 'Farmacia', 'Fisioterapia',
+      'Psicología', 'Nutrición', 'Odontología', 'Óptica', 'Biología', 'Biotecnología', 'Bioinformática',
+      'Análisis clínicos', 'Radiología', 'Urgencias', 'Geriatría', 'Trabajo social', 'Veterinaria',
+      // Administración, Finanzas, Legal y RRHH
+      'Administración', 'Contabilidad', 'Finanzas', 'Fiscalidad', 'Impuestos', 'Auditoría', 'Tesorería',
+      'Nóminas', 'Facturación', 'Control de gestión', 'Economía', 'Banca', 'Seguros', 'Análisis financiero',
+      'A3', 'ContaPlus', 'Sage', 'Holded', 'Derecho', 'Abogacía', 'Legal', 'Compliance', 'Licitaciones',
+      'Recursos Humanos', 'RRHH', 'Selección de personal', 'Talent Acquisition', 'Formación', 'Relaciones laborales',
+      'Project Management', 'PMP', 'Gestión de proyectos', 'Dirección', 'Consultoría',
+      // Marketing, Comunicación, Ventas y Comercio
+      'Marketing', 'Marketing digital', 'SEO', 'SEM', 'Google Ads', 'Meta Ads', 'Google Analytics', 'GA4',
+      'Redes sociales', 'Social Media', 'Community Manager', 'Copywriting', 'Content Marketing', 'Email Marketing',
+      'E-commerce', 'Shopify', 'WooCommerce', 'Amazon', 'Publicidad', 'Comunicación', 'Periodismo', 'Eventos',
+      'Ventas', 'Comercial', 'B2B', 'B2C', 'Key Account', 'KAM', 'Atención al cliente', 'Customer Success',
+      'Retail', 'Dependiente', 'Cajero', 'Teleoperador', 'Inmobiliaria', 'Negociación',
+      // Logística, Transporte, Compras y Construcción
+      'Logística', 'Almacén', 'Carretillero', 'Mozo de almacén', 'Supply Chain', 'Cadena de suministro',
+      'Compras', 'Aprovisionamiento', 'Inventario', 'Stock', 'Picking', 'Packing', 'Expediciones',
+      'Tráfico', 'Transporte', 'Distribución', 'Repartidor', 'Conductor', 'Camión', 'Carnet C', 'CAP', 'ADR',
+      'Comercio exterior', 'Aduanas', 'Importación', 'Exportación', 'Construcción', 'Arquitectura', 'Obra civil',
+      'Jefe de obra', 'Albañilería', 'Carpintería', 'Pintura', 'Soldador', 'Jardinería', 'Limpieza', 'Seguridad privada',
+      // Educación, Investigación e Idiomas
+      'Educación', 'Docencia', 'Profesor', 'Maestro', 'Monitor', 'Formador', 'Pedagogía', 'Traducción',
+      'Inglés', 'Francés', 'Alemán', 'Italiano', 'Portugués', 'Chino', 'Investigación', 'I+D',
+      // Hostelería, Turismo, Diseño y Audiovisual
+      'Hostelería', 'Turismo', 'Recepcionista', 'Camarero', 'Cocina', 'Cocinero', 'Chef', 'Barista',
+      'Gobernanta', 'Agente de viajes', 'Guía turístico', 'Diseño gráfico', 'UX', 'UI', 'Figma', 'Adobe',
+      'Photoshop', 'Illustrator', 'InDesign', 'Premiere', 'After Effects', 'Edición de vídeo', 'Fotografía',
+      '3D', 'Blender', 'Animación', 'Audiovisual', 'Sonido', 'Periodismo', 'Moda', 'Deporte', 'Entrenador personal'
     ];
 
     const PORTALES_GLOBALES = [
@@ -509,7 +559,15 @@
       'Ciberseguridad': { inicial: 23500, medio: 33000, senior: 46000, vector: 'SOC, SIEM y respuesta a incidentes', iaNivel: 'Medio', cert: 'Security+, eJPT', estudios: 'Especialización Ciberseguridad' },
       'Electrónica / RF': { inicial: 22000, medio: 30000, senior: 42000, vector: 'Pruebas RF e integración HW', iaNivel: 'Bajo', cert: 'IPC-A-610', estudios: 'Ingeniería Electrónica' },
       'Electricidad / Energía': { inicial: 21000, medio: 28000, senior: 37000, vector: 'Fotovoltaica y mantenimiento', iaNivel: 'Bajo', cert: 'PRL 60h, AT/BT', estudios: 'Energías Renovables' },
-      'Desarrollo / Datos': { inicial: 22500, medio: 32000, senior: 45000, vector: 'IA aplicada y backend', iaNivel: 'Alto', cert: 'AWS / Azure', estudios: 'Máster / IA y Datos' }
+      'Desarrollo / Datos': { inicial: 22500, medio: 32000, senior: 45000, vector: 'IA aplicada y backend', iaNivel: 'Alto', cert: 'AWS / Azure', estudios: 'Máster / IA y Datos' },
+      'Sanidad y Salud': { inicial: 22000, medio: 29000, senior: 38000, vector: 'Atención clínica y salud digital', iaNivel: 'Bajo', cert: 'Especialidad clínica', estudios: 'Grado / Máster sanitario' },
+      'Finanzas / Legal / RRHH': { inicial: 22000, medio: 31000, senior: 44000, vector: 'Automatización fiscal y People Analytics', iaNivel: 'Alto', cert: 'CFA, ISO 37301, Power BI', estudios: 'Máster Finanzas / Legal / RRHH' },
+      'Marketing y Ventas': { inicial: 20500, medio: 28500, senior: 40000, vector: 'Growth, CRM e IA generativa', iaNivel: 'Alto', cert: 'Google Ads, GA4, HubSpot', estudios: 'Máster Marketing Digital' },
+      'Logística / Operaciones': { inicial: 20000, medio: 26500, senior: 36000, vector: 'Supply Chain 4.0 y optimización', iaNivel: 'Medio', cert: 'SAP MM/WM, Lean', estudios: 'FP / Máster Logística' },
+      'Ingeniería / Industria': { inicial: 24000, medio: 33000, senior: 46000, vector: 'Industria 4.0, BIM y calidad', iaNivel: 'Medio', cert: 'PMP, Six Sigma, EN 9100', estudios: 'Ingeniería / Máster' },
+      'Diseño y Audiovisual': { inicial: 20000, medio: 27000, senior: 37000, vector: 'Diseño UX/UI y contenido con IA', iaNivel: 'Alto', cert: 'Figma, Adobe Certified', estudios: 'Grado / Máster UX-UI' },
+      'Hostelería y Turismo': { inicial: 19000, medio: 24500, senior: 32000, vector: 'Revenue management y experiencia', iaNivel: 'Bajo', cert: 'Idiomas, Gestión Hotelera', estudios: 'Turismo / Dirección' },
+      'Educación y Formación': { inicial: 20500, medio: 27000, senior: 35000, vector: 'E-learning y pedagogía digital', iaNivel: 'Medio', cert: 'Competencia digital docente', estudios: 'Máster Profesorado' }
     };
 
     const COORDENADAS_BASE = Object.fromEntries(
@@ -655,11 +713,18 @@
 
     function categorizarSkill(skill) {
       const s = String(skill || '').toLowerCase();
-      if (/(ciber|soc|siem|wazuh|splunk|firewall|fortinet)/.test(s)) return 'Ciberseguridad';
-      if (/(electrónica|rf|soldadura|pcba)/.test(s)) return 'Electrónica y Lab';
-      if (/(electricidad|fotovoltaica|enae0108)/.test(s)) return 'Electricidad / Energía';
-      if (/(python|java|javascript|react|node\.js|sql|git|c\+\+|embebido)/.test(s)) return 'Desarrollo y Datos';
-      if (/(marketing|seo|ventas|administración|contabilidad|finanzas|enfermería|logística|almacén|calidad)/.test(s)) return 'Gestión y Operaciones';
+      if (/(ciber|soc|siem|soar|wazuh|splunk|qradar|firewall|fortinet|palo alto|pentest|hacking|forense|osint|hardening|iso 27001|ens|nis2|rgpd|gdpr|zero trust|sase|crowdstrike|nessus|qualys|vulnerabilidad)/.test(s)) return 'Ciberseguridad';
+      if (/(electrónica|rf|radiofrecuencia|soldadura|pcba|pcb|smd|tht|osciloscopio|labview|ipc-|j-std|embebido|rtos|arduino|esp32|raspberry|aviónica|aeroespacial)/.test(s)) return 'Electrónica y Lab';
+      if (/(electricidad|rebt|tensión|cuadros|eplan|domótica|knx|fotovoltaica|solar|eólica|renovable|enae0108|inversores|hidrógeno|climatización|hvac|frío|fontanería)/.test(s)) return 'Electricidad / Energía';
+      if (/(python|java|javascript|typescript|react|angular|vue|node\.js|next\.js|php|laravel|c#|net\b|c\+\+|go\b|rust|kotlin|swift|flutter|html|css|tailwind|sql|nosql|postgres|mysql|mongo|oracle|git|api|graphql|microservicio|sap|abap|salesforce|odoo|erp|crm|power bi|tableau|big data|spark|etl|machine learning|deep learning|inteligencia artificial|ia generativa|llm|data science|datos|qa|testing|selenium|cypress|scrum|agile)/.test(s)) return 'Desarrollo y Datos';
+      if (/(enfermería|medicina|tcae|celador|farmacia|fisioterapia|psicología|nutrición|odontología|óptica|biología|biotecnología|bioinformática|clínic|radiología|urgencias|geriatría|trabajo social|veterinaria)/.test(s)) return 'Sanidad y Salud';
+      if (/(administración|contabilidad|finanzas|fiscalidad|impuestos|auditoría|tesorería|nóminas|facturación|economía|banca|seguros|a3|contaplus|sage|holded|derecho|abogacía|legal|compliance|licitaciones|recursos humanos|rrhh|selección|talent|relaciones laborales|excel|consultoría)/.test(s)) return 'Finanzas / Legal / RRHH';
+      if (/(marketing|seo|sem|ads|analytics|ga4|redes sociales|social media|community|copywriting|content|email marketing|e-commerce|shopify|woocommerce|amazon|publicidad|comunicación|ventas|comercial|b2b|b2c|kam|key account|atención al cliente|customer success|retail|dependiente|cajero|teleoperador|inmobiliaria|negociación)/.test(s)) return 'Marketing y Ventas';
+      if (/(logística|almacén|carretillero|mozo|supply chain|suministro|compras|aprovisionamiento|inventario|stock|picking|packing|expediciones|tráfico|transporte|distribución|repartidor|conductor|camión|carnet c|cap\b|adr\b|comercio exterior|aduanas|importación|exportación|construcción|arquitectura|obra|albañilería|carpintería|pintura|soldador|jardinería|limpieza|seguridad privada)/.test(s)) return 'Logística / Operaciones';
+      if (/(plc|siemens|tia portal|scada|automatización|robótica|cnc|mecanizado|mecatrónica|mantenimiento|neumática|hidráulica|autocad|solidworks|catia|bim|revit|topografía|calidad|iso 9001|en 9100|lean|six sigma|pecal|prl|defensa|automoción|química|laboratorio|ingeniería|project management|pmp|gestión de proyectos)/.test(s)) return 'Ingeniería / Industria';
+      if (/(diseño|ux|ui|figma|adobe|photoshop|illustrator|indesign|premiere|after effects|vídeo|fotografía|3d|blender|animación|audiovisual|sonido|periodismo|moda|deporte|entrenador)/.test(s)) return 'Diseño y Audiovisual';
+      if (/(hostelería|turismo|recepcionista|camarero|cocina|cocinero|chef|barista|gobernanta|viajes|guía turístico)/.test(s)) return 'Hostelería y Turismo';
+      if (/(educación|docencia|profesor|maestro|monitor|formador|pedagogía|traducción|inglés|francés|alemán|italiano|portugués|chino|investigación|i\+d)/.test(s)) return 'Educación y Formación';
       return 'Sistemas y Redes';
     }
 
@@ -1138,10 +1203,8 @@
 
       const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'empleo');
       const areaPrincipal = aptitudesCV.length
-        ? (aptitudesCV[0].categoria === 'Ciberseguridad' ? 'Ciberseguridad'
+        ? (CATALOGO_AREAS_BASE[aptitudesCV[0].categoria] ? aptitudesCV[0].categoria
           : aptitudesCV[0].categoria === 'Electrónica y Lab' ? 'Electrónica / RF'
-          : aptitudesCV[0].categoria === 'Electricidad / Energía' ? 'Electricidad / Energía'
-          : aptitudesCV[0].categoria === 'Desarrollo y Datos' ? 'Desarrollo / Datos'
           : 'Sistemas / ASIR')
         : 'Sistemas / ASIR';
       const infoArea = CATALOGO_AREAS_BASE[areaPrincipal] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
