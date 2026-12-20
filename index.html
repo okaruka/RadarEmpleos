@@ -155,6 +155,9 @@
           <div id="catalog-sample-chips" class="flex flex-wrap gap-1.5 max-h-40 overflow-y-auto p-1"></div>
         </div>
       </details>
+      <p class="text-[11px] text-slate-500 text-center">
+        Tras analizar tu CV en local, pulsa <strong>Generar dossier con ofertas de empleo</strong> para abrir <code>dossier_radar_empleo.html</code> con tu perfil y los 17 portales.
+      </p>
     </div>
   </main>
 
@@ -261,6 +264,127 @@
     const CODIGOS_EXPAND = [
       'L1', 'L2', 'L3', 'L4', 'API', 'SDK', 'CLI', 'SLA', 'SLO', 'RPO', 'RTO', 'KPI', 'OKR', 'ETL', 'ELT', 'CDC'
     ];
+
+    // Diccionario interno de nomenclaturas (siglas/normas) -> forma completa para carta y expansión en chips
+    const NOMENCLATURAS_FULL = {
+      'ASIR': 'Administración de Sistemas Informáticos en Red',
+      'DAM': 'Desarrollo de Aplicaciones Multiplataforma',
+      'DAW': 'Desarrollo de Aplicaciones Web',
+      'SMR': 'Sistemas Microinformáticos y Redes',
+      'SOC': 'Security Operations Center',
+      'SIEM': 'Security Information and Event Management',
+      'SOAR': 'Security Orchestration, Automation and Response',
+      'EDR': 'Endpoint Detection and Response',
+      'XDR': 'Extended Detection and Response',
+      'IAM': 'Identity and Access Management',
+      'MFA': 'Multi-Factor Authentication',
+      'VPN': 'Virtual Private Network',
+      'WAF': 'Web Application Firewall',
+      'IDS': 'Intrusion Detection System',
+      'IPS': 'Intrusion Prevention System',
+      'OWASP': 'Open Web Application Security Project',
+      'CVE': 'Common Vulnerabilities and Exposures',
+      'CVSS': 'Common Vulnerability Scoring System',
+      'ENS': 'Esquema Nacional de Seguridad',
+      'NIS2': 'Directiva Europea de Seguridad de Redes y Sistemas',
+      'DORA': 'Digital Operational Resilience Act',
+      'RGPD': 'Reglamento General de Protección de Datos',
+      'GDPR': 'General Data Protection Regulation',
+      'LOPDGDD': 'Ley Orgánica de Protección de Datos y Garantía de los Derechos Digitales',
+      'ITIL': 'Information Technology Infrastructure Library',
+      'DNS': 'Domain Name System',
+      'DHCP': 'Dynamic Host Configuration Protocol',
+      'SAN': 'Storage Area Network',
+      'NAS': 'Network Attached Storage',
+      'SQL': 'Structured Query Language',
+      'API': 'Application Programming Interface',
+      'REST': 'Representational State Transfer',
+      'LLM': 'Large Language Models',
+      'RAG': 'Retrieval-Augmented Generation',
+      'CI/CD': 'Continuous Integration and Continuous Delivery',
+      'ENAE0108': 'Operaciones de montaje y mantenimiento de instalaciones solares fotovoltaicas',
+      'BESS': 'Battery Energy Storage Systems',
+      'SCADA': 'Supervisory Control and Data Acquisition',
+      'REBT': 'Reglamento Electrotécnico para Baja Tensión',
+      'PLC': 'Programmable Logic Controller',
+      'HVAC': 'Heating, Ventilation and Air Conditioning',
+      'PRL': 'Prevención de Riesgos Laborales',
+      'RF': 'Radiofrecuencia',
+      'GMAO': 'Gestión del Mantenimiento Asistido por Ordenador',
+      'GMP': 'Good Manufacturing Practices',
+      'GDP': 'Good Distribution Practices',
+      'HPLC': 'Cromatografía Líquida de Alta Resolución',
+      'PCR': 'Reacción en Cadena de la Polimerasa',
+      'PGC': 'Plan General Contable',
+      'IFRS': 'International Financial Reporting Standards',
+      'NIIF': 'Normas Internacionales de Información Financiera',
+      'ERP': 'Enterprise Resource Planning',
+      'FP&A': 'Financial Planning and Analysis',
+      'KYC': 'Know Your Customer',
+      'AML': 'Anti-Money Laundering',
+      'IRPF': 'Impuesto sobre la Renta de las Personas Físicas',
+      'IVA': 'Impuesto sobre el Valor Añadido',
+      'WMS': 'Warehouse Management System',
+      'SGA': 'Sistema de Gestión de Almacén',
+      'TMS': 'Transportation Management System',
+      'SEO': 'Search Engine Optimization',
+      'SEM': 'Search Engine Marketing',
+      'CRM': 'Customer Relationship Management',
+      'BIM': 'Building Information Modeling',
+      'GIS': 'Geographic Information Systems',
+      'IS': 'Ingeniería de Sistemas / ISO',
+      'AT': 'Alta Tensión',
+      'EMA': 'Agencia Europea de Medicamentos',
+      'ADR': 'Acuerdo Europeo sobre Transporte Internacional de Mercancías Peligrosas por Carretera'
+    };
+
+    function esNomenclatura(termino) {
+      const clean = String(termino || '').trim();
+      if (!clean) return false;
+      if (Object.prototype.hasOwnProperty.call(NOMENCLATURAS_FULL, clean)) return true;
+      return /^[A-Z0-9./-]{2,10}$/.test(clean) && !/^(SQL|TCP|UDP)$/i.test(clean) === false ? true : /^[A-Z0-9]{2,8}$/.test(clean);
+    }
+
+    function expandirNomenclatura(termino) {
+      const clean = String(termino || '').trim();
+      const full = NOMENCLATURAS_FULL[clean] || NOMENCLATURAS_FULL[clean.toUpperCase()] || '';
+      return full ? `${clean} (${full})` : clean;
+    }
+
+    function seleccionarMezclaEquilibrada(items, maxTotal) {
+      const limite = Math.max(1, Number(maxTotal || 5));
+      const nomenclaturas = [];
+      const palabrasClave = [];
+      const seen = new Set();
+
+      items.forEach(item => {
+        const term = String(item || '').trim();
+        if (!term) return;
+        const low = term.toLowerCase();
+        if (seen.has(low)) return;
+        seen.add(low);
+        if (esNomenclatura(term)) nomenclaturas.push(term);
+        else palabrasClave.push(term);
+      });
+
+      const targetNomen = Math.min(nomenclaturas.length, Math.max(1, Math.floor(limite / 2)));
+      const targetClave = Math.min(palabrasClave.length, limite - targetNomen);
+      const elegidas = [
+        ...nomenclaturas.slice(0, targetNomen),
+        ...palabrasClave.slice(0, targetClave)
+      ];
+
+      // Rellenar si faltan hasta alcanzar el límite (preferiblemente con palabras clave)
+      for (const p of palabrasClave) {
+        if (elegidas.length >= limite) break;
+        if (!elegidas.includes(p)) elegidas.push(p);
+      }
+      for (const n of nomenclaturas) {
+        if (elegidas.length >= limite) break;
+        if (!elegidas.includes(n)) elegidas.push(n);
+      }
+      return elegidas.slice(0, limite);
+    }
 
     let CATALOGO_INDICE = [];
     let CATALOGO_SET_LOWER = new Set();
@@ -502,8 +626,7 @@
             actualizarResumenProvincias();
           }
         }
-
-        const querySugerida = ultimasSkills.slice(0, 5).join(' ');
+        const querySugerida = seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ');
         const qInput = document.getElementById('query-input');
         if (qInput) qInput.value = querySugerida;
         busquedaSugerida = true;
@@ -515,14 +638,15 @@
         const contact = document.getElementById('result-contact');
         const chips = document.getElementById('result-chips');
         if (box) box.classList.remove('hidden');
-        if (title) title.textContent = `Detectado: ${ultimasSkills.length} palabras clave · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
+        if (title) title.textContent = `Detectado: ${ultimasSkills.length} términos (nomenclaturas y palabras clave) · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
         if (contact) {
           contact.textContent = [ultimoContacto.nombre, ultimoContacto.email, ultimoContacto.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto detectados';
         }
         if (chips) {
-          chips.innerHTML = ultimasSkills.slice(0, 20).map(s =>
-            `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`
-          ).join('');
+          chips.innerHTML = ultimasSkills.slice(0, 20).map(s => {
+            const label = esNomenclatura(s) ? expandirNomenclatura(s) : s;
+            return `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold" title="${escapeHTML(label)}">${escapeHTML(label)}</span>`;
+          }).join('');
         }
       } catch (e) {
         const box = document.getElementById('result-box');
@@ -536,7 +660,7 @@
       if (!ultimasSkills.length) return;
       const input = document.getElementById('query-input');
       if (!input) return;
-      input.value = ultimasSkills.slice(0, 6).join(' ');
+      input.value = seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ');
       marcarManual();
     }
 
@@ -545,13 +669,16 @@
       const query = ((document.getElementById('query-input') && document.getElementById('query-input').value) || '').trim() || 'empleo';
       const aptitudes = ultimasSkills.map((sk, idx) => ({
         nombre: sk,
-        categoria: 'CV',
+        nombreCompleto: NOMENCLATURAS_FULL[sk] || NOMENCLATURAS_FULL[String(sk || '').toUpperCase()] || '',
+        tipoTermino: esNomenclatura(sk) ? 'nomenclatura' : 'palabra_clave',
+        categoria: esNomenclatura(sk) ? 'Nomenclatura Clave' : 'Palabra Clave',
         nivel: Math.max(60, 96 - idx * 2)
       }));
       const perfil = {
         contacto: ultimoContacto,
-        categorias: ['CV'],
+        categorias: ['Nomenclatura Clave', 'Palabra Clave'],
         keywords: ultimasSkills.map(s => s.toLowerCase()),
+        nomenclaturasMap: NOMENCLATURAS_FULL,
         provincias: provs,
         aptitudes,
         experiencia: ultimaTrayectoria.exp,
@@ -564,6 +691,7 @@
         localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
         localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
         localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
+        localStorage.setItem('radar_cv_nomenclaturas_map', JSON.stringify(NOMENCLATURAS_FULL));
         localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
         localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
         localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
