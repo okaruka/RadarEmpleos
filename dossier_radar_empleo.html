@@ -255,13 +255,29 @@
         </div>
       </div>
       <div id="offers-list" class="grid md:grid-cols-2 gap-4 pt-2"></div>
+      <div id="bulk-selection-bar" class="hidden sticky bottom-4 z-30 rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3 no-print">
+        <div class="text-xs font-bold">
+          <span id="selected-offers-count" class="text-sky-300">0</span> ofertas seleccionadas
+        </div>
+        <div class="flex flex-wrap items-center gap-2 text-xs">
+          <button type="button" onclick="usarSeleccionEnCarta()" class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 font-extrabold">Usar en carta</button>
+          <button type="button" onclick="compararSeleccionadas()" class="rounded-xl bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 font-bold">Comparar</button>
+          <button type="button" onclick="marcarSeleccionadasEstado('Enviada')" class="rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 px-3 py-1.5 font-bold">Marcar enviadas</button>
+          <button type="button" onclick="limpiarSeleccionOfertas()" class="rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 px-3 py-1.5 font-bold">Limpiar</button>
+        </div>
+      </div>
     </div>
   </section>
 
   <!-- Carta -->
   <section id="carta" class="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
     <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
-      <h2 class="text-lg font-extrabold text-slate-900">Generador de Carta de Presentación</h2>
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="text-lg font-extrabold text-slate-900">Generador de Carta de Presentación</h2>
+        <button type="button" onclick="rellenarCartaDesdeCV(true)" class="rounded-xl bg-sky-50 hover:bg-sky-100 text-radar-navy border border-sky-200 px-3 py-1.5 text-xs font-bold no-print">
+          Rellenar desde CV
+        </button>
+      </div>
       <div class="grid sm:grid-cols-3 gap-2 no-print">
         <input id="candidate-name" type="text" oninput="generarCarta()" placeholder="Tu nombre y apellidos" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
         <input id="candidate-email" type="email" oninput="generarCarta()" placeholder="Tu correo electrónico" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
@@ -287,6 +303,66 @@
     let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
     let perfilCVActivo = { contacto: { nombre: '', email: '', telefono: '' }, categorias: [], keywords: [], provincias: [] };
     const OFERTAS_RADAR = [];
+    const ofertasSeleccionadas = new Set();
+    let trackerState = {};
+    try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
+    let ofertasComparar = new Set();
+    try {
+      const cmp = JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]');
+      if (Array.isArray(cmp)) ofertasComparar = new Set(cmp.slice(0, 3));
+    } catch (e) {}
+
+    function hidratarPerfilDesdeStorage() {
+      try {
+        const rawPerfil = localStorage.getItem(STORAGE_PERFIL_CV);
+        if (rawPerfil) {
+          const parsed = JSON.parse(rawPerfil);
+          if (parsed && typeof parsed === 'object') {
+            perfilCVActivo = {
+              contacto: parsed.contacto || { nombre: '', email: '', telefono: '' },
+              categorias: Array.isArray(parsed.categorias) ? parsed.categorias : [],
+              keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
+              provincias: Array.isArray(parsed.provincias) && parsed.provincias.length ? parsed.provincias : ['España']
+            };
+            if (Array.isArray(parsed.aptitudes) && parsed.aptitudes.length) {
+              aptitudesCV = parsed.aptitudes;
+            }
+            trayectoriaCV = {
+              exp: Array.isArray(parsed.experiencia) ? parsed.experiencia : [],
+              edu: Array.isArray(parsed.formacion) ? parsed.formacion : []
+            };
+          }
+        }
+        const fn = localStorage.getItem('radar_cv_filename') || '';
+        const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
+        if (Array.isArray(skills) && skills.length && !aptitudesCV.length) {
+          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
+            nombre: sk, categoria: 'CV', nivel: Math.max(60, 95 - idx * 3)
+          }));
+        }
+        const resBox = document.getElementById('cv-analysis-result');
+        const statusEl = document.getElementById('cv-file-status');
+        const chipsEl = document.getElementById('cv-keywords-chips');
+        if (fn || aptitudesCV.length) {
+          if (resBox) resBox.classList.remove('hidden');
+          if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes`;
+          if (chipsEl) {
+            chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
+              `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`
+            ).join('');
+          }
+        }
+        renderizarProvinciasChecklist();
+        renderizarAptitudesYTrayectoria();
+        rellenarCartaDesdeCV(false);
+      } catch (e) {}
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
 
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
@@ -297,34 +373,34 @@
       el._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
 
-    function escapeHTML(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
-    }
-
     function renderizarProvinciasChecklist() {
       const box = document.getElementById('province-checkbox-list');
-      const sum = document.getElementById('provinces-active-summary');
       if (!box) return;
-      const activas = new Set((perfilCVActivo.provincias || []).length ? perfilCVActivo.provincias : ['España']);
-      box.innerHTML = PROVINCIAS_ES.map(p => `
-        <label class="flex items-center gap-2 cursor-pointer py-0.5">
-          <input type="checkbox" value="${escapeHTML(p)}" ${activas.has(p) ? 'checked' : ''} onchange="actualizarProvinciasDesdeChecklist()" class="rounded border-slate-300" />
+      const activas = new Set((perfilCVActivo.provincias || ['España']).map(p => String(p).toLowerCase()));
+      box.innerHTML = PROVINCIAS_ES.map(p => {
+        const checked = activas.has(p.toLowerCase()) ? 'checked' : '';
+        return `<label class="flex items-center gap-2 cursor-pointer px-1 py-0.5 rounded hover:bg-slate-50">
+          <input type="checkbox" ${checked} onchange="toggleProvinciaCV('${escapeHTML(p)}', this.checked)" class="rounded border-slate-300 text-radar-navy" />
           <span>${escapeHTML(p)}</span>
-        </label>`).join('');
-      if (sum) sum.textContent = 'Seleccionado: ' + Array.from(activas).join(', ');
+        </label>`;
+      }).join('');
+      const sum = document.getElementById('provinces-active-summary');
+      if (sum) sum.textContent = 'Seleccionado: ' + ((perfilCVActivo.provincias || ['España']).join(', '));
     }
 
-    function actualizarProvinciasDesdeChecklist() {
-      const box = document.getElementById('province-checkbox-list');
-      const sum = document.getElementById('provinces-active-summary');
-      if (!box) return;
-      let sel = Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(i => i.value);
-      if (!sel.length || sel.includes('España')) sel = ['España'];
-      perfilCVActivo.provincias = sel;
-      if (sum) sum.textContent = 'Seleccionado: ' + sel.join(', ');
-      try { localStorage.setItem('radar_cv_provinces', JSON.stringify(sel)); } catch (e) {}
+    function toggleProvinciaCV(prov, checked) {
+      let lista = Array.isArray(perfilCVActivo.provincias) ? perfilCVActivo.provincias.slice() : ['España'];
+      if (prov === 'España') {
+        lista = checked ? ['España'] : [];
+      } else {
+        lista = lista.filter(x => x !== 'España');
+        if (checked && !lista.includes(prov)) lista.push(prov);
+        if (!checked) lista = lista.filter(x => x !== prov);
+        if (!lista.length) lista = ['España'];
+      }
+      perfilCVActivo.provincias = lista;
+      try { localStorage.setItem('radar_cv_provinces', JSON.stringify(lista)); } catch (e) {}
+      renderizarProvinciasChecklist();
       renderizarOfertasEnDOM();
     }
 
@@ -332,19 +408,23 @@
       const grid = document.getElementById('skills-grid');
       if (grid) {
         grid.innerHTML = aptitudesCV.length
-          ? aptitudesCV.map(a => `
-              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-                <div class="flex items-center justify-between text-xs font-bold text-slate-800">
-                  <span>${escapeHTML(a.nombre)}</span>
-                  <span class="text-radar-navy">${Number(a.nivel || 80)}%</span>
-                </div>
-                <div class="h-1.5 rounded-full bg-slate-200 overflow-hidden">
-                  <div class="h-full bg-radar-cyan" style="width:${Math.min(100, Math.max(20, Number(a.nivel || 80)))}%"></div>
-                </div>
-              </div>`).join('')
-          : '<p class="md:col-span-3 text-xs text-slate-500">Sin CV cargado. Sube un CV para ver tus aptitudes aquí.</p>';
+          ? aptitudesCV.map(a => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3">
+              <div class="flex items-center justify-between text-xs font-bold text-slate-800 mb-1.5">
+                <span>${escapeHTML(a.nombre)}</span><span>${a.nivel || 80}%</span>
+              </div>
+              <div class="h-2 rounded-full bg-slate-200 overflow-hidden">
+                <div class="h-full bg-radar-cyan" style="width:${Math.min(100, Math.max(20, a.nivel || 80))}%"></div>
+              </div>
+            </div>`).join('')
+          : '<p class="text-xs text-slate-500 col-span-full">Sin CV cargado. Sube un CV para ver tus aptitudes aquí.</p>';
       }
-      renderizarTrayectoria();
+      const traj = document.getElementById('trajectory-content');
+      if (traj) {
+        const items = tabTrayectoria === 'edu' ? trayectoriaCV.edu : trayectoriaCV.exp;
+        traj.innerHTML = (items && items.length)
+          ? items.map(t => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700">${escapeHTML(t)}</div>`).join('')
+          : '<p class="text-xs text-slate-500 col-span-full">Sin datos de trayectoria en el CV actual.</p>';
+      }
     }
 
     function cambiarTabTrayectoria(tab) {
@@ -353,63 +433,137 @@
       const bEdu = document.getElementById('tab-edu');
       if (bExp) bExp.className = tabTrayectoria === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
       if (bEdu) bEdu.className = tabTrayectoria === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
-      renderizarTrayectoria();
+      renderizarAptitudesYTrayectoria();
     }
 
-    function renderizarTrayectoria() {
-      const cont = document.getElementById('trajectory-content');
-      if (!cont) return;
-      const items = tabTrayectoria === 'edu' ? trayectoriaCV.edu : trayectoriaCV.exp;
-      cont.innerHTML = (items && items.length)
-        ? items.map(t => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700">${escapeHTML(t)}</div>`).join('')
-        : `<div class="md:col-span-2 text-slate-500">Sin ${tabTrayectoria === 'edu' ? 'formación' : 'experiencia'} detectada todavía.</div>`;
+    function marcarBusquedaManual() {
+      const badge = document.getElementById('cv-query-suggested-badge');
+      if (badge) badge.classList.add('hidden');
     }
 
-    function hidratarPerfilDesdeStorage() {
-      try {
-        const rawPerfil = localStorage.getItem(STORAGE_PERFIL_CV);
-        if (rawPerfil) {
-          const parsed = JSON.parse(rawPerfil);
-          perfilCVActivo = {
-            contacto: parsed.contacto || { nombre: '', email: '', telefono: '' },
-            categorias: Array.isArray(parsed.categorias) ? parsed.categorias : [],
-            keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
-            provincias: Array.isArray(parsed.provincias) ? parsed.provincias : []
-          };
-          if (Array.isArray(parsed.aptitudes)) aptitudesCV = parsed.aptitudes;
-          trayectoriaCV = {
-            exp: Array.isArray(parsed.experiencia) ? parsed.experiencia : [],
-            edu: Array.isArray(parsed.formacion) ? parsed.formacion : []
-          };
-        }
-        const fn = localStorage.getItem('radar_cv_filename') || '';
-        const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
-        const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
-        const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
-        if (!aptitudesCV.length && Array.isArray(skills) && skills.length) {
-          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({ nombre: sk, categoria: 'General', nivel: Math.max(60, 95 - idx * 3) }));
-        }
-        if (!perfilCVActivo.keywords.length && aptitudesCV.length) {
-          perfilCVActivo.keywords = aptitudesCV.map(a => String(a.nombre).toLowerCase());
-        }
-        if (!trayectoriaCV.exp.length && Array.isArray(exp)) trayectoriaCV.exp = exp;
-        if (!trayectoriaCV.edu.length && Array.isArray(edu)) trayectoriaCV.edu = edu;
+    function actualizarPortalesDesdeInputs() {
+      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
+      const provs = (perfilCVActivo.provincias && perfilCVActivo.provincias.join(', ')) || 'España';
+      const sum = document.getElementById('portal-active-summary');
+      if (sum) sum.textContent = `${q} · ${provs}`;
+      const portales = document.getElementById('global-portals');
+      if (portales) {
+        const lista = [
+          ['LinkedIn', `https://www.linkedin.com/jobs/search/?keywords=${encodeURIComponent(q)}&location=${encodeURIComponent(provs)}`],
+          ['InfoJobs', `https://www.infojobs.net/ofertas-trabajo?keyword=${encodeURIComponent(q)}`],
+          ['Indeed', `https://es.indeed.com/jobs?q=${encodeURIComponent(q)}&l=${encodeURIComponent(provs)}`],
+          ['Tecnoempleo', `https://www.tecnoempleo.com/ofertas-trabajo/?te=${encodeURIComponent(q)}`]
+        ];
+        portales.innerHTML = lista.map(([n, u]) => `<a href="${u}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 px-3 py-1.5 text-xs font-bold text-slate-700">${n}</a>`).join('');
+      }
+    }
 
-        const statusEl = document.getElementById('cv-file-status');
-        const resBox = document.getElementById('cv-analysis-result');
-        const chipsEl = document.getElementById('cv-keywords-chips');
-        if (resBox && (fn || aptitudesCV.length || trayectoriaCV.exp.length)) {
-          resBox.classList.remove('hidden');
-          if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes`;
-          if (chipsEl) {
-            chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
-              `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`
-            ).join('');
-          }
-        }
-        renderizarProvinciasChecklist();
-        renderizarAptitudesYTrayectoria();
-      } catch (e) {}
+    function abrirModalComparador() {
+      mostrarToast(`Comparador activo: ${ofertasComparar.size} ofertas seleccionadas`);
+    }
+
+    function resetFiltrosOfertas() {
+      perfilCVActivo.provincias = ['España'];
+      renderizarProvinciasChecklist();
+      renderizarOfertasEnDOM();
+    }
+
+    function rellenarCartaDesdeCV(mostrarAviso) {
+      const c = (perfilCVActivo && perfilCVActivo.contacto) || {};
+      const nombre = (c.nombre || localStorage.getItem('radar_cv_candidate_name') || '').trim();
+      const email = (c.email || localStorage.getItem('radar_cv_candidate_email') || '').trim();
+      const tel = (c.telefono || localStorage.getItem('radar_cv_candidate_phone') || '').trim();
+      const elN = document.getElementById('candidate-name');
+      const elE = document.getElementById('candidate-email');
+      const elT = document.getElementById('candidate-phone');
+      if (elN && nombre && !elN.value) elN.value = nombre;
+      if (elE && email && !elE.value) elE.value = email;
+      if (elT && tel && !elT.value) elT.value = tel;
+      poblarSelectorCarta();
+      generarCarta();
+      if (mostrarAviso) {
+        mostrarToast(nombre || email || tel ? 'Datos de contacto cargados desde el CV' : 'Sin datos de contacto en el CV; carta actualizada con las ofertas');
+      }
+    }
+
+    function poblarSelectorCarta() {
+      const sel = document.getElementById('offer-select');
+      if (!sel) return;
+      const prev = sel.value;
+      const candidatas = ofertasSeleccionadas.size
+        ? OFERTAS_RADAR.filter(o => ofertasSeleccionadas.has(o.id))
+        : OFERTAS_RADAR;
+      sel.innerHTML = candidatas.length
+        ? candidatas.map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.empresa)} — ${escapeHTML(o.titulo)}</option>`).join('')
+        : '<option value="">Perfil general (sin ofertas cargadas)</option>';
+      if (prev && Array.from(sel.options).some(opt => opt.value === prev)) sel.value = prev;
+    }
+
+    function generarCarta() {
+      const sel = document.getElementById('offer-select');
+      const o = OFERTAS_RADAR.find(x => x.id === (sel && sel.value)) || {
+        empresa: '[Empresa]',
+        titulo: (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim() || '[Puesto]',
+        ubicacion: (perfilCVActivo.provincias && perfilCVActivo.provincias[0]) || 'España'
+      };
+      const nombre = ((document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '').trim() || '[Tu Nombre]';
+      const email = ((document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '').trim() || '[tu@correo.com]';
+      const tel = ((document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || '').trim() || '[Tu Teléfono]';
+      const skillsTxt = aptitudesCV.slice(0, 5).map(a => a.nombre).join(', ');
+      const ta = document.getElementById('cover-letter-text');
+      if (ta) {
+        ta.value = `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.${skillsTxt ? ` Aporto experiencia y competencias en ${skillsTxt}.` : ''}\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
+      }
+    }
+
+    function actualizarBarraSeleccion() {
+      const bar = document.getElementById('bulk-selection-bar');
+      const cnt = document.getElementById('selected-offers-count');
+      if (cnt) cnt.textContent = String(ofertasSeleccionadas.size);
+      if (bar) bar.classList.toggle('hidden', ofertasSeleccionadas.size === 0);
+    }
+
+    function toggleSeleccionOferta(id) {
+      if (ofertasSeleccionadas.has(id)) ofertasSeleccionadas.delete(id);
+      else ofertasSeleccionadas.add(id);
+      actualizarBarraSeleccion();
+      poblarSelectorCarta();
+      renderizarOfertasEnDOM();
+    }
+
+    function limpiarSeleccionOfertas() {
+      ofertasSeleccionadas.clear();
+      actualizarBarraSeleccion();
+      poblarSelectorCarta();
+      renderizarOfertasEnDOM();
+    }
+
+    function usarSeleccionEnCarta() {
+      const firstId = Array.from(ofertasSeleccionadas)[0];
+      poblarSelectorCarta();
+      const sel = document.getElementById('offer-select');
+      if (sel && firstId) sel.value = firstId;
+      generarCarta();
+      document.getElementById('carta').scrollIntoView({ behavior: 'smooth' });
+      mostrarToast('Carta rellenada con la selección');
+    }
+
+    function compararSeleccionadas() {
+      const ids = Array.from(ofertasSeleccionadas).slice(0, 3);
+      if (!ids.length) return;
+      ofertasComparar = new Set(ids);
+      try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(ids)); } catch (e) {}
+      const cmpEl = document.getElementById('compare-count');
+      if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
+      mostrarToast(`Comparador actualizado (${ids.length} ofertas)`);
+    }
+
+    function marcarSeleccionadasEstado(estado) {
+      ofertasSeleccionadas.forEach(id => {
+        trackerState[id] = { ...(trackerState[id] || {}), estado };
+      });
+      try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
+      mostrarToast(`${ofertasSeleccionadas.size} ofertas marcadas como ${estado}`);
     }
 
     async function extraerTextoCVLocal(file) {
@@ -559,18 +713,29 @@
       }
 
       list.innerHTML = ofertasOrdenadas.length
-        ? ofertasOrdenadas.map(o => `
-            <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
+        ? ofertasOrdenadas.map(o => {
+            const checked = ofertasSeleccionadas.has(o.id) ? 'checked' : '';
+            const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+            return `
+            <article class="rounded-2xl bg-white border ${checked ? 'border-radar-cyan ring-2 ring-sky-100' : 'border-slate-200'} p-4 shadow-sm space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-[10px] font-bold uppercase text-radar-cyan">${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</p>
+                <label class="inline-flex items-center gap-2 text-[10px] font-bold uppercase text-radar-cyan cursor-pointer">
+                  <input type="checkbox" ${checked} onchange="toggleSeleccionOferta('${escapeHTML(o.id)}')" class="rounded border-slate-300 text-radar-navy" />
+                  <span>${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</span>
+                </label>
                 <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold">${o.afinidadCalc}% encaje</span>
               </div>
               <h3 class="text-sm font-extrabold text-slate-900">${escapeHTML(o.titulo)}</h3>
-              <p class="text-xs text-slate-500">${escapeHTML(o.area)} · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} €</p>
+              <p class="text-xs text-slate-500">${escapeHTML(o.area)} · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} € · <strong>${escapeHTML(st)}</strong></p>
               ${o.matches.length ? `<p class="text-[11px] text-slate-600">Coincide con tu CV: <strong>${escapeHTML(o.matches.join(', '))}</strong></p>` : ''}
-              ${o.url ? `<a href="${escapeHTML(o.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : ''}
-            </article>`).join('')
+              <div class="flex items-center justify-between gap-2 pt-1">
+                ${o.url ? `<a href="${escapeHTML(o.url)}" target="_blank" rel="noopener noreferrer" class="text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : '<span></span>'}
+                <button type="button" onclick="ofertasSeleccionadas.add('${escapeHTML(o.id)}'); usarSeleccionEnCarta();" class="text-[11px] font-bold text-radar-navy hover:underline">Usar en carta</button>
+              </div>
+            </article>`;
+          }).join('')
         : `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas en ofertas.json todavía. Usa los <strong>17 portales</strong> o pulsa <strong>Actualizar en GitHub</strong>.</div>`;
+      actualizarBarraSeleccion();
     }
 
     async function cargarFeedAutomaticoAsync(forzado) {
@@ -617,6 +782,8 @@
           const fecha = data.ultima_actualizacion ? String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ') : '';
           srcLbl.textContent = `Feed ${data.origen || 'ofertas.json'}: ${data.ofertas.length} ofertas${fecha ? ' · Act.: ' + fecha : ''}.`;
         }
+        poblarSelectorCarta();
+        generarCarta();
         renderizarOfertasEnDOM();
         if (forzado && nuevas === 0) mostrarToast('Catálogo al día');
       } catch (e) {
