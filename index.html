@@ -192,14 +192,39 @@
     }
 
     function extraerContactoBasico(texto) {
-      const raw = String(texto || '');
-      const email = (raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || '';
-      const telefono = (raw.match(/(?:\+34[\s-]?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/) || [])[0] || '';
-      const lineas = raw.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
-      const nombre = lineas.find(l =>
-        !l.includes('@') && !/\d{5,}/.test(l) && l.length >= 4 && l.length <= 55 &&
-        !/^(curr[ií]culum|cv|perfil|experiencia|formaci[oó]n|aptitudes|contacto|resumen)/i.test(l)
-      ) || '';
+      const raw = String(texto || '').replace(/\u00A0/g, ' ');
+      const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      const email = emailMatch ? emailMatch[0].trim() : '';
+
+      const telMatch = raw.match(/(?:\+34[\s.-]?|0034[\s.-]?)?(?:[6789]\d{2})[\s.-]?\d{2,3}[\s.-]?\d{2,3}(?:[\s.-]?\d{2})?/);
+      const telefono = telMatch ? telMatch[0].replace(/\s+/g, ' ').trim() : '';
+
+      const lineas = raw.split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const prohibidas = /^(curr[ií]culum|cv|hoja de vida|perfil|resumen|contacto|datos personales|experiencia|formaci[oó]n|educaci[oó]n|aptitudes|habilidades|idiomas|otros datos|direcci[oó]n|fecha de nacimiento|dni|nie)\b/i;
+
+      let nombre = '';
+      // 1. Buscar etiqueta explícita (Ej: "Nombre: Juan Pérez")
+      for (const l of lineas.slice(0, 25)) {
+        const m = l.match(/^(?:nombre(?:\s+y\s+apellidos)?|candidato\/?a?)\s*[:\-]\s*(.+)$/i);
+        if (m && m[1]) {
+          nombre = m[1].replace(/[|•·].*$/, '').trim();
+          break;
+        }
+      }
+      // 2. Heurística sobre las primeras líneas del CV
+      if (!nombre) {
+        for (const l of lineas.slice(0, 12)) {
+          const limpia = l.replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (limpia.length < 4 || limpia.length > 60) continue;
+          if (limpia.includes('@') || /\d/.test(limpia) || /https?:|www\.|linkedin\.com|github\.com/i.test(limpia)) continue;
+          if (prohibidas.test(limpia)) continue;
+          const palabras = limpia.split(' ').filter(Boolean);
+          if (palabras.length >= 2 && palabras.length <= 5) {
+            nombre = limpia;
+            break;
+          }
+        }
+      }
       return { nombre, email, telefono };
     }
 
@@ -273,7 +298,22 @@
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
-          texto += content.items.map(it => it.str).join(' ') + '\n';
+          let lastY = null;
+          let lineaActual = '';
+          content.items.forEach(it => {
+            const y = it.transform ? Math.round(it.transform[5]) : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+              texto += lineaActual.trim() + '\n';
+              lineaActual = '';
+            }
+            lineaActual += it.str + ' ';
+            if (it.hasEOL) {
+              texto += lineaActual.trim() + '\n';
+              lineaActual = '';
+            }
+            if (y !== null) lastY = y;
+          });
+          if (lineaActual.trim()) texto += lineaActual.trim() + '\n';
         }
         return texto;
       }
@@ -281,12 +321,50 @@
     }
 
     function extraerSeccionesCV(texto) {
-      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 16 && l.length <= 240);
-      const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
-      const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
+      const lineas = String(texto || '')
+        .split(/[\r\n•·]+/)
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(l => l.length >= 10 && l.length <= 260);
+
+      const expRegex = /(experiencia|pr[aá]cticas|t[eé]cnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|encargad|jefe|empresa|s\.l\.|s\.a\.|\b(?:19|20)\d{2}\s*[\-–\/]\s*(?:actualidad|presente|(?:19|20)\d{2})\b)/i;
+      const eduRegladaRegex = /(eso|bachillerato|fp\b|ciclo formativo|grado medio|grado superior|cfgs|cfgm|grado en|licenciatur|diplomatur|ingenier[ií]a|m[aá]ster|master|doctorado|universidad|ies\b|asir|dam|daw|smr|enae\d+)/i;
+      const eduNoRegladaRegex = /(curso|certificaci[oó]n|certificado|bootcamp|taller|seminario|diploma|mooc|udemy|coursera|cisco|aws|azure|comptia|ipc-a-610|prl|carnet|licencia|habilitaci[oó]n|formaci[oó]n complementaria|no reglada)/i;
+      const cabeceraIgnorar = /^(experiencia(?: laboral| profesional)?|formaci[oó]n(?: acad[eé]mica| complementaria| reglada| no reglada)?|educaci[oó]n|datos personales|contacto|perfil|resumen|aptitudes|habilidades)[:\s]*$/i;
+
+      let modo = '';
+      const exp = [];
+      const eduReglada = [];
+      const eduNoReglada = [];
+
+      for (const l of lineas) {
+        if (/^(experiencia(?: laboral| profesional)?|trayectoria|historial laboral)\b/i.test(l) && l.length < 40) { modo = 'exp'; continue; }
+        if (/^(formaci[oó]n no reglada|formaci[oó]n complementaria|cursos|certificaciones|otros cursos)\b/i.test(l) && l.length < 50) { modo = 'eduNo'; continue; }
+        if (/^(formaci[oó]n(?: acad[eé]mica| reglada)?|educaci[oó]n|estudios|titulaciones)\b/i.test(l) && l.length < 45) { modo = 'eduReg'; continue; }
+        if (/^(idiomas|aptitudes|habilidades|competencias|otros datos|perfil|resumen)\b/i.test(l) && l.length < 35) { modo = ''; continue; }
+        if (cabeceraIgnorar.test(l)) continue;
+
+        if (modo === 'exp') { exp.push(l); continue; }
+        if (modo === 'eduNo') { eduNoReglada.push(l); continue; }
+        if (modo === 'eduReg') { eduReglada.push(l); continue; }
+
+        if (eduNoRegladaRegex.test(l)) eduNoReglada.push(l);
+        else if (eduRegladaRegex.test(l)) eduReglada.push(l);
+        else if (expRegex.test(l)) exp.push(l);
+      }
+
+      const dedup = (arr) => Array.from(new Set(arr)).slice(0, 8);
+      const reglada = dedup(eduReglada);
+      const noReglada = dedup(eduNoReglada);
+      const eduCombinada = [
+        ...reglada.map(t => `[Reglada] ${t}`),
+        ...noReglada.map(t => `[No reglada] ${t}`)
+      ].slice(0, 10);
+
       return {
-        exp: lineas.filter(l => expRegex.test(l)).slice(0, 6),
-        edu: lineas.filter(l => eduRegex.test(l)).slice(0, 6)
+        exp: dedup(exp),
+        edu: eduCombinada,
+        eduReglada: reglada,
+        eduNoReglada: noReglada
       };
     }
 
