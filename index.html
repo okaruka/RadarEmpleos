@@ -210,6 +210,39 @@
     let busquedaSugerida = false;
     let procesandoArchivo = false;
 
+    function normalizarTextoAlgoritmo(str) {
+      return String(str || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '');
+    }
+
+    function escapeRegex(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function detectarSkillsConPuntuacion(texto) {
+      const norm = normalizarTextoAlgoritmo(texto);
+      const encontradas = [];
+      for (const sk of DICCIONARIO_SKILLS) {
+        const skNorm = normalizarTextoAlgoritmo(sk);
+        if (!skNorm) continue;
+        // Coincidencia por límite de palabra para evitar falsos positivos (ej: "Go" en "pago", "UI" en "equipo")
+        const regex = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(skNorm)}(?:$|[^a-z0-9])`, 'gi');
+        const matches = norm.match(regex);
+        if (matches && matches.length > 0) {
+          encontradas.push({
+            nombre: sk,
+            score: matches.length,
+            longitud: sk.length
+          });
+        }
+      }
+      // Ordenar por frecuencia y especificidad (términos más largos primero en empate)
+      encontradas.sort((a, b) => (b.score - a.score) || (b.longitud - a.longitud));
+      return Array.from(new Map(encontradas.map(item => [item.nombre.toLowerCase(), item.nombre])).values());
+    }
+
     function escapeHTML(str) {
       return String(str || '')
         .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
@@ -516,8 +549,7 @@
 
       try {
         const texto = await extraerTexto(file);
-        const lower = texto.toLowerCase();
-        const skills = DICCIONARIO_SKILLS.filter(sk => lower.includes(sk.toLowerCase()));
+        const skills = detectarSkillsConPuntuacion(texto);
         const provsFinales = detectarProvinciasPorRelevancia(texto);
         const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
 
