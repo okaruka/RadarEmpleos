@@ -45,7 +45,7 @@
         <p class="text-[11px] text-sky-200">50 provincias + Ceuta y Melilla · 17 portales en vivo</p>
       </div>
     </div>
-    <a href="dossier_radar_empleo.html?sin_cv=1" class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-bold transition flex items-center gap-1.5">
+    <a href="dossier_radar_empleo.html?sin_cv=1" onclick="limpiarStorageAntesDeIrSinCV(event)" class="rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 px-3.5 py-2 text-xs font-bold transition flex items-center gap-1.5">
       <i class="fa-solid fa-compass"></i> Ir al radar sin CV
     </a>
   </header>
@@ -60,7 +60,7 @@
           Sube tu CV y encuentra empleo<br class="hidden sm:inline" /> en toda España al instante
         </h1>
         <p class="text-sm text-sky-100 max-w-xl mx-auto">
-          Detectamos tus palabras clave técnicas, aptitudes y provincias automáticamente para personalizar el radar, las ofertas y los 17 portales de empleo.
+          Extraemos tu contacto, categorías, experiencia, aptitudes y provincias automáticamente para personalizar el dossier interactivo, las ofertas y los 17 portales de empleo.
         </p>
       </div>
 
@@ -106,14 +106,15 @@
               </button>
             </div>
           </div>
+          <p id="result-contact" class="hidden text-[11px] text-slate-600"></p>
           <div id="result-chips" class="flex flex-wrap gap-1.5"></div>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-3 pt-1">
-          <button type="button" onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
+          <button id="btn-generar-dossier" type="button" onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
             <i class="fa-solid fa-file-lines"></i> Generar dossier con ofertas de empleo
           </button>
-          <a href="dossier_radar_empleo.html?sin_cv=1" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-5 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <a href="dossier_radar_empleo.html?sin_cv=1" onclick="limpiarStorageAntesDeIrSinCV(event)" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-5 text-xs font-bold transition flex items-center justify-center gap-1.5">
             Ver todas las ofertas
           </a>
         </div>
@@ -122,6 +123,15 @@
   </main>
 
   <script>
+    const STORAGE_PERFIL_CV = 'radar_empleo_perfil_cv_v1';
+    const CLAVES_STORAGE_CV = [
+      STORAGE_PERFIL_CV,
+      'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_suggested',
+      'radar_cv_filename', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu',
+      'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+      'radar_cv_updated_at'
+    ];
+
     const PROVINCIAS = [
       'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
       'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real',
@@ -136,8 +146,8 @@
     const DICCIONARIO_SKILLS = [
       'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Redes', 'TCP/IP', 'Cisco', 'MikroTik',
       'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'Docker', 'Kubernetes',
-      'Cloud', 'AWS', 'Azure', 'Ansible', 'Terraform', 'Python', 'Java', 'JavaScript', 'React', 'Node.js',
-      'SQL', 'Git', 'C++', 'Embebido', 'Electrónica', 'RF', 'Soldadura', 'PCBA', 'Electricidad', 'Fotovoltaica',
+      'Cloud', 'AWS', 'Azure', 'Ansible', 'Terraform', 'Python', 'SQL', 'Java', 'JavaScript', 'React', 'Node.js',
+      'Git', 'C++', 'Embebido', 'Electrónica', 'RF', 'Soldadura', 'PCBA', 'Electricidad', 'Fotovoltaica',
       'ENAE0108', 'Autocad', 'Mantenimiento', 'Soporte', 'Helpdesk', 'Virtualización', 'VMware', 'Proxmox',
       'Marketing', 'SEO', 'Ventas', 'Administración', 'Contabilidad', 'Finanzas', 'Enfermería', 'Logística',
       'Almacén', 'Ingeniería', 'Calidad', 'Defensa', 'Aeroespacial', 'Aviónica'
@@ -146,7 +156,9 @@
     let ultimoNombreArchivo = '';
     let ultimasSkills = [];
     let ultimaTrayectoria = { exp: [], edu: [] };
+    let ultimoContacto = { nombre: '', email: '', telefono: '' };
     let busquedaSugerida = false;
+    let procesandoArchivo = false;
 
     function escapeHTML(str) {
       return String(str || '')
@@ -167,6 +179,42 @@
       busquedaSugerida = false;
       const badge = document.getElementById('query-suggested-badge');
       if (badge) badge.classList.add('hidden');
+    }
+
+    function categorizarSkill(skill) {
+      const s = String(skill || '').toLowerCase();
+      if (/(ciber|soc|siem|wazuh|splunk|firewall|fortinet)/.test(s)) return 'Ciberseguridad';
+      if (/(electrónica|rf|soldadura|pcba)/.test(s)) return 'Electrónica y Lab';
+      if (/(electricidad|fotovoltaica|enae0108)/.test(s)) return 'Electricidad / Energía';
+      if (/(python|java|javascript|react|node\.js|sql|git|c\+\+|embebido)/.test(s)) return 'Desarrollo y Datos';
+      if (/(marketing|seo|ventas|administración|contabilidad|finanzas|enfermería|logística|almacén|calidad)/.test(s)) return 'Gestión y Operaciones';
+      return 'Sistemas y Redes';
+    }
+
+    function extraerContactoBasico(texto) {
+      const raw = String(texto || '');
+      const email = (raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || '';
+      const telefono = (raw.match(/(?:\+34[\s-]?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/) || [])[0] || '';
+      const lineas = raw.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
+      const nombre = lineas.find(l =>
+        !l.includes('@') && !/\d{5,}/.test(l) && l.length >= 4 && l.length <= 55 &&
+        !/^(curr[ií]culum|cv|perfil|experiencia|formaci[oó]n|aptitudes|contacto|resumen)/i.test(l)
+      ) || '';
+      return { nombre, email, telefono };
+    }
+
+    function detectarProvinciasPorRelevancia(texto) {
+      const lower = String(texto || '').toLowerCase();
+      const hits = PROVINCIAS
+        .filter(p => p !== 'España')
+        .map(p => {
+          const esc = p.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+          const matches = lower.match(new RegExp(`\\b${esc}\\b`, 'gi'));
+          return { nombre: p, count: matches ? matches.length : 0 };
+        })
+        .filter(x => x.count > 0)
+        .sort((a, b) => b.count - a.count);
+      return hits.length ? hits.slice(0, 5).map(x => x.nombre) : ['España'];
     }
 
     function poblarProvincias() {
@@ -225,7 +273,7 @@
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const content = await page.getTextContent();
-          texto += content.items.map(it => it.str).join(' ') + ' ';
+          texto += content.items.map(it => it.str).join(' ') + '\n';
         }
         return texto;
       }
@@ -242,7 +290,7 @@
       };
     }
 
-    function pintarEstadoCV(nombre, skills, exp, edu, tamKb) {
+    function pintarEstadoCV(nombre, skills, exp, edu, tamKb, contacto) {
       const dz = document.getElementById('dropzone');
       const dzIcon = document.getElementById('dropzone-icon');
       const dzTitle = document.getElementById('dropzone-title');
@@ -262,9 +310,23 @@
 
       const resBox = document.getElementById('result-box');
       const resTitle = document.getElementById('result-title');
+      const resContact = document.getElementById('result-contact');
       const resChips = document.getElementById('result-chips');
+      const provs = obtenerProvinciasSeleccionadas();
       if (resBox) resBox.classList.remove('hidden');
-      if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${(exp || []).length} exp. · ${(edu || []).length} form.`;
+      if (resTitle) resTitle.textContent = `Detectado: ${skills.length} habilidades · ${(exp || []).length} exp. · ${(edu || []).length} form. · ${provs.includes('España') ? 'Toda España' : provs.length + ' prov.'}`;
+
+      if (resContact) {
+        const c = contacto || ultimoContacto || {};
+        const partes = [c.nombre, c.email, c.telefono].filter(Boolean);
+        if (partes.length) {
+          resContact.textContent = 'Contacto detectado: ' + partes.join(' · ');
+          resContact.classList.remove('hidden');
+        } else {
+          resContact.classList.add('hidden');
+        }
+      }
+
       if (resChips) {
         const chips = skills.slice(0, 8).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`);
         const qVal = (document.getElementById('query-input').value || '').trim() || 'empleo';
@@ -274,20 +336,60 @@
       }
     }
 
+    function construirYGuardarPerfil(query, provs) {
+      const aptitudes = ultimasSkills.map((sk, idx) => ({
+        nombre: sk,
+        categoria: categorizarSkill(sk),
+        nivel: Math.max(60, 95 - idx * 3)
+      }));
+      const categorias = Array.from(new Set(aptitudes.map(a => a.categoria)));
+      const perfil = {
+        contacto: ultimoContacto,
+        provincias: provs,
+        categorias,
+        aptitudes,
+        experiencia: ultimaTrayectoria.exp,
+        formacion: ultimaTrayectoria.edu,
+        keywords: ultimasSkills.map(s => s.toLowerCase()),
+        querySugerida: query
+      };
+
+      try {
+        localStorage.setItem(STORAGE_PERFIL_CV, JSON.stringify(perfil));
+        localStorage.setItem('radar_cv_query', query);
+        localStorage.setItem('radar_cv_province', provs[0] || 'España');
+        localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
+        localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
+        if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
+        else localStorage.removeItem('radar_cv_filename');
+        localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
+        localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
+        localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
+        localStorage.setItem('radar_cv_candidate_name', ultimoContacto.nombre || '');
+        localStorage.setItem('radar_cv_candidate_email', ultimoContacto.email || '');
+        localStorage.setItem('radar_cv_candidate_phone', ultimoContacto.telefono || '');
+        localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
+      } catch (e) {}
+    }
+
     async function procesarCV(file) {
-      if (!file) return;
+      if (!file || procesandoArchivo) return;
+      procesandoArchivo = true;
+      const btn = document.getElementById('btn-generar-dossier');
+      if (btn) btn.disabled = true;
       mostrarToast('Analizando ' + file.name + ' en tu navegador...');
+
       try {
         const texto = await extraerTexto(file);
         const lower = texto.toLowerCase();
         const skills = DICCIONARIO_SKILLS.filter(sk => lower.includes(sk.toLowerCase()));
-        const provsDetectadas = PROVINCIAS.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
-        const provsFinales = provsDetectadas.length ? provsDetectadas.slice(0, 5) : ['España'];
+        const provsFinales = detectarProvinciasPorRelevancia(texto);
         const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
 
         ultimoNombreArchivo = file.name;
         ultimasSkills = skills.slice(0, 12);
         ultimaTrayectoria = extraerSeccionesCV(texto);
+        ultimoContacto = extraerContactoBasico(texto);
         busquedaSugerida = true;
 
         const qInput = document.getElementById('query-input');
@@ -296,24 +398,31 @@
         if (qBadge) qBadge.classList.remove('hidden');
         seleccionarProvincias(provsFinales);
 
-        pintarEstadoCV(file.name, ultimasSkills, ultimaTrayectoria.exp, ultimaTrayectoria.edu, (file.size / 1024).toFixed(1));
+        construirYGuardarPerfil(query, provsFinales);
+        pintarEstadoCV(file.name, ultimasSkills, ultimaTrayectoria.exp, ultimaTrayectoria.edu, (file.size / 1024).toFixed(1), ultimoContacto);
         mostrarToast('CV listo. Pulsa "Generar dossier con ofertas de empleo".');
       } catch (err) {
         mostrarToast('Error al leer el CV: ' + err.message);
+      } finally {
+        procesandoArchivo = false;
+        if (btn) btn.disabled = false;
+        const inp = document.getElementById('cv-input');
+        if (inp) inp.value = '';
       }
-      const inp = document.getElementById('cv-input');
-      if (inp) inp.value = '';
+    }
+
+    function limpiarStorageAntesDeIrSinCV() {
+      CLAVES_STORAGE_CV.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     }
 
     function limpiarCVSesion() {
       ultimoNombreArchivo = '';
       ultimasSkills = [];
       ultimaTrayectoria = { exp: [], edu: [] };
+      ultimoContacto = { nombre: '', email: '', telefono: '' };
       busquedaSugerida = false;
-      [
-        'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_suggested',
-        'radar_cv_filename', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu'
-      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      limpiarStorageAntesDeIrSinCV();
+
       const inp = document.getElementById('cv-input'); if (inp) inp.value = '';
       const qInput = document.getElementById('query-input'); if (qInput) qInput.value = '';
       const qBadge = document.getElementById('query-suggested-badge'); if (qBadge) qBadge.classList.add('hidden');
@@ -340,6 +449,12 @@
         const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
         const sug = localStorage.getItem('radar_cv_suggested') === '1';
 
+        ultimoContacto = {
+          nombre: localStorage.getItem('radar_cv_candidate_name') || '',
+          email: localStorage.getItem('radar_cv_candidate_email') || '',
+          telefono: localStorage.getItem('radar_cv_candidate_phone') || ''
+        };
+
         if (q) document.getElementById('query-input').value = q;
         if (sug) {
           busquedaSugerida = true;
@@ -347,11 +462,11 @@
         }
         seleccionarProvincias(provs);
 
-        if (fn || skills.length || exp.length || edu.length) {
+        if (fn || skills.length || exp.length || edu.length || ultimoContacto.nombre) {
           ultimoNombreArchivo = fn;
           ultimasSkills = skills;
           ultimaTrayectoria = { exp, edu };
-          pintarEstadoCV(fn, skills, exp, edu, '');
+          pintarEstadoCV(fn, skills, exp, edu, '', ultimoContacto);
         }
       } catch (e) {}
     }
@@ -360,20 +475,8 @@
       const qInput = document.getElementById('query-input');
       const query = ((qInput && qInput.value) || '').trim() || 'empleo';
       const provs = obtenerProvinciasSeleccionadas();
-      const provPrincipal = provs[0] || 'España';
 
-      try {
-        localStorage.setItem('radar_cv_query', query);
-        localStorage.setItem('radar_cv_province', provPrincipal);
-        localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-        localStorage.setItem('radar_cv_suggested', busquedaSugerida ? '1' : '0');
-        if (ultimoNombreArchivo) localStorage.setItem('radar_cv_filename', ultimoNombreArchivo);
-        else localStorage.removeItem('radar_cv_filename');
-        localStorage.setItem('radar_cv_skills', JSON.stringify(ultimasSkills));
-        localStorage.setItem('radar_cv_exp', JSON.stringify(ultimaTrayectoria.exp));
-        localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
-      } catch (e) {}
-
+      construirYGuardarPerfil(query, provs);
       const params = new URLSearchParams({ q: query, provincia: provs.join(',') });
       window.location.href = 'dossier_radar_empleo.html?' + params.toString();
     }
