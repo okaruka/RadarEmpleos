@@ -2,7 +2,6 @@ name: Actualizar ofertas.json diariamente
 
 on:
 schedule:
-# Todos los días a las 07:00 UTC (08:00 CET / 09:00 CEST)
 - cron: '0 7 * * *'
 workflow_dispatch:
 
@@ -67,22 +66,16 @@ steps:
           const appKey = (process.env.ADZUNA_APP_KEY || "").trim();
 
           if (!appId || !appKey) {
-            console.log("⚠️ Sin secretos ADZUNA_APP_ID / ADZUNA_APP_KEY configurados. Se mantiene ofertas.json actual.");
+            console.log("Sin secretos ADZUNA_APP_ID / ADZUNA_APP_KEY configurados. Se mantiene ofertas.json actual.");
             return;
           }
-
-          console.log(`Diagnóstico: ADZUNA_APP_ID longitud=${appId.length}, ADZUNA_APP_KEY longitud=${appKey.length}`);
 
           const testUrl = `https://api.adzuna.com/v1/api/jobs/es/search/1?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&results_per_page=1`;
           const testRes = await fetch(testUrl);
           if (!testRes.ok) {
             const body = await testRes.text();
-            console.error(`❌ Diagnóstico Adzuna fallido: HTTP ${testRes.status}`);
+            console.error(`Diagnóstico Adzuna fallido: HTTP ${testRes.status}`);
             console.error("Respuesta:", body.slice(0, 400));
-            if (testRes.status === 401) {
-              console.error("Causa probable: secretos intercambiados, caducados o con espacios en Settings -> Secrets -> Actions.");
-            }
-            console.log("Se conserva ofertas.json actual sin cambios.");
             return;
           }
 
@@ -91,11 +84,7 @@ steps:
           for (const c of CONSULTAS) {
             const url = `https://api.adzuna.com/v1/api/jobs/es/search/1?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&results_per_page=10&what=${encodeURIComponent(c.q)}&where=${encodeURIComponent(c.where)}`;
             const res = await fetch(url);
-            if (!res.ok) {
-              const errBody = await res.text();
-              console.log(`Adzuna HTTP ${res.status} en "${c.q}": ${errBody.slice(0, 200)}`);
-              continue;
-            }
+            if (!res.ok) continue;
             const data = await res.json();
             for (const r of (data.results || [])) {
               const id = "adzuna-" + r.id;
@@ -119,10 +108,12 @@ steps:
               });
             }
           }
+
           if (!ofertas.length) {
             console.log("No se obtuvieron ofertas nuevas; se conserva ofertas.json actual.");
             return;
           }
+
           const payload = {
             ultima_actualizacion: new Date().toISOString(),
             origen: "Adzuna API España (cualquier empresa y ubicación)",
@@ -130,7 +121,7 @@ steps:
             ofertas
           };
           fs.writeFileSync("ofertas.json", JSON.stringify(payload, null, 2));
-          console.log(`✅ Actualizadas ${ofertas.length} ofertas de toda España en ofertas.json.`);
+          console.log(`Actualizadas ${ofertas.length} ofertas de toda España en ofertas.json.`);
         }
 
         main().catch((err) => {
