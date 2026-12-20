@@ -249,18 +249,22 @@
       for (const sk of DICCIONARIO_SKILLS) {
         const skNorm = normalizarTextoAlgoritmo(sk);
         if (!skNorm) continue;
-        // Coincidencia por límite de palabra para evitar falsos positivos (ej: "Go" en "pago", "UI" en "equipo")
-        const regex = new RegExp(`(?:^|[^a-z0-9])${escapeRegex(skNorm)}(?:$|[^a-z0-9])`, 'gi');
+        // Coincidencia flexible para siglas/términos técnicos en DOCX/PDF (evitando falsos positivos en palabras cortas como "go" o "ui")
+        const esCortaAmbigua = /^(go|ui|ux|qa|bi|rf|ai|it|fp|c|r)$/i.test(skNorm);
+        const regex = esCortaAmbigua
+          ? new RegExp(`(?:^|[^a-z0-9áéíóúñ])${escapeRegex(skNorm)}(?:$|[^a-z0-9áéíóúñ])`, 'gi')
+          : new RegExp(`(?:^|[^a-z0-9])${escapeRegex(skNorm)}(?:$|[^a-z0-9])`, 'gi');
         const matches = norm.match(regex);
         if (matches && matches.length > 0) {
+          const esSiglaDestacada = /^(asir|dam|daw|smr|linux|windows server|soc|siem|docker|kubernetes|aws|azure|python|sql|redes|ciberseguridad)$/i.test(sk);
           encontradas.push({
             nombre: sk,
-            score: matches.length,
+            score: matches.length + (esSiglaDestacada ? 2 : 0),
             longitud: sk.length
           });
         }
       }
-      // Ordenar por frecuencia y especificidad (términos más largos primero en empate)
+      // Ordenar por relevancia y especificidad (términos más largos primero en empate)
       encontradas.sort((a, b) => (b.score - a.score) || (b.longitud - a.longitud));
       return Array.from(new Map(encontradas.map(item => [item.nombre.toLowerCase(), item.nombre])).values());
     }
@@ -573,10 +577,10 @@
         const texto = await extraerTexto(file);
         const skills = detectarSkillsConPuntuacion(texto);
         const provsFinales = detectarProvinciasPorRelevancia(texto);
-        const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
+        const query = skills.length ? skills.slice(0, 5).join(' ') : 'empleo';
 
         ultimoNombreArchivo = file.name;
-        ultimasSkills = skills.slice(0, 12);
+        ultimasSkills = skills.slice(0, 16);
         ultimaTrayectoria = extraerSeccionesCV(texto);
         ultimoContacto = extraerContactoBasico(texto);
         busquedaSugerida = true;
