@@ -333,6 +333,16 @@
             };
           }
         }
+        const candName = (localStorage.getItem('radar_cv_candidate_name') || '').trim();
+        const candEmail = (localStorage.getItem('radar_cv_candidate_email') || '').trim();
+        const candPhone = (localStorage.getItem('radar_cv_candidate_phone') || '').trim();
+        if (candName || candEmail || candPhone) {
+          perfilCVActivo.contacto = {
+            nombre: candName || (perfilCVActivo.contacto && perfilCVActivo.contacto.nombre) || '',
+            email: candEmail || (perfilCVActivo.contacto && perfilCVActivo.contacto.email) || '',
+            telefono: candPhone || (perfilCVActivo.contacto && perfilCVActivo.contacto.telefono) || ''
+          };
+        }
         const fn = localStorage.getItem('radar_cv_filename') || '';
         const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
         if (Array.isArray(skills) && skills.length && !aptitudesCV.length) {
@@ -343,9 +353,17 @@
         const resBox = document.getElementById('cv-analysis-result');
         const statusEl = document.getElementById('cv-file-status');
         const chipsEl = document.getElementById('cv-keywords-chips');
+        const resumenHero = document.getElementById('perfil-candidato-resumen');
+        if (resumenHero && (perfilCVActivo.contacto.nombre || fn)) {
+          const c = perfilCVActivo.contacto;
+          const contactoTxt = [c.nombre, c.email, c.telefono].filter(Boolean).join(' · ');
+          resumenHero.innerHTML = `CV activo: <strong>${escapeHTML(fn || 'Perfil local')}</strong>${contactoTxt ? ` · ${escapeHTML(contactoTxt)}` : ''}. Búsquedas listas en <strong>17 portales de empleo</strong>.`;
+        }
         if (fn || aptitudesCV.length) {
           if (resBox) resBox.classList.remove('hidden');
-          if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes`;
+          const c = perfilCVActivo.contacto || {};
+          const contactoInline = [c.nombre, c.email, c.telefono].filter(Boolean).join(' · ');
+          if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes${contactoInline ? ` · ${contactoInline}` : ''}`;
           if (chipsEl) {
             chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
               `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`
@@ -476,9 +494,9 @@
       const elN = document.getElementById('candidate-name');
       const elE = document.getElementById('candidate-email');
       const elT = document.getElementById('candidate-phone');
-      if (elN && nombre && !elN.value) elN.value = nombre;
-      if (elE && email && !elE.value) elE.value = email;
-      if (elT && tel && !elT.value) elT.value = tel;
+      if (elN && nombre) elN.value = nombre;
+      if (elE && email) elE.value = email;
+      if (elT && tel) elT.value = tel;
       poblarSelectorCarta();
       generarCarta();
       if (mostrarAviso) {
@@ -783,7 +801,7 @@
           srcLbl.textContent = `Feed ${data.origen || 'ofertas.json'}: ${data.ofertas.length} ofertas${fecha ? ' · Act.: ' + fecha : ''}.`;
         }
         poblarSelectorCarta();
-        generarCarta();
+        rellenarCartaDesdeCV(false);
         renderizarOfertasEnDOM();
         if (forzado && nuevas === 0) mostrarToast('Catálogo al día');
       } catch (e) {
