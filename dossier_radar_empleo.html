@@ -485,16 +485,25 @@
     }
 
     function restaurarBusquedaPerfilBase() {
-      ['radar_empleo_perfil_cv_v1', 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu']
+      ['radar_empleo_perfil_cv_v1', 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone', 'radar_cv_updated_at']
         .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
       perfilCVActivo = { contacto: { nombre: '', email: '', telefono: '' }, categorias: [], keywords: [], provincias: ['España'] };
+      OFERTAS_RADAR.length = 0;
       modoSinCVActivo = true;
       const qInput = document.getElementById('cv-query-input');
       if (qInput) qInput.value = '';
       const resBox = document.getElementById('cv-analysis-result');
       if (resBox) resBox.classList.add('hidden');
+      const kEmp = document.getElementById('kpi-empresas');
+      const kMax = document.getElementById('kpi-max-encaje');
+      const kAvg = document.getElementById('kpi-avg-encaje');
+      const kFp = document.getElementById('kpi-fp');
+      if (kEmp) kEmp.textContent = '0';
+      if (kMax) kMax.textContent = '-';
+      if (kAvg) kAvg.textContent = '-';
+      if (kFp) kFp.textContent = '0';
       renderizarProvinciasChecklist();
       renderizarAptitudesYTrayectoria();
       renderizarOfertasEnDOM();
@@ -566,7 +575,7 @@
 
     async function cargarFeedAutomaticoAsync(forzado) {
       if (forzado) modoSinCVActivo = false;
-      if (!forzado && modoSinCVActivo && !aptitudesCV.length) return;
+      if (!forzado && (modoSinCVActivo || !aptitudesCV.length)) return;
       const statusEl = document.getElementById('loading-status-text');
       if (statusEl) statusEl.textContent = 'Consultando ofertas.json en el servidor…';
       if (!location.protocol.startsWith('http')) {
@@ -626,7 +635,10 @@
       try {
         const params = new URLSearchParams(window.location.search || '');
         modoSinCVActivo = params.get('sin_cv') === '1';
-        if (modoSinCVActivo) restaurarBusquedaPerfilBase();
+        if (modoSinCVActivo) {
+          restaurarBusquedaPerfilBase();
+          return;
+        }
         hidratarPerfilDesdeStorage();
         const q = (params.get('q') || localStorage.getItem('radar_cv_query') || '').trim();
         const qInput = document.getElementById('cv-query-input');
