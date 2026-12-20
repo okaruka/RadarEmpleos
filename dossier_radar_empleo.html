@@ -664,14 +664,37 @@
     }
 
     function extraerContactoBasico(texto) {
-      const raw = String(texto || '');
-      const email = (raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || '';
-      const telefono = (raw.match(/(?:\+34[\s-]?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/) || [])[0] || '';
-      const lineas = raw.split(/[\r\n]+/).map(l => l.trim()).filter(Boolean);
-      const nombre = lineas.find(l =>
-        !l.includes('@') && !/\d{5,}/.test(l) && l.length >= 4 && l.length <= 55 &&
-        !/^(curr[ií]culum|cv|perfil|experiencia|formaci[oó]n|aptitudes|contacto|resumen)/i.test(l)
-      ) || '';
+      const raw = String(texto || '').replace(/\u00A0/g, ' ');
+      const emailMatch = raw.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+      const email = emailMatch ? emailMatch[0].trim() : '';
+
+      const telMatch = raw.match(/(?:\+34[\s.-]?|0034[\s.-]?)?(?:[6789]\d{2})[\s.-]?\d{2,3}[\s.-]?\d{2,3}(?:[\s.-]?\d{2})?/);
+      const telefono = telMatch ? telMatch[0].replace(/\s+/g, ' ').trim() : '';
+
+      const lineas = raw.split(/[\r\n]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(Boolean);
+      const prohibidas = /^(curr[ií]culum|cv|hoja de vida|perfil|resumen|contacto|datos personales|experiencia|formaci[oó]n|educaci[oó]n|aptitudes|habilidades|idiomas|otros datos|direcci[oó]n|fecha de nacimiento|dni|nie)\b/i;
+
+      let nombre = '';
+      for (const l of lineas.slice(0, 25)) {
+        const m = l.match(/^(?:nombre(?:\s+y\s+apellidos)?|candidato\/?a?)\s*[:\-]\s*(.+)$/i);
+        if (m && m[1]) {
+          nombre = m[1].replace(/[|•·].*$/, '').trim();
+          break;
+        }
+      }
+      if (!nombre) {
+        for (const l of lineas.slice(0, 12)) {
+          const limpia = l.replace(/[|•·]+/g, ' ').replace(/\s+/g, ' ').trim();
+          if (limpia.length < 4 || limpia.length > 60) continue;
+          if (limpia.includes('@') || /\d/.test(limpia) || /https?:|www\.|linkedin\.com|github\.com/i.test(limpia)) continue;
+          if (prohibidas.test(limpia)) continue;
+          const palabras = limpia.split(' ').filter(Boolean);
+          if (palabras.length >= 2 && palabras.length <= 5) {
+            nombre = limpia;
+            break;
+          }
+        }
+      }
       return { nombre, email, telefono };
     }
 
@@ -717,13 +740,13 @@
 
     function hidratarInputsCandidato(contacto) {
       const c = contacto || {};
-      const setIfEmpty = (id, val) => {
+      const setVal = (id, val) => {
         const el = document.getElementById(id);
-        if (el && val && !el.value.trim()) el.value = val;
+        if (el && val) el.value = val;
       };
-      setIfEmpty('candidate-name', c.nombre);
-      setIfEmpty('candidate-email', c.email);
-      setIfEmpty('candidate-phone', c.telefono);
+      setVal('candidate-name', c.nombre);
+      setVal('candidate-email', c.email);
+      setVal('candidate-phone', c.telefono);
     }
 
     function cargarParametrosDesdeInicio() {
@@ -943,7 +966,22 @@
         for (let i = 1; i <= pdf.numPages; i++) {
           const page = await pdf.getPage(i);
           const c = await page.getTextContent();
-          t += c.items.map(it => it.str).join(' ') + '\n';
+          let lastY = null;
+          let lineaActual = '';
+          c.items.forEach(it => {
+            const y = it.transform ? Math.round(it.transform[5]) : null;
+            if (lastY !== null && y !== null && Math.abs(y - lastY) > 4) {
+              t += lineaActual.trim() + '\n';
+              lineaActual = '';
+            }
+            lineaActual += it.str + ' ';
+            if (it.hasEOL) {
+              t += lineaActual.trim() + '\n';
+              lineaActual = '';
+            }
+            if (y !== null) lastY = y;
+          });
+          if (lineaActual.trim()) t += lineaActual.trim() + '\n';
         }
         return t;
       }
@@ -951,11 +989,43 @@
     }
 
     function extraerTrayectoriaDesdeTexto(texto) {
-      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 16 && l.length <= 240);
-      const expRegex = /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i;
-      const eduRegex = /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr)/i;
-      trayectoriaCV.exp = lineas.filter(l => expRegex.test(l)).slice(0, 6);
-      trayectoriaCV.edu = lineas.filter(l => eduRegex.test(l)).slice(0, 6);
+      const lineas = String(texto || '')
+        .split(/[\r\n•·]+/)
+        .map(l => l.replace(/\s+/g, ' ').trim())
+        .filter(l => l.length >= 10 && l.length <= 260);
+
+      const expRegex = /(experiencia|pr[aá]cticas|t[eé]cnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|encargad|jefe|empresa|s\.l\.|s\.a\.|\b(?:19|20)\d{2}\s*[\-–\/]\s*(?:actualidad|presente|(?:19|20)\d{2})\b)/i;
+      const eduRegladaRegex = /(eso|bachillerato|fp\b|ciclo formativo|grado medio|grado superior|cfgs|cfgm|grado en|licenciatur|diplomatur|ingenier[ií]a|m[aá]ster|master|doctorado|universidad|ies\b|asir|dam|daw|smr|enae\d+)/i;
+      const eduNoRegladaRegex = /(curso|certificaci[oó]n|certificado|bootcamp|taller|seminario|diploma|mooc|udemy|coursera|cisco|aws|azure|comptia|ipc-a-610|prl|carnet|licencia|habilitaci[oó]n|formaci[oó]n complementaria|no reglada)/i;
+      const cabeceraIgnorar = /^(experiencia(?: laboral| profesional)?|formaci[oó]n(?: acad[eé]mica| complementaria| reglada| no reglada)?|educaci[oó]n|datos personales|contacto|perfil|resumen|aptitudes|habilidades)[:\s]*$/i;
+
+      let modo = '';
+      const exp = [];
+      const eduReglada = [];
+      const eduNoReglada = [];
+
+      for (const l of lineas) {
+        if (/^(experiencia(?: laboral| profesional)?|trayectoria|historial laboral)\b/i.test(l) && l.length < 40) { modo = 'exp'; continue; }
+        if (/^(formaci[oó]n no reglada|formaci[oó]n complementaria|cursos|certificaciones|otros cursos)\b/i.test(l) && l.length < 50) { modo = 'eduNo'; continue; }
+        if (/^(formaci[oó]n(?: acad[eé]mica| reglada)?|educaci[oó]n|estudios|titulaciones)\b/i.test(l) && l.length < 45) { modo = 'eduReg'; continue; }
+        if (/^(idiomas|aptitudes|habilidades|competencias|otros datos|perfil|resumen)\b/i.test(l) && l.length < 35) { modo = ''; continue; }
+        if (cabeceraIgnorar.test(l)) continue;
+
+        if (modo === 'exp') { exp.push(l); continue; }
+        if (modo === 'eduNo') { eduNoReglada.push(l); continue; }
+        if (modo === 'eduReg') { eduReglada.push(l); continue; }
+
+        if (eduNoRegladaRegex.test(l)) eduNoReglada.push(l);
+        else if (eduRegladaRegex.test(l)) eduReglada.push(l);
+        else if (expRegex.test(l)) exp.push(l);
+      }
+
+      const dedup = (arr) => Array.from(new Set(arr)).slice(0, 8);
+      trayectoriaCV.exp = dedup(exp);
+      trayectoriaCV.edu = [
+        ...dedup(eduReglada).map(t => `[Reglada] ${t}`),
+        ...dedup(eduNoReglada).map(t => `[No reglada] ${t}`)
+      ].slice(0, 10);
     }
 
     async function procesarArchivoCV(input) {
@@ -1152,205 +1222,15 @@
         box.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Sin datos de ${tabTrayectoria === 'exp' ? 'experiencia' : 'formación'} cargados.</div>`;
         return;
       }
-      box.innerHTML = items.map(it => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 border-l-4 ${tabTrayectoria === 'exp' ? 'border-l-radar-cyan' : 'border-l-emerald-500'}"><p class="font-semibold text-slate-800">${escapeHTML(it)}</p></div>`).join('');
-    }
-
-    function actualizarKPIs() {
-      const reales = OFERTAS_RADAR.filter(o => tipoOferta(o) === 'real');
-      const base = reales.length ? reales : OFERTAS_RADAR;
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('kpi-total', OFERTAS_RADAR.length);
-      setTxt('nav-offers-count', OFERTAS_RADAR.length);
-      setTxt('kpi-empresas', new Set(base.map(o => o.empresa)).size);
-      setTxt('kpi-max-encaje', base.length ? Math.max(...base.map(o => o.afinidad)) + '%' : '-');
-      setTxt('kpi-avg-encaje', base.length ? Math.round(base.reduce((s, o) => s + o.afinidad, 0) / base.length) + '%' : '-');
-      setTxt('kpi-fp', base.filter(o => o.nivel === 'FP / Técnico').length);
-    }
-
-    function toggleValorArray(arr, val) { const i = arr.indexOf(val); if (i >= 0) arr.splice(i, 1); else arr.push(val); }
-    function toggleFiltroEmpresa(e) { toggleValorArray(filtroEmpresas, e); aplicarFiltrosYRender(); }
-    function toggleFiltroArea(a) { toggleValorArray(filtroAreas, a); aplicarFiltrosYRender(); }
-    function toggleFiltroUbicacion(u) { toggleValorArray(filtroUbicaciones, normalizarProvincia(u)); aplicarFiltrosYRender(); }
-    function toggleFiltroNivel(n) { toggleValorArray(filtroNiveles, n); aplicarFiltrosYRender(); }
-    function resetFiltrosOfertas() {
-      filtroEmpresas = []; filtroAreas = []; filtroUbicaciones = []; filtroNiveles = [];
-      const s = document.getElementById('offer-search'); if (s) s.value = '';
-      const ms = document.getElementById('offer-min-salary'); if (ms) ms.value = '0';
-      const ia = document.getElementById('offer-ia-filter'); if (ia) ia.value = '';
-      const orig = document.getElementById('offer-origin-filter'); if (orig) orig.value = 'todas';
-      const ot = document.getElementById('only-tracked'); if (ot) ot.checked = false;
-      aplicarFiltrosYRender();
-    }
-    function debouncedSearch() { clearTimeout(debounceTimer); debounceTimer = setTimeout(aplicarFiltrosYRender, 150); }
-
-    function obtenerOfertasFiltradas(opts) {
-      opts = opts || {};
-      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').toLowerCase().trim();
-      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
-      const iaFil = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
-      const origFil = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
-      const onlyTrk = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
-      return OFERTAS_RADAR.filter(o => {
-        if (!opts.ignorarEmpresa && filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
-        if (!opts.ignorarArea && filtroAreas.length && !filtroAreas.includes(o.area)) return false;
-        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(normalizarProvincia(o.ubicacion))) return false;
-        if (!opts.ignorarNivel && filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
-        if (origFil !== 'todas' && tipoOferta(o) !== origFil) return false;
-        if (minSal > 0 && o.salIni < minSal) return false;
-        if (iaFil && o.ia !== iaFil) return false;
-        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
-        if (onlyTrk && st === 'Sin aplicar') return false;
-        if (q && ![o.empresa, o.titulo, o.ubicacion, o.area].join(' ').toLowerCase().includes(q)) return false;
-        return true;
-      });
-    }
-
-    function renderFiltros() {
-      const empresas = Array.from(new Set(OFERTAS_RADAR.map(o => o.empresa))).sort();
-      document.getElementById('filter-companies').innerHTML = empresas.map(e => `<button type="button" onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroEmpresas.includes(e) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(e)}</button>`).join('');
-      const areas = Object.keys(PROYECCION_POR_AREA);
-      document.getElementById('filter-areas').innerHTML = areas.map(a => `<button type="button" onclick="toggleFiltroArea('${escapeJS(a)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroAreas.includes(a) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(a)}</button>`).join('');
-      const locs = Array.from(new Set(OFERTAS_RADAR.map(o => normalizarProvincia(o.ubicacion)).filter(Boolean)));
-      document.getElementById('filter-locations').innerHTML = locs.map(l => `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(l)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroUbicaciones.includes(l) ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(l)}</button>`).join('');
-      const niveles = Array.from(new Set(OFERTAS_RADAR.map(o => o.nivel).filter(Boolean)));
-      document.getElementById('filter-levels').innerHTML = niveles.map(n => `<button type="button" onclick="toggleFiltroNivel('${escapeJS(n)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroNiveles.includes(n) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(n)}</button>`).join('');
-      document.getElementById('active-filter-chips').innerHTML = [
-        ...filtroEmpresas.map(x => `<span class="rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroAreas.map(x => `<span class="rounded-full bg-sky-100 text-radar-navy px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroUbicaciones.map(x => `<span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroNiveles.map(x => `<span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`)
-      ].join('');
-    }
-
-    function renderMapaLocalidades() {
-      construirSVG50Provincias();
-      const g = document.getElementById('map-markers');
-      const grid50 = document.getElementById('spain-50-map-grid');
-      const emptyEl = document.getElementById('map-empty-state');
-      const activeEl = document.getElementById('map-active-container');
-      const provincias50 = Object.keys(MAPA_50_PROVINCIAS);
-
-      const ofertasBase = obtenerOfertasFiltradas({ ignorarUbicacion: true });
-      const conteoPorProv = {};
-      ofertasBase.forEach(o => {
-        const prov = normalizarProvincia(o.ubicacion);
-        if (prov) conteoPorProv[prov] = (conteoPorProv[prov] || 0) + 1;
-      });
-
-      if (!ofertasBase.length) {
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        if (activeEl) activeEl.classList.add('hidden');
-        if (g) g.innerHTML = '';
-        if (grid50) grid50.innerHTML = '';
-        return;
-      }
-
-      if (emptyEl) emptyEl.classList.add('hidden');
-      if (activeEl) activeEl.classList.remove('hidden');
-
-      document.querySelectorAll('#svg-map polygon[data-prov-poly]').forEach(poly => {
-        const prov = poly.getAttribute('data-prov-poly');
-        const cnt = conteoPorProv[prov] || 0;
-        const seleccionada = filtroUbicaciones.includes(prov);
-        if (seleccionada) {
-          poly.setAttribute('fill', '#bae6fd'); poly.setAttribute('stroke', '#0284c7'); poly.setAttribute('stroke-width', '2.2');
-        } else if (cnt > 0) {
-          poly.setAttribute('fill', '#dcfce7'); poly.setAttribute('stroke', '#16a34a'); poly.setAttribute('stroke-width', '1.8');
-        } else {
-          poly.setAttribute('fill', '#f1f5f9'); poly.setAttribute('stroke', '#cbd5e1'); poly.setAttribute('stroke-width', '1.1');
-        }
-      });
-
-      if (grid50) {
-        const provsConOfertas = provincias50.filter(p => (conteoPorProv[p] || 0) > 0 || filtroUbicaciones.includes(p));
-        const listaBotones = provsConOfertas.length ? provsConOfertas : provincias50;
-        grid50.innerHTML = listaBotones.map(prov => {
-          const cnt = conteoPorProv[prov] || 0;
-          const active = filtroUbicaciones.includes(prov);
-          const cls = active
-            ? 'bg-radar-navy text-white border-radar-navy'
-            : (cnt > 0 ? 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50');
-          return `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" class="rounded-lg border px-2 py-1.5 font-semibold flex items-center justify-between gap-1 transition ${cls}"><span class="truncate">${escapeHTML(prov)}</span><span class="text-[10px] font-extrabold">${cnt}</span></button>`;
-        }).join('');
-      }
-
-      if (g) {
-        g.innerHTML = provincias50
-          .filter(prov => (conteoPorProv[prov] || 0) > 0 || filtroUbicaciones.includes(prov))
-          .map(prov => {
-            const [x, y] = MAPA_50_PROVINCIAS[prov].center;
-            const count = conteoPorProv[prov] || 0;
-            const active = filtroUbicaciones.includes(prov);
-            return `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')"><circle cx="${x}" cy="${y}" r="10.5" fill="${active ? '#00A3E0' : '#00425A'}" stroke="#fff" stroke-width="2" /><text x="${x}" y="${y + 3.5}" text-anchor="middle" font-size="8.5" fill="#fff" font-weight="800">${count}</text></g>`;
-          }).join('');
-      }
-
-      const f = obtenerOfertasFiltradas();
-      const provsActivas = Object.keys(conteoPorProv).sort();
-      const summaryEl = document.getElementById('map-zone-summary');
-      if (summaryEl) {
-        summaryEl.innerHTML = `
-          <p class="font-extrabold text-slate-900">Resumen de cobertura</p>
-          <p><strong>${f.length}</strong> ofertas visibles</p>
-          <p><strong>${provsActivas.length}</strong> provincias con actividad</p>
-          <p class="text-[11px] text-slate-500">${escapeHTML(provsActivas.join(', '))}</p>`;
-      }
-    }
-
-    function renderOfertas() {
-      const filtradas = obtenerOfertasFiltradas();
-      const sortEl = document.getElementById('offer-sort-select');
-      const sort = sortEl ? sortEl.value : 'afinidad';
-      if (sort === 'afinidad') filtradas.sort((a, b) => b.afinidad - a.afinidad);
-      else if (sort === 'sal_ini') filtradas.sort((a, b) => b.salIni - a.salIni);
-      else if (sort === 'sal_sen') filtradas.sort((a, b) => b.salSen - a.salSen);
-      else if (sort === 'ia_menor') filtradas.sort((a, b) => pesoIA(a.ia) - pesoIA(b.ia));
-
-      document.getElementById('offers-count').textContent = filtradas.length;
-      const list = document.getElementById('offers-list');
-      if (!filtradas.length) {
-        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas cargadas o que coincidan con el filtro. Usa los <strong>17 portales</strong>, sube tu CV o pulsa <strong>Recargar ofertas.json</strong>.</div>`;
-        return;
-      }
-      list.innerHTML = filtradas.map(o => {
-        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
-        const nota = escapeHTML((trackerState[o.id] && trackerState[o.id].nota) || '');
-        const isCmp = ofertasComparar.has(o.id);
-        const esSug = tipoOferta(o) === 'sugerencia';
-        const badgeOrigen = esSug
-          ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
-          : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
-        return `
-          <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
-            <div class="flex items-start justify-between gap-2">
-              <div>
-                <p class="text-[10px] font-bold uppercase text-radar-cyan">${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</p>
-                <h3 class="text-sm font-extrabold text-slate-900">${escapeHTML(o.titulo)}</h3>
-                <p class="text-[11px] text-slate-500">${escapeHTML(o.area)} · ${escapeHTML(o.nivel)} · Afinidad ${escapeHTML(o.afinidad)}%</p>
-              </div>
-              <div class="flex flex-wrap gap-1 shrink-0">
-                ${badgeOrigen}
-                <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia)}</span>
-              </div>
-            </div>
-            <div class="flex justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
-              <span>Rango:</span><strong class="text-radar-navy">${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</strong>
-            </div>
-            ${o.url && esURLSegura(o.url) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="inline-block text-xs font-bold text-emerald-700 hover:underline">${esSug ? 'Buscar en portal' : 'Abrir oferta directa'}</a>` : ''}
-            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 no-print">
-              <select onchange="actualizarEstadoOferta('${escapeJS(o.id)}', this.value)" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold">
-                <option value="Sin aplicar" ${st === 'Sin aplicar' ? 'selected' : ''}>Sin aplicar</option>
-                <option value="Guardada" ${st === 'Guardada' ? 'selected' : ''}>Guardada</option>
-                <option value="Enviada" ${st === 'Enviada' ? 'selected' : ''}>Enviada</option>
-                <option value="Entrevista" ${st === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
-              </select>
-              <div class="flex gap-1.5">
-                <button type="button" onclick="toggleCompararOferta('${escapeJS(o.id)}')" class="rounded-lg border px-2.5 py-1 text-[11px] font-bold ${isCmp ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-white text-slate-700 border-slate-200'}">${isCmp ? 'Comparando' : 'Comparar'}</button>
-                <button type="button" onclick="usarOfertaEnCarta('${escapeJS(o.id)}')" class="rounded-lg bg-radar-navy text-white px-2.5 py-1 text-[11px] font-bold">Usar en carta</button>
-              </div>
-            </div>
-            <input type="text" value="${nota}" oninput="actualizarNotaOferta('${escapeJS(o.id)}', this.value)" placeholder="Nota rápida..." class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] no-print" />
-          </article>`;
+      box.innerHTML = items.map(it => {
+        const esNoReglada = /^\[No reglada\]\s*/i.test(it);
+        const esReglada = /^\[Reglada\]\s*/i.test(it);
+        const textoLimpio = it.replace(/^\[(Reglada|No reglada)\]\s*/i, '');
+        const badge = esNoReglada
+          ? '<span class="inline-block mb-1 rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">Formación no reglada / Curso</span>'
+          : (esReglada ? '<span class="inline-block mb-1 rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">Formación reglada</span>' : '');
+        const borderCls = tabTrayectoria === 'exp' ? 'border-l-radar-cyan' : (esNoReglada ? 'border-l-amber-500' : 'border-l-emerald-500');
+        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 border-l-4 ${borderCls}">${badge}<p class="font-semibold text-slate-800">${escapeHTML(textoLimpio)}</p></div>`;
       }).join('');
     }
 
@@ -1384,6 +1264,200 @@
           return `<tr><td class="py-2 pr-3 font-bold">${escapeHTML(a)}</td><td class="py-2 pr-3">${fmtEuro(p.inicial)}</td><td class="py-2 pr-3">${fmtEuro(p.medio)}</td><td class="py-2 pr-3 font-bold text-radar-navy">${fmtEuro(p.senior)}</td><td class="py-2 pr-3">${escapeHTML(p.vector)}</td><td class="py-2 pr-3">${escapeHTML(p.iaNivel)}</td><td class="py-2 pr-3">${escapeHTML(p.cert)} · ${escapeHTML(p.estudios)}</td></tr>`;
         }).join('');
       }
+    }
+
+    function actualizarKPIs() {
+      const reales = OFERTAS_RADAR.filter(o => tipoOferta(o) === 'real');
+      const base = reales.length ? reales : OFERTAS_RADAR;
+      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      setTxt('kpi-total', OFERTAS_RADAR.length);
+      setTxt('nav-offers-count', OFERTAS_RADAR.length);
+      setTxt('kpi-empresas', new Set(base.map(o => o.empresa)).size);
+      setTxt('kpi-max-encaje', base.length ? Math.max(...base.map(o => o.afinidad)) + '%' : '-');
+      setTxt('kpi-avg-encaje', base.length ? Math.round(base.reduce((s, o) => s + o.afinidad, 0) / base.length) + '%' : '-');
+      setTxt('kpi-fp', base.filter(o => o.nivel === 'FP / Técnico').length);
+    }
+
+    function toggleValorArray(arr, val) { const i = arr.indexOf(val); if (i >= 0) arr.splice(i, 1); else arr.push(val); }
+    function toggleFiltroEmpresa(e) { toggleValorArray(filtroEmpresas, e); aplicarFiltrosYRender(); }
+    function toggleFiltroArea(a) { toggleValorArray(filtroAreas, a); aplicarFiltrosYRender(); }
+    function toggleFiltroUbicacion(u) { toggleValorArray(filtroUbicaciones, u); aplicarFiltrosYRender(); }
+    function toggleFiltroNivel(n) { toggleValorArray(filtroNiveles, n); aplicarFiltrosYRender(); }
+    function resetFiltrosOfertas() {
+      filtroEmpresas = []; filtroAreas = []; filtroUbicaciones = []; filtroNiveles = [];
+      const s = document.getElementById('offer-search'); if (s) s.value = '';
+      const ms = document.getElementById('offer-min-salary'); if (ms) ms.value = '0';
+      const ia = document.getElementById('offer-ia-filter'); if (ia) ia.value = '';
+      const orig = document.getElementById('offer-origin-filter'); if (orig) orig.value = 'todas';
+      const ot = document.getElementById('only-tracked'); if (ot) ot.checked = false;
+      aplicarFiltrosYRender();
+    }
+    function debouncedSearch() { clearTimeout(debounceTimer); debounceTimer = setTimeout(aplicarFiltrosYRender, 150); }
+
+    function obtenerOfertasFiltradas(opts) {
+      opts = opts || {};
+      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').toLowerCase().trim();
+      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
+      const iaFil = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
+      const origFil = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
+      const onlyTrk = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
+      return OFERTAS_RADAR.filter(o => {
+        if (!opts.ignorarEmpresa && filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
+        if (!opts.ignorarArea && filtroAreas.length && !filtroAreas.includes(o.area)) return false;
+        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(o.ubicacion)) return false;
+        if (!opts.ignorarNivel && filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
+        if (origFil !== 'todas' && tipoOferta(o) !== origFil) return false;
+        if (minSal > 0 && o.salIni < minSal) return false;
+        if (iaFil && o.ia !== iaFil) return false;
+        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+        if (onlyTrk && st === 'Sin aplicar') return false;
+        if (q && ![o.empresa, o.titulo, o.ubicacion, o.area].join(' ').toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function renderFiltros() {
+      const empresas = Array.from(new Set(OFERTAS_RADAR.map(o => o.empresa))).sort();
+      const fc = document.getElementById('filter-companies');
+      if (fc) fc.innerHTML = empresas.map(e => `<button type="button" onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroEmpresas.includes(e) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(e)}</button>`).join('');
+      const areas = Object.keys(PROYECCION_POR_AREA);
+      const fa = document.getElementById('filter-areas');
+      if (fa) fa.innerHTML = areas.map(a => `<button type="button" onclick="toggleFiltroArea('${escapeJS(a)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroAreas.includes(a) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(a)}</button>`).join('');
+      const locs = Array.from(new Set(OFERTAS_RADAR.map(o => o.ubicacion).filter(Boolean)));
+      const fl = document.getElementById('filter-locations');
+      if (fl) fl.innerHTML = locs.map(l => `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(l)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroUbicaciones.includes(l) ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(l)}</button>`).join('');
+      const niveles = Array.from(new Set(OFERTAS_RADAR.map(o => o.nivel).filter(Boolean)));
+      const fn = document.getElementById('filter-levels');
+      if (fn) fn.innerHTML = niveles.map(n => `<button type="button" onclick="toggleFiltroNivel('${escapeJS(n)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroNiveles.includes(n) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(n)}</button>`).join('');
+      const afc = document.getElementById('active-filter-chips');
+      if (afc) afc.innerHTML = [
+        ...filtroEmpresas.map(x => `<span class="rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
+        ...filtroAreas.map(x => `<span class="rounded-full bg-sky-100 text-radar-navy px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
+        ...filtroUbicaciones.map(x => `<span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
+        ...filtroNiveles.map(x => `<span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`)
+      ].join('');
+    }
+
+    function renderMapaLocalidades() {
+      const g = document.getElementById('map-markers');
+      const grid50 = document.getElementById('spain-50-map-grid');
+      const emptyEl = document.getElementById('map-empty-state');
+      const activeEl = document.getElementById('map-active-container');
+      const locs = Object.keys(COORDENADAS_SVG);
+      const provinciasCon50 = PROVINCIAS.filter(p => p !== 'España');
+
+      const ofertasBase = obtenerOfertasFiltradas({ ignorarUbicacion: true });
+      const conteoPorProv = {};
+      ofertasBase.forEach(o => {
+        if (o.ubicacion) conteoPorProv[o.ubicacion] = (conteoPorProv[o.ubicacion] || 0) + 1;
+      });
+
+      if (!ofertasBase.length) {
+        if (emptyEl) emptyEl.classList.remove('hidden');
+        if (activeEl) activeEl.classList.add('hidden');
+        if (g) g.innerHTML = '';
+        if (grid50) grid50.innerHTML = '';
+        return;
+      }
+
+      if (emptyEl) emptyEl.classList.add('hidden');
+      if (activeEl) activeEl.classList.remove('hidden');
+
+      document.querySelectorAll('#svg-map polygon[data-prov-poly]').forEach(poly => {
+        const prov = poly.getAttribute('data-prov-poly');
+        const cnt = conteoPorProv[prov] || 0;
+        const seleccionada = filtroUbicaciones.includes(prov);
+        if (seleccionada) {
+          poly.setAttribute('fill', '#bae6fd'); poly.setAttribute('stroke', '#0284c7'); poly.setAttribute('stroke-width', '2');
+        } else if (cnt > 0) {
+          poly.setAttribute('fill', '#dcfce7'); poly.setAttribute('stroke', '#16a34a'); poly.setAttribute('stroke-width', '1.8');
+        } else {
+          poly.setAttribute('fill', '#f1f5f9'); poly.setAttribute('stroke', '#cbd5e1'); poly.setAttribute('stroke-width', '1.2');
+        }
+      });
+
+      if (grid50) {
+        const provsVisibles = provinciasCon50.filter(p => (conteoPorProv[p] || 0) > 0 || filtroUbicaciones.includes(p));
+        grid50.innerHTML = provsVisibles.map(prov => {
+          const cnt = conteoPorProv[prov] || 0;
+          const active = filtroUbicaciones.includes(prov);
+          const cls = active ? 'bg-radar-navy text-white border-radar-navy' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100';
+          return `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" class="rounded-lg border px-2 py-1.5 font-semibold flex items-center justify-between gap-1 transition ${cls}"><span class="truncate">${escapeHTML(prov)}</span><span class="text-[10px] font-extrabold">${cnt}</span></button>`;
+        }).join('');
+      }
+
+      if (g) {
+        g.innerHTML = locs.filter(loc => (conteoPorProv[loc] || 0) > 0 || filtroUbicaciones.includes(loc)).map(loc => {
+          const [x, y] = COORDENADAS_SVG[loc];
+          const count = conteoPorProv[loc] || 0;
+          const active = filtroUbicaciones.includes(loc);
+          return `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(loc)}')"><circle cx="${x}" cy="${y}" r="10" fill="${active ? '#00A3E0' : '#00425A'}" stroke="#fff" stroke-width="2" /><text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">${count}</text></g>`;
+        }).join('');
+      }
+      const f = obtenerOfertasFiltradas();
+      const summaryEl = document.getElementById('map-zone-summary');
+      if (summaryEl) {
+        summaryEl.innerHTML = `<p class="font-extrabold text-slate-900">Resumen</p><p><strong>${f.length}</strong> ofertas visibles</p><p class="text-[11px] text-slate-500">${escapeHTML(Object.keys(conteoPorProv).join(', '))}</p>`;
+      }
+    }
+
+    function renderOfertas() {
+      const filtradas = obtenerOfertasFiltradas();
+      const sortEl = document.getElementById('offer-sort-select');
+      const sort = sortEl ? sortEl.value : 'afinidad';
+      if (sort === 'afinidad') filtradas.sort((a, b) => b.afinidad - a.afinidad);
+      else if (sort === 'sal_ini') filtradas.sort((a, b) => b.salIni - a.salIni);
+      else if (sort === 'sal_sen') filtradas.sort((a, b) => b.salSen - a.salSen);
+      else if (sort === 'ia_menor') filtradas.sort((a, b) => pesoIA(a.ia) - pesoIA(b.ia));
+
+      const cntEl = document.getElementById('offers-count');
+      if (cntEl) cntEl.textContent = filtradas.length;
+      const list = document.getElementById('offers-list');
+      if (!list) return;
+      if (!filtradas.length) {
+        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas cargadas o que coincidan con el filtro. Usa los <strong>17 portales</strong>, sube tu CV o pulsa <strong>Recargar ofertas.json</strong>.</div>`;
+        return;
+      }
+      list.innerHTML = filtradas.map(o => {
+        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+        const nota = escapeHTML((trackerState[o.id] && trackerState[o.id].nota) || '');
+        const isCmp = ofertasComparar.has(o.id);
+        const esSug = tipoOferta(o) === 'sugerencia';
+        const badgeOrigen = esSug
+          ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
+          : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
+        return `
+          <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
+            <div class="flex items-start justify-between gap-2">
+              <div>
+                <p class="text-[10px] font-bold uppercase text-radar-cyan">${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</p>
+                <h3 class="text-sm font-extrabold text-slate-900">${escapeHTML(o.titulo)}</h3>
+                <p class="text-[11px] text-slate-500">${escapeHTML(o.area)} · ${escapeHTML(o.nivel)}</p>
+              </div>
+              <div class="flex flex-wrap gap-1 shrink-0">
+                ${badgeOrigen}
+                <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia)}</span>
+              </div>
+            </div>
+            <div class="flex justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
+              <span>Rango:</span><strong class="text-radar-navy">${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</strong>
+            </div>
+            ${o.url && esURLSegura(o.url) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="inline-block text-xs font-bold text-emerald-700 hover:underline">${esSug ? 'Buscar en portal' : 'Abrir oferta directa'}</a>` : ''}
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-1 no-print">
+              <select onchange="actualizarEstadoOferta('${escapeJS(o.id)}', this.value)" class="rounded-lg border border-slate-200 px-2 py-1 text-[11px] font-semibold">
+                <option value="Sin aplicar" ${st === 'Sin aplicar' ? 'selected' : ''}>Sin aplicar</option>
+                <option value="Guardada" ${st === 'Guardada' ? 'selected' : ''}>Guardada</option>
+                <option value="Enviada" ${st === 'Enviada' ? 'selected' : ''}>Enviada</option>
+                <option value="Entrevista" ${st === 'Entrevista' ? 'selected' : ''}>Entrevista</option>
+              </select>
+              <div class="flex gap-1.5">
+                <button type="button" onclick="toggleCompararOferta('${escapeJS(o.id)}')" class="rounded-lg border px-2.5 py-1 text-[11px] font-bold ${isCmp ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-white text-slate-700 border-slate-200'}">${isCmp ? 'Comparando' : 'Comparar'}</button>
+                <button type="button" onclick="usarOfertaEnCarta('${escapeJS(o.id)}')" class="rounded-lg bg-radar-navy text-white px-2.5 py-1 text-[11px] font-bold">Usar en carta</button>
+              </div>
+            </div>
+            <input type="text" value="${nota}" oninput="actualizarNotaOferta('${escapeJS(o.id)}', this.value)" placeholder="Nota rápida..." class="w-full rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 text-[11px] no-print" />
+          </article>`;
+      }).join('');
     }
 
     function actualizarEstadoOferta(id, st) {
