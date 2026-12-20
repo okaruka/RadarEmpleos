@@ -279,9 +279,97 @@
     let perfilCVActivo = { contacto: { nombre: '', email: '', telefono: '' }, categorias: [], keywords: [], provincias: [] };
     const OFERTAS_RADAR = [];
 
+    function mostrarToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function hidratarPerfilDesdeStorage() {
+      try {
+        const rawPerfil = localStorage.getItem(STORAGE_PERFIL_CV);
+        if (rawPerfil) {
+          const parsed = JSON.parse(rawPerfil);
+          perfilCVActivo = {
+            contacto: parsed.contacto || { nombre: '', email: '', telefono: '' },
+            categorias: Array.isArray(parsed.categorias) ? parsed.categorias : [],
+            keywords: Array.isArray(parsed.keywords) ? parsed.keywords : [],
+            provincias: Array.isArray(parsed.provincias) ? parsed.provincias : []
+          };
+          if (Array.isArray(parsed.aptitudes)) aptitudesCV = parsed.aptitudes;
+          trayectoriaCV = {
+            exp: Array.isArray(parsed.experiencia) ? parsed.experiencia : [],
+            edu: Array.isArray(parsed.formacion) ? parsed.formacion : []
+          };
+        }
+        const fn = localStorage.getItem('radar_cv_filename') || '';
+        const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
+        const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
+        const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
+        if (!aptitudesCV.length && Array.isArray(skills) && skills.length) {
+          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
+            nombre: sk,
+            categoria: 'General',
+            nivel: Math.max(60, 95 - idx * 3)
+          }));
+        }
+        if (!trayectoriaCV.exp.length && Array.isArray(exp)) trayectoriaCV.exp = exp;
+        if (!trayectoriaCV.edu.length && Array.isArray(edu)) trayectoriaCV.edu = edu;
+
+        const statusEl = document.getElementById('cv-file-status');
+        const resBox = document.getElementById('cv-analysis-result');
+        const chipsEl = document.getElementById('cv-keywords-chips');
+        if (resBox && (fn || aptitudesCV.length || trayectoriaCV.exp.length)) {
+          resBox.classList.remove('hidden');
+          if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes`;
+          if (chipsEl) {
+            chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
+              `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${a.nombre}</span>`
+            ).join('');
+          }
+        }
+      } catch (e) {}
+    }
+
     function ocultarOverlayCarga() {
       const ov = document.getElementById('dossier-loading-overlay');
       if (ov) ov.classList.add('hidden');
+    }
+
+    function renderizarOfertasEnDOM() {
+      const cnt = document.getElementById('offers-count');
+      const nav = document.getElementById('nav-offers-count');
+      const kpi = document.getElementById('kpi-total');
+      if (cnt) cnt.textContent = OFERTAS_RADAR.length;
+      if (nav) nav.textContent = OFERTAS_RADAR.length;
+      if (kpi) kpi.textContent = OFERTAS_RADAR.length;
+
+      const list = document.getElementById('offers-list');
+      if (!list) return;
+      const kwSet = new Set((perfilCVActivo.keywords || []).map(k => String(k).toLowerCase()));
+      const ofertasOrdenadas = OFERTAS_RADAR.slice().map(o => {
+        const texto = `${o.titulo} ${o.area} ${o.empresa}`.toLowerCase();
+        const matches = Array.from(kwSet).filter(k => k && texto.includes(k));
+        const afinidadCalc = kwSet.size ? Math.min(99, Math.max(Number(o.afinidad || 75), 70 + matches.length * 7)) : Number(o.afinidad || 82);
+        return { ...o, afinidadCalc, matches };
+      }).sort((a, b) => b.afinidadCalc - a.afinidadCalc);
+
+      list.innerHTML = ofertasOrdenadas.length
+        ? ofertasOrdenadas.map(o => `
+            <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <p class="text-[10px] font-bold uppercase text-radar-cyan">${o.empresa} · ${o.ubicacion}</p>
+                <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold">${o.afinidadCalc}% encaje</span>
+              </div>
+              <h3 class="text-sm font-extrabold text-slate-900">${o.titulo}</h3>
+              <p class="text-xs text-slate-500">${o.area} · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} €</p>
+              ${o.matches.length ? `<p class="text-[11px] text-slate-600">Coincide con tu CV: <strong>${o.matches.join(', ')}</strong></p>` : ''}
+              ${o.url ? `<a href="${o.url}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : ''}
+            </article>`).join('')
+        : `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas en ofertas.json todavía. Usa los <strong>17 portales</strong> o pulsa <strong>Actualizar en GitHub</strong>.</div>`;
     }
 
     async function cargarFeedAutomaticoAsync(forzado) {
@@ -327,6 +415,7 @@
           const fecha = data.ultima_actualizacion ? String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ') : '';
           srcLbl.textContent = `Feed ${data.origen || 'ofertas.json'}: ${data.ofertas.length} ofertas${fecha ? ' · Act.: ' + fecha : ''}.`;
         }
+        renderizarOfertasEnDOM();
         if (forzado && nuevas === 0) mostrarToast('Catálogo al día');
       } catch (e) {
         clearTimeout(timer);
@@ -334,26 +423,7 @@
     }
 
     function cargarFeedAutomatico(forzado) {
-      cargarFeedAutomaticoAsync(forzado).then(() => {
-        const cnt = document.getElementById('offers-count');
-        const nav = document.getElementById('nav-offers-count');
-        const kpi = document.getElementById('kpi-total');
-        if (cnt) cnt.textContent = OFERTAS_RADAR.length;
-        if (nav) nav.textContent = OFERTAS_RADAR.length;
-        if (kpi) kpi.textContent = OFERTAS_RADAR.length;
-        const list = document.getElementById('offers-list');
-        if (list) {
-          list.innerHTML = OFERTAS_RADAR.length
-            ? OFERTAS_RADAR.map(o => `
-                <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
-                  <p class="text-[10px] font-bold uppercase text-radar-cyan">${o.empresa} · ${o.ubicacion}</p>
-                  <h3 class="text-sm font-extrabold text-slate-900">${o.titulo}</h3>
-                  <p class="text-xs text-slate-500">${o.area} · ${o.afinidad}% encaje · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} €</p>
-                  ${o.url ? `<a href="${o.url}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : ''}
-                </article>`).join('')
-            : `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas en ofertas.json todavía. Usa los <strong>17 portales</strong> o pulsa <strong>Actualizar en GitHub</strong>.</div>`;
-        }
-      });
+      cargarFeedAutomaticoAsync(forzado);
     }
 
     async function iniciarDossier() {
@@ -363,11 +433,12 @@
       try {
         const params = new URLSearchParams(window.location.search || '');
         modoSinCVActivo = params.get('sin_cv') === '1';
+        hidratarPerfilDesdeStorage();
         const q = (params.get('q') || localStorage.getItem('radar_cv_query') || 'empleo').trim();
         const qInput = document.getElementById('cv-query-input');
         if (qInput && q) qInput.value = q;
         await cargarFeedAutomaticoAsync(false);
-        cargarFeedAutomatico(false);
+        renderizarOfertasEnDOM();
       } finally {
         clearTimeout(safetyTimer);
         ocultarOverlayCarga();
