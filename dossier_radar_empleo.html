@@ -345,19 +345,27 @@
         }
         const fn = localStorage.getItem('radar_cv_filename') || '';
         const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
+        const expStorage = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
+        const eduStorage = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
         if (Array.isArray(skills) && skills.length && !aptitudesCV.length) {
-          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
+          aptitudesCV = skills.slice(0, 16).map((sk, idx) => ({
             nombre: sk, categoria: 'CV', nivel: Math.max(60, 95 - idx * 3)
           }));
+        }
+        if (!trayectoriaCV.exp.length && Array.isArray(expStorage)) trayectoriaCV.exp = expStorage;
+        if (!trayectoriaCV.edu.length && Array.isArray(eduStorage)) trayectoriaCV.edu = eduStorage;
+        if (!perfilCVActivo.keywords.length && aptitudesCV.length) {
+          perfilCVActivo.keywords = aptitudesCV.map(a => String(a.nombre || '').toLowerCase());
         }
         const resBox = document.getElementById('cv-analysis-result');
         const statusEl = document.getElementById('cv-file-status');
         const chipsEl = document.getElementById('cv-keywords-chips');
         const resumenHero = document.getElementById('perfil-candidato-resumen');
-        if (resumenHero && (perfilCVActivo.contacto.nombre || fn)) {
+        if (resumenHero && (perfilCVActivo.contacto.nombre || fn || aptitudesCV.length)) {
           const c = perfilCVActivo.contacto;
           const contactoTxt = [c.nombre, c.email, c.telefono].filter(Boolean).join(' · ');
-          resumenHero.innerHTML = `CV activo: <strong>${escapeHTML(fn || 'Perfil local')}</strong>${contactoTxt ? ` · ${escapeHTML(contactoTxt)}` : ''}. Búsquedas listas en <strong>17 portales de empleo</strong>.`;
+          const topSkills = aptitudesCV.slice(0, 4).map(a => a.nombre).join(', ');
+          resumenHero.innerHTML = `Perfil activo: <strong>${escapeHTML(c.nombre || fn || 'Candidato local')}</strong>${contactoTxt && c.nombre ? ` (${escapeHTML(contactoTxt)})` : ''}${topSkills ? ` · Especialidad: <strong>${escapeHTML(topSkills)}</strong>` : ''}. Búsquedas listas en <strong>17 portales de empleo</strong>.`;
         }
         if (fn || aptitudesCV.length) {
           if (resBox) resBox.classList.remove('hidden');
@@ -365,13 +373,14 @@
           const contactoInline = [c.nombre, c.email, c.telefono].filter(Boolean).join(' · ');
           if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes${contactoInline ? ` · ${contactoInline}` : ''}`;
           if (chipsEl) {
-            chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
+            chipsEl.innerHTML = aptitudesCV.slice(0, 12).map(a =>
               `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`
             ).join('');
           }
         }
         renderizarProvinciasChecklist();
         renderizarAptitudesYTrayectoria();
+        actualizarPortalesDesdeInputs();
         rellenarCartaDesdeCV(false);
       } catch (e) {}
     }
@@ -528,9 +537,11 @@
       const email = ((document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '').trim() || '[tu@correo.com]';
       const tel = ((document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || '').trim() || '[Tu Teléfono]';
       const skillsTxt = aptitudesCV.slice(0, 5).map(a => a.nombre).join(', ');
+      const expTxt = (trayectoriaCV.exp && trayectoriaCV.exp[0]) ? ` Destaco mi experiencia reciente en ${trayectoriaCV.exp[0]}.` : '';
+      const eduTxt = (trayectoriaCV.edu && trayectoriaCV.edu[0]) ? ` Complemento el perfil con formación en ${trayectoriaCV.edu[0].replace(/^\[(Reglada|No reglada)\]\s*/i, '')}.` : '';
       const ta = document.getElementById('cover-letter-text');
       if (ta) {
-        ta.value = `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.${skillsTxt ? ` Aporto experiencia y competencias en ${skillsTxt}.` : ''}\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
+        ta.value = `Estimado equipo de ${o.empresa},\n\nPresento mi candidatura para ${o.titulo} en ${o.ubicacion}.${skillsTxt ? ` Aporto experiencia y competencias en ${skillsTxt}.` : ''}${expTxt}${eduTxt}\n\nUn saludo,\n${nombre}\n${tel} · ${email}`;
       }
     }
 
