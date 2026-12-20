@@ -937,14 +937,26 @@
       return Math.max(40, Math.min(99, score));
     }
 
-    function reconstruirContextoDinamico() {
-      PROYECCION_POR_AREA = {};
-      OFERTAS_RADAR.forEach(o => {
-        if (o.area && CATALOGO_AREAS_BASE[o.area]) PROYECCION_POR_AREA[o.area] = CATALOGO_AREAS_BASE[o.area];
-      });
-      if (!Object.keys(PROYECCION_POR_AREA).length && aptitudesCV.length > 0) {
-        PROYECCION_POR_AREA['Sistemas / ASIR'] = CATALOGO_AREAS_BASE['Sistemas / ASIR'];
+    function obtenerCoincidenciasCV(o) {
+      const chips = [];
+      const area = String(o.area || '').toLowerCase();
+      const texto = [o.titulo, o.area, o.empresa, o.ubicacion, o.nivel].join(' ').toLowerCase();
+      const catsMatch = (perfilCVActivo.categorias || []).filter(c =>
+        area.includes(String(c).toLowerCase()) || String(c).toLowerCase().includes(area)
+      );
+      catsMatch.slice(0, 2).forEach(c => chips.push({ tipo: 'area', texto: `Área: ${c}` }));
+
+      const kwsMatch = Array.from(new Set(
+        (perfilCVActivo.keywords || []).filter(k => k && texto.includes(String(k).toLowerCase()))
+      ));
+      kwsMatch.slice(0, 4).forEach(k => chips.push({ tipo: 'kw', texto: k }));
+
+      const provs = obtenerProvinciasSeleccionadas();
+      if (!provs.includes('España') && provs.some(p => normalizarProvincia(o.ubicacion).toLowerCase() === normalizarProvincia(p).toLowerCase())) {
+        chips.push({ tipo: 'prov', texto: `Provincia: ${o.ubicacion}` });
       }
+      return chips;
+    }
       COORDENADAS_SVG = {};
       OFERTAS_RADAR.forEach(o => {
         const prov = normalizarProvincia(o.ubicacion);
@@ -1489,6 +1501,21 @@
         const badgeOrigen = esSug
           ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
           : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
+        const coincidencias = obtenerCoincidenciasCV(o);
+        const afinidadCls = o.afinidad >= 85
+          ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+          : (o.afinidad >= 70 ? 'bg-sky-50 text-radar-navy border-sky-200' : 'bg-slate-50 text-slate-600 border-slate-200');
+        const desgloseHTML = coincidencias.length
+          ? `<div class="flex flex-wrap items-center gap-1 pt-1">
+              <span class="text-[10px] font-bold text-slate-500 mr-1">Encaje con tu CV:</span>
+              ${coincidencias.map(c => {
+                const cls = c.tipo === 'prov'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : (c.tipo === 'area' ? 'bg-indigo-50 text-indigo-800 border-indigo-200' : 'bg-sky-50 text-radar-navy border-sky-200');
+                return `<span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${cls}">${escapeHTML(c.texto)}</span>`;
+              }).join('')}
+            </div>`
+          : '';
         return `
           <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-3">
             <div class="flex items-start justify-between gap-2">
@@ -1498,10 +1525,12 @@
                 <p class="text-[11px] text-slate-500">${escapeHTML(o.area)} · ${escapeHTML(o.nivel)}</p>
               </div>
               <div class="flex flex-wrap gap-1 shrink-0">
+                <span class="rounded-full border px-2 py-0.5 text-[10px] font-extrabold ${afinidadCls}">${o.afinidad}% encaje</span>
                 ${badgeOrigen}
                 <span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia)}</span>
               </div>
             </div>
+            ${desgloseHTML}
             <div class="flex justify-between text-xs bg-slate-50 rounded-xl px-3 py-2">
               <span>Rango:</span><strong class="text-radar-navy">${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</strong>
             </div>
