@@ -274,7 +274,16 @@
 
   <script>
     const STORAGE_PERFIL_CV = 'radar_empleo_perfil_cv_v1';
-    let modoSinCVActivo = false, dossierIniciado = false;
+    const PROVINCIAS_ES = [
+      'España', 'Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Zaragoza', 'Málaga', 'Murcia',
+      'Alicante', 'Teruel', 'Toledo', 'Valladolid', 'A Coruña', 'Vizcaya', 'Granada', 'Cádiz'
+    ];
+    const SKILLS_BASE = [
+      'ASIR', 'Linux', 'Windows Server', 'Redes', 'Ciberseguridad', 'SOC', 'SIEM', 'Docker',
+      'Python', 'SQL', 'Cloud', 'AWS', 'Azure', 'Mantenimiento', 'Hardware', 'Electricidad',
+      'Fotovoltaica', 'Soporte', 'Administración', 'Logística', 'Enfermería', 'Contabilidad'
+    ];
+    let modoSinCVActivo = false, dossierIniciado = false, tabTrayectoria = 'exp';
     let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
     let perfilCVActivo = { contacto: { nombre: '', email: '', telefono: '' }, categorias: [], keywords: [], provincias: [] };
     const OFERTAS_RADAR = [];
@@ -286,6 +295,74 @@
       el.classList.remove('hidden');
       clearTimeout(el._t);
       el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function escapeHTML(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function renderizarProvinciasChecklist() {
+      const box = document.getElementById('province-checkbox-list');
+      const sum = document.getElementById('provinces-active-summary');
+      if (!box) return;
+      const activas = new Set((perfilCVActivo.provincias || []).length ? perfilCVActivo.provincias : ['España']);
+      box.innerHTML = PROVINCIAS_ES.map(p => `
+        <label class="flex items-center gap-2 cursor-pointer py-0.5">
+          <input type="checkbox" value="${escapeHTML(p)}" ${activas.has(p) ? 'checked' : ''} onchange="actualizarProvinciasDesdeChecklist()" class="rounded border-slate-300" />
+          <span>${escapeHTML(p)}</span>
+        </label>`).join('');
+      if (sum) sum.textContent = 'Seleccionado: ' + Array.from(activas).join(', ');
+    }
+
+    function actualizarProvinciasDesdeChecklist() {
+      const box = document.getElementById('province-checkbox-list');
+      const sum = document.getElementById('provinces-active-summary');
+      if (!box) return;
+      let sel = Array.from(box.querySelectorAll('input[type="checkbox"]:checked')).map(i => i.value);
+      if (!sel.length || sel.includes('España')) sel = ['España'];
+      perfilCVActivo.provincias = sel;
+      if (sum) sum.textContent = 'Seleccionado: ' + sel.join(', ');
+      try { localStorage.setItem('radar_cv_provinces', JSON.stringify(sel)); } catch (e) {}
+      renderizarOfertasEnDOM();
+    }
+
+    function renderizarAptitudesYTrayectoria() {
+      const grid = document.getElementById('skills-grid');
+      if (grid) {
+        grid.innerHTML = aptitudesCV.length
+          ? aptitudesCV.map(a => `
+              <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+                <div class="flex items-center justify-between text-xs font-bold text-slate-800">
+                  <span>${escapeHTML(a.nombre)}</span>
+                  <span class="text-radar-navy">${Number(a.nivel || 80)}%</span>
+                </div>
+                <div class="h-1.5 rounded-full bg-slate-200 overflow-hidden">
+                  <div class="h-full bg-radar-cyan" style="width:${Math.min(100, Math.max(20, Number(a.nivel || 80)))}%"></div>
+                </div>
+              </div>`).join('')
+          : '<p class="md:col-span-3 text-xs text-slate-500">Sin CV cargado. Sube un CV para ver tus aptitudes aquí.</p>';
+      }
+      renderizarTrayectoria();
+    }
+
+    function cambiarTabTrayectoria(tab) {
+      tabTrayectoria = tab === 'edu' ? 'edu' : 'exp';
+      const bExp = document.getElementById('tab-exp');
+      const bEdu = document.getElementById('tab-edu');
+      if (bExp) bExp.className = tabTrayectoria === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
+      if (bEdu) bEdu.className = tabTrayectoria === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
+      renderizarTrayectoria();
+    }
+
+    function renderizarTrayectoria() {
+      const cont = document.getElementById('trajectory-content');
+      if (!cont) return;
+      const items = tabTrayectoria === 'edu' ? trayectoriaCV.edu : trayectoriaCV.exp;
+      cont.innerHTML = (items && items.length)
+        ? items.map(t => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-slate-700">${escapeHTML(t)}</div>`).join('')
+        : `<div class="md:col-span-2 text-slate-500">Sin ${tabTrayectoria === 'edu' ? 'formación' : 'experiencia'} detectada todavía.</div>`;
     }
 
     function hidratarPerfilDesdeStorage() {
@@ -310,11 +387,10 @@
         const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
         const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
         if (!aptitudesCV.length && Array.isArray(skills) && skills.length) {
-          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
-            nombre: sk,
-            categoria: 'General',
-            nivel: Math.max(60, 95 - idx * 3)
-          }));
+          aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({ nombre: sk, categoria: 'General', nivel: Math.max(60, 95 - idx * 3) }));
+        }
+        if (!perfilCVActivo.keywords.length && aptitudesCV.length) {
+          perfilCVActivo.keywords = aptitudesCV.map(a => String(a.nombre).toLowerCase());
         }
         if (!trayectoriaCV.exp.length && Array.isArray(exp)) trayectoriaCV.exp = exp;
         if (!trayectoriaCV.edu.length && Array.isArray(edu)) trayectoriaCV.edu = edu;
@@ -327,11 +403,102 @@
           if (statusEl) statusEl.textContent = `CV activo: ${fn || 'Perfil local'} · ${aptitudesCV.length} aptitudes`;
           if (chipsEl) {
             chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a =>
-              `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${a.nombre}</span>`
+              `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`
             ).join('');
           }
         }
+        renderizarProvinciasChecklist();
+        renderizarAptitudesYTrayectoria();
       } catch (e) {}
+    }
+
+    async function extraerTextoCVLocal(file) {
+      const n = (file.name || '').toLowerCase();
+      if (n.endsWith('.txt')) return await file.text();
+      if (n.endsWith('.docx') && window.mammoth) {
+        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        return res.value || '';
+      }
+      if (n.endsWith('.pdf') && window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        let out = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const c = await page.getTextContent();
+          out += c.items.map(it => it.str).join(' ') + '\n';
+        }
+        return out;
+      }
+      return await file.text();
+    }
+
+    async function procesarArchivoCV(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      mostrarToast('Analizando ' + file.name + '...');
+      try {
+        const texto = await extraerTextoCVLocal(file);
+        const lower = texto.toLowerCase();
+        const skills = SKILLS_BASE.filter(s => lower.includes(s.toLowerCase()));
+        const provs = PROVINCIAS_ES.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
+        const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 16 && l.length <= 220);
+
+        aptitudesCV = (skills.length ? skills : ['Empleo']).slice(0, 12).map((sk, idx) => ({
+          nombre: sk, categoria: 'CV', nivel: Math.max(60, 95 - idx * 3)
+        }));
+        trayectoriaCV = {
+          exp: lineas.filter(l => /(técnic|ingenier|administrativ|soporte|mantenimiento|empresa|20\d{2})/i.test(l)).slice(0, 6),
+          edu: lineas.filter(l => /(grado|fp|ciclo|máster|curso|certificado|universidad|asir|dam|daw)/i.test(l)).slice(0, 6)
+        };
+        perfilCVActivo = {
+          contacto: { nombre: '', email: '', telefono: '' },
+          categorias: ['CV'],
+          keywords: aptitudesCV.map(a => a.nombre.toLowerCase()),
+          provincias: provs.length ? provs.slice(0, 4) : ['España']
+        };
+        modoSinCVActivo = false;
+
+        const q = skills.slice(0, 4).join(' ') || 'empleo';
+        const qInput = document.getElementById('cv-query-input');
+        if (qInput) qInput.value = q;
+
+        localStorage.setItem('radar_cv_filename', file.name);
+        localStorage.setItem('radar_cv_query', q);
+        localStorage.setItem('radar_cv_provinces', JSON.stringify(perfilCVActivo.provincias));
+        localStorage.setItem('radar_cv_skills', JSON.stringify(aptitudesCV.map(a => a.nombre)));
+        localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
+        localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
+        localStorage.setItem(STORAGE_PERFIL_CV, JSON.stringify({
+          ...perfilCVActivo, aptitudes: aptitudesCV, experiencia: trayectoriaCV.exp, formacion: trayectoriaCV.edu
+        }));
+
+        hidratarPerfilDesdeStorage();
+        await cargarFeedAutomaticoAsync(true);
+        renderizarOfertasEnDOM();
+        mostrarToast('CV aplicado y ofertas actualizadas');
+      } catch (e) {
+        mostrarToast('No se pudo leer el CV');
+      } finally {
+        input.value = '';
+      }
+    }
+
+    function restaurarBusquedaPerfilBase() {
+      ['radar_empleo_perfil_cv_v1', 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu']
+        .forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      aptitudesCV = [];
+      trayectoriaCV = { exp: [], edu: [] };
+      perfilCVActivo = { contacto: { nombre: '', email: '', telefono: '' }, categorias: [], keywords: [], provincias: ['España'] };
+      modoSinCVActivo = true;
+      const qInput = document.getElementById('cv-query-input');
+      if (qInput) qInput.value = '';
+      const resBox = document.getElementById('cv-analysis-result');
+      if (resBox) resBox.classList.add('hidden');
+      renderizarProvinciasChecklist();
+      renderizarAptitudesYTrayectoria();
+      renderizarOfertasEnDOM();
+      mostrarToast('Perfil y CV limpiados');
     }
 
     function ocultarOverlayCarga() {
@@ -343,37 +510,63 @@
       const cnt = document.getElementById('offers-count');
       const nav = document.getElementById('nav-offers-count');
       const kpi = document.getElementById('kpi-total');
-      if (cnt) cnt.textContent = OFERTAS_RADAR.length;
-      if (nav) nav.textContent = OFERTAS_RADAR.length;
-      if (kpi) kpi.textContent = OFERTAS_RADAR.length;
+      const kEmp = document.getElementById('kpi-empresas');
+      const kMax = document.getElementById('kpi-max-encaje');
+      const kAvg = document.getElementById('kpi-avg-encaje');
+      const kFp = document.getElementById('kpi-fp');
 
       const list = document.getElementById('offers-list');
       if (!list) return;
+      if (modoSinCVActivo && !aptitudesCV.length) {
+        if (cnt) cnt.textContent = 0;
+        if (nav) nav.textContent = 0;
+        if (kpi) kpi.textContent = 0;
+        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Modo sin CV activo. Sube un CV o pulsa <strong>Recargar ofertas.json</strong> para ver vacantes.</div>`;
+        return;
+      }
+
       const kwSet = new Set((perfilCVActivo.keywords || []).map(k => String(k).toLowerCase()));
+      const provsFiltro = new Set((perfilCVActivo.provincias || []).filter(p => p && p !== 'España').map(p => p.toLowerCase()));
       const ofertasOrdenadas = OFERTAS_RADAR.slice().map(o => {
-        const texto = `${o.titulo} ${o.area} ${o.empresa}`.toLowerCase();
+        const texto = `${o.titulo} ${o.area} ${o.empresa} ${o.ubicacion}`.toLowerCase();
         const matches = Array.from(kwSet).filter(k => k && texto.includes(k));
-        const afinidadCalc = kwSet.size ? Math.min(99, Math.max(Number(o.afinidad || 75), 70 + matches.length * 7)) : Number(o.afinidad || 82);
-        return { ...o, afinidadCalc, matches };
-      }).sort((a, b) => b.afinidadCalc - a.afinidadCalc);
+        const matchProv = !provsFiltro.size || Array.from(provsFiltro).some(p => texto.includes(p));
+        const afinidadCalc = kwSet.size
+          ? Math.min(99, Math.max(Number(o.afinidad || 75), 65 + matches.length * 8 + (matchProv ? 6 : 0)))
+          : Number(o.afinidad || 82);
+        return { ...o, afinidadCalc, matches, matchProv };
+      }).sort((a, b) => (Number(b.matchProv) - Number(a.matchProv)) || (b.afinidadCalc - a.afinidadCalc));
+
+      if (cnt) cnt.textContent = ofertasOrdenadas.length;
+      if (nav) nav.textContent = ofertasOrdenadas.length;
+      if (kpi) kpi.textContent = ofertasOrdenadas.length;
+      if (kEmp) kEmp.textContent = new Set(ofertasOrdenadas.map(o => o.empresa)).size;
+      if (kFp) kFp.textContent = ofertasOrdenadas.filter(o => /fp|técnic/i.test(o.nivel)).length;
+      if (ofertasOrdenadas.length) {
+        const max = Math.max(...ofertasOrdenadas.map(o => o.afinidadCalc));
+        const avg = Math.round(ofertasOrdenadas.reduce((acc, o) => acc + o.afinidadCalc, 0) / ofertasOrdenadas.length);
+        if (kMax) kMax.textContent = max + '%';
+        if (kAvg) kAvg.textContent = avg + '%';
+      }
 
       list.innerHTML = ofertasOrdenadas.length
         ? ofertasOrdenadas.map(o => `
             <article class="rounded-2xl bg-white border border-slate-200 p-4 shadow-sm space-y-2">
               <div class="flex items-center justify-between gap-2">
-                <p class="text-[10px] font-bold uppercase text-radar-cyan">${o.empresa} · ${o.ubicacion}</p>
+                <p class="text-[10px] font-bold uppercase text-radar-cyan">${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</p>
                 <span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-extrabold">${o.afinidadCalc}% encaje</span>
               </div>
-              <h3 class="text-sm font-extrabold text-slate-900">${o.titulo}</h3>
-              <p class="text-xs text-slate-500">${o.area} · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} €</p>
-              ${o.matches.length ? `<p class="text-[11px] text-slate-600">Coincide con tu CV: <strong>${o.matches.join(', ')}</strong></p>` : ''}
-              ${o.url ? `<a href="${o.url}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : ''}
+              <h3 class="text-sm font-extrabold text-slate-900">${escapeHTML(o.titulo)}</h3>
+              <p class="text-xs text-slate-500">${escapeHTML(o.area)} · ${o.salIni.toLocaleString('es-ES')}–${o.salSen.toLocaleString('es-ES')} €</p>
+              ${o.matches.length ? `<p class="text-[11px] text-slate-600">Coincide con tu CV: <strong>${escapeHTML(o.matches.join(', '))}</strong></p>` : ''}
+              ${o.url ? `<a href="${escapeHTML(o.url)}" target="_blank" rel="noopener noreferrer" class="inline-block text-xs font-bold text-emerald-700 hover:underline">Abrir oferta</a>` : ''}
             </article>`).join('')
         : `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas en ofertas.json todavía. Usa los <strong>17 portales</strong> o pulsa <strong>Actualizar en GitHub</strong>.</div>`;
     }
 
     async function cargarFeedAutomaticoAsync(forzado) {
       if (forzado) modoSinCVActivo = false;
+      if (!forzado && modoSinCVActivo && !aptitudesCV.length) return;
       const statusEl = document.getElementById('loading-status-text');
       if (statusEl) statusEl.textContent = 'Consultando ofertas.json en el servidor…';
       if (!location.protocol.startsWith('http')) {
@@ -433,8 +626,9 @@
       try {
         const params = new URLSearchParams(window.location.search || '');
         modoSinCVActivo = params.get('sin_cv') === '1';
+        if (modoSinCVActivo) restaurarBusquedaPerfilBase();
         hidratarPerfilDesdeStorage();
-        const q = (params.get('q') || localStorage.getItem('radar_cv_query') || 'empleo').trim();
+        const q = (params.get('q') || localStorage.getItem('radar_cv_query') || '').trim();
         const qInput = document.getElementById('cv-query-input');
         if (qInput && q) qInput.value = q;
         await cargarFeedAutomaticoAsync(false);
