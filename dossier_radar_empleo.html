@@ -547,7 +547,19 @@
       'Aranjuez': [326, 240], 'Guadalajara': [405, 184], 'Toledo': [295, 275],
       'Cuenca': [490, 260], 'Ciudad Real': [308, 352], 'Albacete': [468, 345],
       'Valladolid': [218, 152], 'León': [180, 72], 'Burgos': [328, 82], 'Salamanca': [125, 195],
-      'Teruel': [455, 210]
+      'Teruel': [455, 210],
+      // Resto de las 50 provincias + Ceuta y Melilla
+      'A Coruña': [75, 58], 'Lugo': [125, 62], 'Ourense': [115, 108], 'Pontevedra': [75, 105],
+      'Asturias': [195, 42], 'Cantabria': [270, 42], 'Vizcaya': [332, 42], 'Guipúzcoa': [378, 42],
+      'Álava': [348, 68], 'Navarra': [408, 65], 'La Rioja': [365, 95], 'Huesca': [468, 88],
+      'Zaragoza': [435, 138], 'Lleida': [525, 102], 'Girona': [588, 92], 'Barcelona': [558, 135],
+      'Tarragona': [515, 162], 'Castellón': [485, 218], 'Valencia': [465, 262], 'Alicante': [475, 312],
+      'Murcia': [442, 348], 'Palencia': [232, 95], 'Zamora': [165, 145], 'Soria': [355, 138],
+      'Segovia': [262, 168], 'Ávila': [222, 198], 'Cáceres': [165, 262], 'Badajoz': [155, 318],
+      'Huelva': [135, 368], 'Sevilla': [195, 368], 'Cádiz': [185, 405], 'Córdoba': [262, 348],
+      'Jaén': [325, 355], 'Málaga': [255, 402], 'Granada': [325, 392], 'Almería': [392, 392],
+      'Illes Balears': [585, 232], 'Las Palmas': [560, 385], 'Santa Cruz de Tenerife': [505, 392],
+      'Ceuta': [205, 412], 'Melilla': [372, 412]
     };
 
     let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
@@ -1487,84 +1499,13 @@
         try { input.value = localStorage.getItem(STORAGE_GITHUB_PAT) || ''; } catch (e) {}
       }
       if (status) {
-        status.textContent = input && input.value ? 'Token guardado localmente en este navegador.' : 'Sin token guardado.';
+        status.textContent = input && input.value ? 'Token guardado localmente en este navegador.' : 'Sin token guardado. Pégalo arriba y pulsa "Lanzar ahora".';
         status.className = 'text-[11px] font-semibold text-slate-500';
       }
-      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
-    }
-
-    function cerrarModalGitHub() {
-      const m = document.getElementById('github-modal');
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-    }
-
-    function borrarTokenGitHub() {
-      try { localStorage.removeItem(STORAGE_GITHUB_PAT); } catch (e) {}
-      const input = document.getElementById('github-pat-input');
-      const status = document.getElementById('github-pat-status');
-      if (input) input.value = '';
-      if (status) {
-        status.textContent = 'Token eliminado del navegador.';
-        status.className = 'text-[11px] font-semibold text-rose-600';
-      }
-      mostrarToast('Token de GitHub borrado');
-    }
-
-    async function dispararWorkflowGitHub() {
-      const input = document.getElementById('github-pat-input');
-      const status = document.getElementById('github-pat-status');
-      const btn = document.getElementById('btn-disparar-github');
-      const pat = (input && input.value || '').trim();
-
-      if (!pat || !pat.startsWith('github_pat_')) {
-        if (status) {
-          status.textContent = 'Introduce un token válido que empiece por github_pat_.';
-          status.className = 'text-[11px] font-semibold text-rose-600';
-        }
-        return;
-      }
-
-      try { localStorage.setItem(STORAGE_GITHUB_PAT, pat); } catch (e) {}
-      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
-      if (status) {
-        status.textContent = 'Lanzando workflow en GitHub Actions...';
-        status.className = 'text-[11px] font-semibold text-indigo-600';
-      }
-
-      try {
-        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW}/dispatches`, {
-          method: 'POST',
-          headers: {
-            'Accept': 'application/vnd.github+json',
-            'Authorization': `Bearer ${pat}`,
-            'X-GitHub-Api-Version': '2022-11-28',
-            'Content-Type': 'application/json'
-          },
-          body: JSON.stringify({ ref: 'main' })
-        });
-
-        if (res.status === 204) {
-          if (status) {
-            status.textContent = '¡Workflow lanzado! Espera ~30-60s y pulsa "Recargar ofertas.json".';
-            status.className = 'text-[11px] font-semibold text-emerald-700';
-          }
-          mostrarToast('Workflow actualizar_ofertas.yml lanzado en GitHub');
-        } else {
-          const errText = await res.text();
-          if (status) {
-            status.textContent = `Error HTTP ${res.status}: revisa permisos del token (Actions: Read and write).`;
-            status.className = 'text-[11px] font-semibold text-rose-600';
-          }
-          console.error('Error GitHub API:', res.status, errText);
-        }
-      } catch (err) {
-        if (status) {
-          status.textContent = 'Error de red al conectar con api.github.com.';
-          status.className = 'text-[11px] font-semibold text-rose-600';
-        }
-        console.error(err);
-      } finally {
-        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
+      if (m) {
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+        if (input) setTimeout(() => input.focus(), 50);
       }
     }
 
