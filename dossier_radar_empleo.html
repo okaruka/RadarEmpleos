@@ -196,6 +196,9 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs font-bold text-slate-700">17 Portales en vivo (<span id="portal-active-summary">empleo · España</span>)</p>
         <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="abrirPortalesPrincipales()" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1" title="Abre LinkedIn, InfoJobs, Tecnoempleo e Indeed en pestañas nuevas con tu búsqueda actual">
+            <i class="fa-solid fa-up-right-from-square"></i> Abrir 4 principales
+          </button>
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
@@ -303,6 +306,12 @@
           </button>
           <button type="button" onclick="ejecutarWorkflowGitHub()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
+          </button>
+          <button type="button" onclick="descargarOfertasSegunCV('csv')" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 font-semibold flex items-center gap-1" title="Descargar ofertas acordes al CV en Excel/CSV">
+            <i class="fa-solid fa-file-csv"></i> Descargar CSV (CV)
+          </button>
+          <button type="button" onclick="descargarOfertasSegunCV('json')" class="rounded-lg bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 font-semibold flex items-center gap-1" title="Descargar ofertas acordes al CV en JSON">
+            <i class="fa-solid fa-file-arrow-down"></i> Descargar JSON (CV)
           </button>
           <button type="button" onclick="exportarTrackerJSON()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 font-semibold">Exportar JSON</button>
           <label class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 font-semibold cursor-pointer">
@@ -552,6 +561,9 @@
     let modoSinCVActivo = false;
     let tonoCarta = 'formal';
     let dossierIniciado = false;
+    let autoRefreshTimer = null;
+    let autoRefreshActivo = false;
+    let autoRefreshSegundosRestantes = 0;
     let filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '' };
     let searchTimer = null;
 
@@ -674,6 +686,17 @@
           `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(pt.url)}" class="rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">${escapeHTML(pt.name)}</a>`
         ).join('');
       }
+    }
+
+    function abrirPortalesPrincipales() {
+      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
+      const provs = obtenerProvinciasSeleccionadas();
+      const principales = ['LinkedIn', 'InfoJobs', 'Tecnoempleo', 'Indeed'];
+      const portales = construirPortalesPorQuery(q, provs[0]).filter(p => principales.includes(p.name));
+      portales.forEach(p => {
+        if (esURLSegura(p.url)) window.open(p.url, '_blank', 'noopener,noreferrer');
+      });
+      mostrarToast('Abriendo 4 portales principales (permite ventanas emergentes si el navegador las bloquea)');
     }
 
     function renderizarCatalogoDossier() {
@@ -1149,6 +1172,104 @@
       const a = document.createElement('a'); a.href = url; a.download = 'tracker_radar_empleo.json'; a.click();
       URL.revokeObjectURL(url);
     }
+
+    /**
+     * Filtra OFERTAS_RADAR en base al perfil del CV activo (aptitudes, query y provincias)
+     * y descarga el resultado en formato CSV o JSON.
+     */
+    function descargarOfertasSegunCV(formato) {
+      if (!OFERTAS_RADAR.length) {
+        mostrarToast('No hay ofertas cargadas para descargar. Recarga ofertas.json primero.');
+        return;
+      }
+
+      const qInput = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim().toLowerCase();
+      const terminosQuery = qInput.split(/[\s,;]+/).map(t => t.trim()).filter(t => t.length >= 2);
+      const skillsCV = aptitudesCV.map(a => String(a.nombre || '').toLowerCase()).filter(Boolean);
+      const keywordsPerfil = Array.from(new Set([...skillsCV, ...terminosQuery]));
+      const provsSel = obtenerProvinciasSeleccionadas();
+      const filtrarPorProv = provsSel.length > 0 && !provsSel.includes('España');
+
+      const evaluadas = OFERTAS_RADAR.map(o => {
+        const textoOferta = `${o.titulo || ''} ${o.empresa || ''} ${o.area || ''} ${o.ubicacion || ''} ${o.nivel || ''}`.toLowerCase();
+        const coincidencias = keywordsPerfil.filter(k => textoOferta.includes(k));
+        const coincideProv = !filtrarPorProv || provsSel.some(p => String(o.ubicacion || '').toLowerCase().includes(p.toLowerCase()));
+        return {
+          ...o,
+          coincidenciasCV: coincidencias,
+          coincideProvincia: coincideProv,
+          scoreCV: (coincidencias.length * 10) + (coincideProv ? 15 : 0) + Number(o.afinidad || 0)
+        };
+      });
+
+      let resultado = evaluadas.filter(o => {
+        if (!keywordsPerfil.length && !filtrarPorProv) return true;
+        return o.coincidenciasCV.length > 0 || (filtrarPorProv && o.coincideProvincia);
+      });
+
+      if (!resultado.length) {
+        resultado = evaluadas.slice().sort((a, b) => b.scoreCV - a.scoreCV);
+        mostrarToast('Sin coincidencia exacta: se descargan todas las ofertas ordenadas por afinidad.');
+      } else {
+        resultado.sort((a, b) => b.scoreCV - a.scoreCV);
+        mostrarToast(`Descargando ${resultado.length} ofertas acordes a tu CV...`);
+      }
+
+      const fecha = new Date().toISOString().slice(0, 10);
+      const slugNombre = ((contactoCV && contactoCV.nombre) || 'perfil')
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '_')
+        .replace(/^_|_$/g, '') || 'perfil';
+
+      if (formato === 'csv') {
+        const escCSV = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+        const cabecera = ['ID', 'Empresa', 'Puesto', 'Ubicación', 'Área', 'Nivel', 'Afinidad (%)', 'Salario Inicial (€)', 'Salario Senior (€)', 'Impacto IA', 'Coincidencias CV', 'Estado', 'URL'];
+        const filas = resultado.map(o => [
+          o.id,
+          o.empresa,
+          o.titulo,
+          o.ubicacion,
+          o.area,
+          o.nivel,
+          o.afinidad,
+          o.salIni,
+          o.salSen,
+          o.ia,
+          (o.coincidenciasCV || []).join(' | '),
+          (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar',
+          o.url || ''
+        ].map(escCSV).join(';'));
+
+        const csvContenido = '\uFEFF' + [cabecera.map(escCSV).join(';'), ...filas].join('\r\n');
+        const blob = new Blob([csvContenido], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ofertas_cv_${slugNombre}_${fecha}.csv`;
+        a.click();
+        URL.revokeObjectURL(url);
+      } else {
+        const payload = {
+          exportado_en: new Date().toISOString(),
+          candidato: contactoCV.nombre || 'Perfil local',
+          palabras_clave_cv: keywordsPerfil,
+          provincias: provsSel,
+          total_ofertas: resultado.length,
+          ofertas: resultado.map(({ coincidenciasCV, coincideProvincia, scoreCV, ...rest }) => ({
+            ...rest,
+            coincidencias_cv: coincidenciasCV,
+            estado_tracker: (trackerState[rest.id] && trackerState[rest.id].estado) || 'Sin aplicar'
+          }))
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ofertas_cv_${slugNombre}_${fecha}.json`;
+        a.click();
+        URL.revokeObjectURL(url);
+      }
+    }
     function importarTrackerJSON(input) {
       const file = input.files && input.files[0];
       if (!file) return;
@@ -1318,6 +1439,75 @@
     }
 
     function cargarFeedAutomatico(forzado) { cargarFeedAutomaticoAsync(forzado); }
+
+    function formatearCuentaAtras(seg) {
+      const m = Math.floor(Math.max(0, seg) / 60);
+      const s = Math.max(0, seg) % 60;
+      return String(m).padStart(2, '0') + ':' + String(s).padStart(2, '0');
+    }
+
+    function actualizarUIAutoRefresh() {
+      const btn = document.getElementById('btn-toggle-autorefresh');
+      const cnt = document.getElementById('auto-refresh-countdown');
+      if (btn) {
+        btn.textContent = autoRefreshActivo ? 'Detener' : 'Activar';
+        btn.className = autoRefreshActivo
+          ? 'rounded bg-rose-600 hover:bg-rose-700 text-white px-2 py-0.5 font-bold'
+          : 'rounded bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-0.5 font-bold';
+      }
+      if (cnt) {
+        cnt.textContent = autoRefreshActivo ? formatearCuentaAtras(autoRefreshSegundosRestantes) : '--:--';
+        cnt.className = autoRefreshActivo
+          ? 'font-mono text-[10px] font-bold text-emerald-700 min-w-[36px] text-right'
+          : 'font-mono text-[10px] font-bold text-slate-500 min-w-[36px] text-right';
+      }
+    }
+
+    function detenerAutoRefresh(silencioso) {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+      autoRefreshActivo = false;
+      autoRefreshSegundosRestantes = 0;
+      actualizarUIAutoRefresh();
+      if (!silencioso) mostrarToast('Temporizador de actualización detenido');
+    }
+
+    function iniciarAutoRefresh() {
+      const sel = document.getElementById('auto-refresh-interval');
+      const intervalo = Math.max(30, Number((sel && sel.value) || 300));
+      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
+      autoRefreshActivo = true;
+      autoRefreshSegundosRestantes = intervalo;
+      actualizarUIAutoRefresh();
+      cargarFeedAutomaticoAsync(true);
+      autoRefreshTimer = setInterval(async () => {
+        if (!autoRefreshActivo) return;
+        autoRefreshSegundosRestantes -= 1;
+        if (autoRefreshSegundosRestantes <= 0) {
+          autoRefreshSegundosRestantes = intervalo;
+          actualizarUIAutoRefresh();
+          await cargarFeedAutomaticoAsync(true);
+        } else {
+          actualizarUIAutoRefresh();
+        }
+      }, 1000);
+      mostrarToast(`Actualización automática activa cada ${Math.round(intervalo / 60)} min`);
+    }
+
+    function toggleAutoRefresh() {
+      if (autoRefreshActivo) detenerAutoRefresh(false);
+      else iniciarAutoRefresh();
+    }
+
+    function cambiarIntervaloAutoRefresh() {
+      if (autoRefreshActivo) {
+        iniciarAutoRefresh();
+      } else {
+        actualizarUIAutoRefresh();
+      }
+    }
 
     const GH_TOKEN_STORAGE = 'radar_github_pat_local';
     const GH_REPO_OWNER = 'okaruka';
