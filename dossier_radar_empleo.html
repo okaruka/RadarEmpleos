@@ -1482,13 +1482,42 @@
             if (forzado) mostrarToast('No se pudo leer ofertas.json');
             return;
           }
+          // Filtro principal del CV (palabras clave + provincias marcadas)
+          const provsSel = obtenerProvinciasSeleccionadas();
+          const filtrarPorProv = !provsSel.includes('España');
+          const tokens = qVal
+            ? qVal.toLowerCase().split(/[\s,;+/]+/).map(t => t.trim()).filter(t => t.length >= 2 && t !== 'empleo')
+            : [];
+          const filtrarPorTexto = tokens.length > 0;
+
+          // Si el usuario tiene filtro principal activo, limpiar ofertas reales previas para mostrar solo las que coinciden
+          for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
+            if (tipoOferta(OFERTAS_RADAR[i]) === 'real') OFERTAS_RADAR.splice(i, 1);
+          }
+
           const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
           let nuevas = 0;
+          let descartadas = 0;
           data.ofertas.forEach((raw, idx) => {
             const id = raw.id || ('auto-' + idx);
             if (existentes.has(id)) return;
             const area = raw.area || 'Sistemas / ASIR';
             const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General'];
+            const ubicNorm = normalizarProvincia(raw.ubicacion || 'Madrid');
+
+            if (filtrarPorProv && !provsSel.includes(ubicNorm)) {
+              descartadas++;
+              return;
+            }
+            if (filtrarPorTexto) {
+              const pajar = [raw.titulo, raw.empresa, raw.area, raw.ubicacion, raw.nivel].join(' ').toLowerCase();
+              const coincide = tokens.some(tok => pajar.includes(tok));
+              if (!coincide) {
+                descartadas++;
+                return;
+              }
+            }
+
             OFERTAS_RADAR.unshift({
               id, tipo: 'real',
               empresa: raw.empresa || 'Empresa por confirmar',
@@ -1503,14 +1532,19 @@
             });
             existentes.add(id); nuevas++;
           });
-          if (nuevas > 0) {
-            reconstruirContextoDinamico();
-            const srcLbl = document.getElementById('offers-source-label');
-            if (srcLbl) srcLbl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}${data.ultima_actualizacion ? ' · Act.: ' + String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ') : ''}.`;
-            actualizarKPIs(); poblarSelectorCarta(); generarCarta(); renderProyeccion(); aplicarFiltrosYRender();
-            if (forzado) mostrarToast(`Se han cargado ${nuevas} ofertas nuevas`);
-          } else if (forzado) {
-            mostrarToast('Ya tienes todas las ofertas de ofertas.json al día');
+          reconstruirContextoDinamico();
+          const srcLbl = document.getElementById('offers-source-label');
+          if (srcLbl) {
+            const filtroTxt = (filtrarPorTexto || filtrarPorProv)
+              ? ` (filtradas por ${filtrarPorTexto ? `"${qVal}"` : 'todas las palabras'} · ${filtrarPorProv ? provsSel.join(', ') : 'España'}; ${descartadas} ocultas)`
+              : '';
+            srcLbl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}${filtroTxt}${data.ultima_actualizacion ? ' · Act.: ' + String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ') : ''}.`;
+          }
+          actualizarKPIs(); poblarSelectorCarta(); generarCarta(); renderProyeccion(); aplicarFiltrosYRender();
+          if (forzado) {
+            mostrarToast(nuevas > 0
+              ? `Cargadas ${nuevas} ofertas coincidentes con tu filtro`
+              : 'Ninguna oferta de ofertas.json coincide con el filtro del CV');
           }
         })
         .catch(() => {
