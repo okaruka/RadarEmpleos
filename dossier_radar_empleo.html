@@ -131,12 +131,21 @@
             <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-file-arrow-up text-radar-cyan"></i> CV activo y búsqueda multiprovincia
             </h2>
-            <p class="text-[11px] text-slate-600">El análisis se ejecuta solo en tu navegador. Puedes cambiar el puesto, el área o las provincias cuando quieras.</p>
+            <p class="text-[11px] text-slate-600">El análisis se ejecuta solo en tu navegador. Puedes exportar o importar tu perfil (.json) para usarlo en otro ordenador.</p>
           </div>
-          <label class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-radar-navy hover:bg-sky-900 text-white px-4 py-2 text-xs font-bold cursor-pointer">
-            <i class="fa-solid fa-upload"></i> Cambiar / Subir CV
-            <input id="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="procesarArchivoCV(this)" class="hidden" />
-          </label>
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button type="button" onclick="exportarPerfilJSON()" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-sky-50 text-radar-navy border border-sky-200 px-3 py-2 text-xs font-bold">
+              <i class="fa-solid fa-download"></i> Exportar perfil
+            </button>
+            <label class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-upload"></i> Importar perfil
+              <input type="file" accept=".json,application/json" onchange="importarPerfilJSON(this)" class="hidden" />
+            </label>
+            <label class="inline-flex items-center justify-center gap-2 rounded-xl bg-radar-navy hover:bg-sky-900 text-white px-4 py-2 text-xs font-bold cursor-pointer">
+              <i class="fa-solid fa-upload"></i> Cambiar / Subir CV
+              <input id="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="procesarArchivoCV(this)" class="hidden" />
+            </label>
+          </div>
         </div>
 
         <div class="grid sm:grid-cols-3 gap-2.5">
@@ -263,6 +272,8 @@
             <text data-prov-label="Ciudad Real" x="275" y="365" font-size="9" fill="#475569" font-weight="700">CIUDAD REAL</text>
             <polygon data-prov-poly="Albacete" points="395,300 545,305 535,390 390,388" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
             <text data-prov-label="Albacete" x="440" y="355" font-size="9" fill="#475569" font-weight="700">ALBACETE</text>
+            <polygon data-prov-poly="Teruel" points="425,155 535,150 530,235 420,232" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
+            <text data-prov-label="Teruel" x="462" y="198" font-size="9" fill="#475569" font-weight="700">TERUEL</text>
             <g id="map-markers"></g>
           </svg>
           <div id="spain-50-map-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-[11px]"></div>
@@ -606,7 +617,8 @@
       'Torrejón de Ardoz': [352, 200], 'Alcalá de Henares': [362, 196], 'Getafe': [320, 222],
       'Aranjuez': [326, 240], 'Guadalajara': [405, 184], 'Toledo': [295, 275],
       'Cuenca': [490, 260], 'Ciudad Real': [308, 352], 'Albacete': [468, 345],
-      'Valladolid': [218, 152], 'León': [180, 72], 'Burgos': [328, 82], 'Salamanca': [125, 195]
+      'Valladolid': [218, 152], 'León': [180, 72], 'Burgos': [328, 82], 'Salamanca': [125, 195],
+      'Teruel': [455, 210]
     };
 
     let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
@@ -706,6 +718,97 @@
       return out.slice(0, limite);
     }
 
+    function exportarPerfilJSON() {
+      const provs = obtenerProvinciasSeleccionadas();
+      const query = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
+      const payload = {
+        version: 1,
+        exportado_en: new Date().toISOString(),
+        archivo_cv: localStorage.getItem('radar_cv_filename') || '',
+        query,
+        provincias: provs,
+        perfil: {
+          contacto: contactoCV,
+          provincias: provs,
+          aptitudes: aptitudesCV,
+          experiencia: trayectoriaCV.exp,
+          formacion: trayectoriaCV.edu
+        }
+      };
+      const slug = (contactoCV.nombre || 'candidato').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'candidato';
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `perfil_radar_${slug}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      mostrarToast('Perfil exportado en JSON');
+    }
+
+    function importarPerfilJSON(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          const perfil = data.perfil || data;
+          if (!perfil || typeof perfil !== 'object') throw new Error('Formato inválido');
+
+          modoSinCVActivo = false;
+          contactoCV = perfil.contacto || { nombre: '', email: '', telefono: '' };
+          aptitudesCV = Array.isArray(perfil.aptitudes)
+            ? perfil.aptitudes.slice(0, 18).map((a, idx) => ({
+                nombre: typeof a === 'string' ? a : (a.nombre || ''),
+                categoria: (typeof a === 'object' && a.categoria) || categorizarSkill(typeof a === 'string' ? a : a.nombre),
+                nivel: (typeof a === 'object' && a.nivel) || Math.max(60, 95 - idx * 2)
+              })).filter(a => a.nombre)
+            : [];
+          trayectoriaCV = {
+            exp: Array.isArray(perfil.experiencia) ? perfil.experiencia.slice(0, 8) : [],
+            edu: Array.isArray(perfil.formacion) ? perfil.formacion.slice(0, 8) : []
+          };
+          const provs = Array.isArray(data.provincias) ? data.provincias : (Array.isArray(perfil.provincias) ? perfil.provincias : ['España']);
+          const query = data.query || mezclarTerminosEquilibrados(aptitudesCV.map(a => a.nombre), 5).join(' ') || 'empleo';
+
+          try {
+            localStorage.setItem(STORAGE_PERFIL_CV, JSON.stringify({ contacto: contactoCV, provincias: provs, aptitudes: aptitudesCV, experiencia: trayectoriaCV.exp, formacion: trayectoriaCV.edu }));
+            localStorage.setItem('radar_cv_filename', data.archivo_cv || file.name);
+            localStorage.setItem('radar_cv_query', query);
+            localStorage.setItem('radar_cv_province', provs[0] || 'España');
+            localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
+            localStorage.setItem('radar_cv_skills', JSON.stringify(aptitudesCV.map(a => a.nombre)));
+            localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
+            localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
+            if (contactoCV.nombre) localStorage.setItem('radar_cv_candidate_name', contactoCV.nombre);
+            if (contactoCV.email) localStorage.setItem('radar_cv_candidate_email', contactoCV.email);
+            if (contactoCV.telefono) localStorage.setItem('radar_cv_candidate_phone', contactoCV.telefono);
+            localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
+          } catch (err) {}
+
+          const qInput = document.getElementById('cv-query-input');
+          if (qInput) qInput.value = query;
+          seleccionarProvinciasEnLista(provs);
+          reconstruirContextoDinamico();
+          renderAptitudes();
+          renderTrayectoria();
+          actualizarPortalesDesdeInputs();
+          generarOfertasDesdeCVYProvincias();
+          cargarFeedAutomatico(false);
+          actualizarKPIs();
+          poblarSelectorCarta();
+          rellenarCartaDesdeCV(false);
+          aplicarFiltrosYRender();
+          mostrarToast('Perfil importado correctamente');
+        } catch (err) {
+          mostrarToast('JSON de perfil no válido');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
+    }
+
     function poblarProvincias() {
       const container = document.getElementById('province-checkbox-list');
       if (!container) return;
@@ -776,12 +879,10 @@
     function toggleKeywordEnDossier(term) {
       const input = document.getElementById('cv-query-input');
       if (!input) return;
-      const tokens = input.value.split(/\s+/).filter(Boolean);
-      const low = term.toLowerCase();
-      const idx = tokens.findIndex(t => t.toLowerCase() === low);
-      if (idx >= 0) tokens.splice(idx, 1);
-      else tokens.push(term);
-      input.value = tokens.slice(0, 8).join(' ');
+      const current = input.value.trim();
+      if (!current.toLowerCase().includes(term.toLowerCase())) {
+        input.value = current ? `${current} ${term}` : term;
+      }
       marcarBusquedaManual();
       actualizarPortalesDesdeInputs();
       aplicarFiltrosYRender();
@@ -800,7 +901,7 @@
       modoSinCVActivo = sinCV;
 
       if (sinCV) {
-        [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
+        [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
           try { localStorage.removeItem(k); } catch (e) {}
         });
         aptitudesCV = [];
@@ -942,7 +1043,8 @@
     function renderPortalesGlobales(items) {
       const el = document.getElementById('global-portals');
       if (!el) return;
-      el.innerHTML = (items || PORTALES_GLOBALES).map(p => `
+      const list = items || construirPortalesPorQuery('empleo', 'España');
+      el.innerHTML = list.map(p => `
         <a href="${escapeHTML(p.url)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-radar-navy transition flex items-center gap-1.5">
           <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-radar-cyan"></i> ${escapeHTML(p.nombre)}
         </a>`).join('');
@@ -1082,7 +1184,7 @@
     }
 
     function restaurarBusquedaPerfilBase() {
-      [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
+      [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
         try { localStorage.removeItem(k); } catch (e) {}
       });
       modoSinCVActivo = true;
@@ -1310,6 +1412,7 @@
         poly.style.display = (cnt > 0 || seleccionada) ? '' : 'none';
         if (seleccionada) { poly.setAttribute('fill', '#bae6fd'); poly.setAttribute('stroke', '#0284c7'); poly.setAttribute('stroke-width', '2'); }
         else if (cnt > 0) { poly.setAttribute('fill', '#dcfce7'); poly.setAttribute('stroke', '#16a34a'); poly.setAttribute('stroke-width', '1.8'); }
+        else { poly.setAttribute('fill', '#f1f5f9'); poly.setAttribute('stroke', '#cbd5e1'); poly.setAttribute('stroke-width', '1.2'); }
       });
 
       document.querySelectorAll('#svg-map text[data-prov-label]').forEach(lbl => {
