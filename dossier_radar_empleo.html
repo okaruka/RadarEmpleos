@@ -105,6 +105,21 @@
           </div>
         </div>
       </div>
+
+      <!-- Perfil Técnico del Candidato (generado automáticamente desde el CV) -->
+      <div id="tech-profile-card" class="hidden mt-5 pt-5 border-t border-white/15 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
+              <i class="fa-solid fa-id-card-clip mr-1"></i> Perfil Técnico del Candidato
+            </span>
+            <span id="tp-role-badge" class="rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2.5 py-0.5 text-[10px] font-bold"></span>
+          </div>
+          <span id="tp-level-badge" class="text-[11px] font-semibold text-sky-200"></span>
+        </div>
+        <p id="tp-summary" class="text-xs sm:text-sm text-slate-100 leading-relaxed"></p>
+        <div id="tp-areas" class="flex flex-wrap gap-1.5"></div>
+      </div>
     </div>
   </section>
 
@@ -482,6 +497,7 @@
     let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
     let filtroAptitud = 'Todas', tabTrayectoria = 'exp', tonoCarta = 'formal', debounceTimer = null;
     let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
+    let perfilTecnicoCV = null;
     let PROYECCION_POR_AREA = {}, COORDENADAS_SVG = {};
     let dossierIniciado = false, modoSinCVActivo = false;
     const OFERTAS_RADAR = [];
@@ -566,57 +582,68 @@
       } else {
         el.innerHTML = 'Personalizado automáticamente con el CV subido en tu navegador. Edita el puesto o la provincia en cualquier momento y lanza búsquedas en <strong>17 portales de empleo</strong>.';
       }
+      renderPerfilTecnico();
     }
 
-    function poblarProvincias() {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      container.innerHTML = PROVINCIAS.map(p => `
-        <label class="flex items-center gap-2 px-1.5 py-0.5 rounded-lg hover:bg-sky-50 cursor-pointer">
-          <input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="manejarCambioProvincia(this)" class="rounded border-slate-300 text-radar-navy focus:ring-radar-cyan" />
-          <span class="truncate">${escapeHTML(p)}</span>
-        </label>`).join('');
+    function escapeRegExp(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     }
 
-    function manejarCambioProvincia(chk) {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
-      if (chk.value === 'España' && chk.checked) {
-        checkboxes.forEach(c => { if (c.value !== 'España') c.checked = false; });
-      } else if (chk.value !== 'España' && chk.checked) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = false;
-      }
-      if (!checkboxes.some(c => c.checked)) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = true;
-      }
-      actualizarPortalesDesdeInputs();
+    function contieneTerminoExacto(texto, termino) {
+      const t = String(termino || '').trim();
+      if (!t) return false;
+      const pat = '(?<![\\p{L}\\p{N}])' + escapeRegExp(t) + '(?![\\p{L}\\p{N}])';
+      try { return new RegExp(pat, 'iu').test(texto); }
+      catch (e) { return new RegExp('(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])' + escapeRegExp(t) + '(?:$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])', 'i').test(texto); }
     }
 
-    function obtenerProvinciasSeleccionadas() {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return ['España'];
-      const vals = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value).filter(Boolean);
-      if (!vals.length || vals.includes('España')) return ['España'];
-      return vals;
-    }
-
-    function seleccionarProvinciasEnLista(lista) {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => normalizarProvincia(p).toLowerCase());
-      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
-      let alguna = false;
-      checkboxes.forEach(c => {
-        const marcar = norm.includes(c.value.toLowerCase());
-        c.checked = marcar;
-        if (marcar) alguna = true;
+    function construirPerfilTecnico(skills, exp, edu, provs) {
+      const lista = Array.isArray(skills) ? skills.filter(Boolean) : [];
+      const conteoCat = {};
+      lista.forEach(sk => {
+        const cat = categorizarSkill(sk);
+        conteoCat[cat] = (conteoCat[cat] || 0) + 1;
       });
-      if (!alguna) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = true;
+      const ordenCats = Object.entries(conteoCat).sort((a, b) => b[1] - a[1]);
+      const catPrincipal = ordenCats.length ? ordenCats[0][0] : 'General';
+      const nivel = (exp && exp.length >= 4) ? 'Perfil con experiencia / Consolidado'
+        : (exp && exp.length >= 1) ? 'Perfil Junior / Técnico en crecimiento'
+        : 'Perfil en inserción / Prácticas';
+      const topSkills = lista.slice(0, 6).join(', ') || 'competencias transversales';
+      const ubicTxt = (Array.isArray(provs) && provs.length && !provs.includes('España'))
+        ? `con foco geográfico en ${provs.join(', ')}`
+        : 'con disponibilidad en toda España';
+      const resumen = `Perfil técnico orientado a ${catPrincipal}, destacando en ${topSkills}. ` +
+        `Cuenta con ${exp ? exp.length : 0} bloque(s) de experiencia y ${edu ? edu.length : 0} de formación detectados, ${ubicTxt}.`;
+      return {
+        rol: catPrincipal,
+        nivel,
+        resumen,
+        areas: ordenCats.slice(0, 4).map(([nombre, total]) => ({ nombre, total })),
+        topSkills: lista.slice(0, 8)
+      };
+    }
+
+    function renderPerfilTecnico() {
+      const card = document.getElementById('tech-profile-card');
+      if (!card) return;
+      const p = perfilTecnicoCV;
+      if (!p || (!p.topSkills?.length && !aptitudesCV.length && !trayectoriaCV.exp.length && !trayectoriaCV.edu.length)) {
+        card.classList.add('hidden');
+        return;
+      }
+      card.classList.remove('hidden');
+      const roleEl = document.getElementById('tp-role-badge');
+      const lvlEl = document.getElementById('tp-level-badge');
+      const sumEl = document.getElementById('tp-summary');
+      const areasEl = document.getElementById('tp-areas');
+      if (roleEl) roleEl.textContent = p.rol || 'Técnico';
+      if (lvlEl) lvlEl.textContent = p.nivel || '';
+      if (sumEl) sumEl.textContent = p.resumen || '';
+      if (areasEl) {
+        areasEl.innerHTML = (p.areas || []).map(a =>
+          `<span class="rounded-full bg-white/10 border border-white/20 px-2.5 py-0.5 text-[10px] font-bold text-white">${escapeHTML(a.nombre)} · ${a.total}</span>`
+        ).join('');
       }
     }
 
@@ -636,10 +663,12 @@
         [
           STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces',
           'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename',
-          'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+          'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+          'radar_cv_tech_profile'
         ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
         aptitudesCV = [];
         trayectoriaCV = { exp: [], edu: [] };
+        perfilTecnicoCV = null;
         return;
       }
 
@@ -664,6 +693,7 @@
         skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]') || [];
         exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]') || [];
         edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]') || [];
+        perfilTecnicoCV = JSON.parse(localStorage.getItem('radar_cv_tech_profile') || 'null');
 
         const cName = localStorage.getItem('radar_cv_candidate_name') || '';
         const cEmail = localStorage.getItem('radar_cv_candidate_email') || '';
@@ -679,6 +709,13 @@
           categoria: categorizarSkill(sk),
           nivel: Math.max(60, 96 - idx * 2)
         }));
+      }
+      trayectoriaCV = {
+        exp: Array.isArray(exp) ? exp.slice(0, 8) : [],
+        edu: Array.isArray(edu) ? edu.slice(0, 8) : []
+      };
+      if (!perfilTecnicoCV && (aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length)) {
+        perfilTecnicoCV = construirPerfilTecnico(aptitudesCV.map(a => a.nombre), trayectoriaCV.exp, trayectoriaCV.edu, provs.length ? provs : [prov]);
       }
       trayectoriaCV = {
         exp: Array.isArray(exp) ? exp.slice(0, 8) : [],
@@ -850,14 +887,14 @@
       mostrarToast('Analizando CV en local...');
       try {
         const texto = await extraerTextoDeArchivo(file);
-        const lower = texto.toLowerCase();
-        const skills = DICCIONARIO_SKILLS_CV.filter(sk => lower.includes(sk.toLowerCase()));
-        const provs = PROVINCIAS.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
+        const skills = DICCIONARIO_SKILLS_CV.filter(sk => contieneTerminoExacto(texto, sk));
+        const provs = PROVINCIAS.filter(p => p !== 'España' && contieneTerminoExacto(texto, p));
         const query = skills.length ? skills.slice(0, 6).join(' ') : 'empleo';
 
         aptitudesCV = skills.slice(0, 20).map((sk, idx) => ({ nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 96 - idx * 2) }));
         filtroAptitud = 'Todas';
         extraerTrayectoriaDesdeTexto(texto);
+        perfilTecnicoCV = construirPerfilTecnico(skills, trayectoriaCV.exp, trayectoriaCV.edu, provs.length ? provs : ['España']);
 
         const emailMatch = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
         const phoneMatch = texto.match(/(?:\+34\s?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
@@ -886,9 +923,11 @@
           localStorage.setItem('radar_cv_skills', JSON.stringify(aptitudesCV.map(a => a.nombre)));
           localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
           localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
+          localStorage.setItem('radar_cv_tech_profile', JSON.stringify(perfilTecnicoCV));
         } catch (e) {}
 
         reconstruirContextoDinamico();
+        renderPerfilTecnico();
         renderAptitudes();
         renderTrayectoria();
         actualizarPortalesDesdeInputs();
@@ -909,11 +948,13 @@
       [
         STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces',
         'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename',
-        'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+        'radar_cv_suggested', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_cv_tech_profile'
       ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       modoSinCVActivo = true;
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
+      perfilTecnicoCV = null;
       filtroAptitud = 'Todas';
       filtroEmpresas = [];
       filtroAreas = [];
@@ -934,6 +975,7 @@
 
       actualizarSubtituloHero();
       reconstruirContextoDinamico();
+      renderPerfilTecnico();
       renderAptitudes();
       renderTrayectoria();
       actualizarPortalesDesdeInputs();
@@ -1477,6 +1519,67 @@
     }
 
     function aplicarFiltrosYRender() { renderFiltros(); renderMapaLocalidades(); renderOfertas(); }
+
+    function poblarProvincias() {
+      const cont = document.getElementById('province-checkbox-list');
+      if (!cont) return;
+      cont.innerHTML = PROVINCIAS.map(p => `
+        <label class="flex items-center gap-2 cursor-pointer hover:bg-slate-50 rounded px-1.5 py-0.5">
+          <input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="onToggleProvinciaCheckbox(this)" class="rounded border-slate-300 text-radar-navy focus:ring-radar-cyan" />
+          <span class="truncate">${escapeHTML(p)}</span>
+        </label>
+      `).join('');
+    }
+
+    function onToggleProvinciaCheckbox(cb) {
+      const cont = document.getElementById('province-checkbox-list');
+      if (!cont) return;
+      const checkboxes = Array.from(cont.querySelectorAll('input[type="checkbox"]'));
+      const val = cb.value;
+      if (val === 'España' && cb.checked) {
+        checkboxes.forEach(c => { if (c.value !== 'España') c.checked = false; });
+      } else if (val !== 'España' && cb.checked) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = false;
+      }
+      if (!checkboxes.some(c => c.checked)) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = true;
+      }
+      actualizarPortalesDesdeInputs();
+      generarOfertasDesdeCVYProvincias();
+      actualizarKPIs();
+      aplicarFiltrosYRender();
+    }
+
+    function obtenerProvinciasSeleccionadas() {
+      const cont = document.getElementById('province-checkbox-list');
+      if (!cont) return ['España'];
+      const marcadas = Array.from(cont.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value);
+      return marcadas.length ? marcadas : ['España'];
+    }
+
+    function seleccionarProvinciasEnLista(lista) {
+      const cont = document.getElementById('province-checkbox-list');
+      if (!cont) return;
+      const normalizadas = (Array.isArray(lista) ? lista : [lista])
+        .map(normalizarProvincia)
+        .filter(Boolean);
+      const set = new Set(normalizadas.length ? normalizadas : ['España']);
+      if (set.size > 1 && set.has('España')) set.delete('España');
+      const checkboxes = Array.from(cont.querySelectorAll('input[type="checkbox"]'));
+      let alguna = false;
+      checkboxes.forEach(c => {
+        c.checked = set.has(c.value);
+        if (c.checked) alguna = true;
+      });
+      if (!alguna) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = true;
+      }
+      const activeSum = document.getElementById('provinces-active-summary');
+      if (activeSum) activeSum.textContent = 'Seleccionado: ' + obtenerProvinciasSeleccionadas().join(', ');
+    }
 
     function initDossier() {
       if (dossierIniciado) return;
