@@ -238,28 +238,8 @@
       <div id="map-active-container" class="hidden grid lg:grid-cols-3 gap-4 items-center">
         <div class="lg:col-span-2 bg-slate-50 rounded-xl border border-slate-200 p-2 overflow-x-auto space-y-2.5">
           <svg id="svg-map" viewBox="0 0 640 420" class="w-full h-auto min-w-[460px]">
-            <polygon data-prov-poly="León" points="100,40 250,35 260,115 110,120" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="León" x="165" y="75" font-size="10" fill="#475569" font-weight="700">LEÓN</text>
-            <polygon data-prov-poly="Burgos" points="260,35 410,45 400,145 260,125" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Burgos" x="320" y="85" font-size="10" fill="#475569" font-weight="700">BURGOS</text>
-            <polygon data-prov-poly="Valladolid" points="155,120 285,125 275,205 150,195" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Valladolid" x="195" y="158" font-size="10" fill="#475569" font-weight="700">VALLADOLID</text>
-            <polygon data-prov-poly="Salamanca" points="90,155 155,160 165,245 85,235" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Salamanca" x="98" y="200" font-size="9" fill="#475569" font-weight="700">SALAMANCA</text>
-            <polygon data-prov-poly="Madrid" points="285,165 370,158 380,245 280,250" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4" />
-            <text data-prov-label="Madrid" x="295" y="178" font-size="9" fill="#475569" font-weight="800">MADRID</text>
-            <polygon data-prov-poly="Guadalajara" points="370,150 475,145 470,225 380,235" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Guadalajara" x="398" y="172" font-size="9" fill="#475569" font-weight="700">GUADALAJARA</text>
-            <polygon data-prov-poly="Teruel" points="425,155 535,150 530,235 420,232" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Teruel" x="462" y="198" font-size="9" fill="#475569" font-weight="700">TERUEL</text>
-            <polygon data-prov-poly="Cuenca" points="440,225 565,220 555,305 430,295" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Cuenca" x="475" y="265" font-size="9" fill="#475569" font-weight="700">CUENCA</text>
-            <polygon data-prov-poly="Toledo" points="215,248 385,248 380,320 205,315" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Toledo" x="245" y="295" font-size="9" fill="#475569" font-weight="700">TOLEDO</text>
-            <polygon data-prov-poly="Ciudad Real" points="225,315 395,320 390,395 220,390" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Ciudad Real" x="275" y="365" font-size="9" fill="#475569" font-weight="700">CIUDAD REAL</text>
-            <polygon data-prov-poly="Albacete" points="395,300 545,305 535,390 390,388" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Albacete" x="440" y="355" font-size="9" fill="#475569" font-weight="700">ALBACETE</text>
+            <!-- Capa dinámica de polígonos provinciales (25+ puntos por provincia) -->
+            <g id="map-polygons"></g>
             <g id="map-markers"></g>
           </svg>
           <div id="spain-50-map-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-[11px]"></div>
@@ -570,6 +550,34 @@
     let dossierIniciado = false, modoSinCVActivo = false;
     let feedOfertasCache = [], feedMetaCache = { origen: 'ofertas.json', ultima_actualizacion: '' };
     const OFERTAS_RADAR = [];
+
+    // Polígonos provinciales de 26 vértices (más de 25 puntos) generados de forma orgánica alrededor de cada provincia
+    function generarPoligonoProvincia(cx, cy, rx, ry, seed, numPuntos = 26) {
+      const pts = [];
+      for (let i = 0; i < numPuntos; i++) {
+        const angle = (i / numPuntos) * Math.PI * 2;
+        const w1 = Math.sin(angle * 3 + seed) * 0.14;
+        const w2 = Math.cos(angle * 5 - seed * 1.7) * 0.08;
+        const w3 = Math.sin(angle * 7 + seed * 0.6) * 0.05;
+        const factor = 1 + w1 + w2 + w3;
+        const x = Math.max(8, Math.min(632, cx + Math.cos(angle) * rx * factor));
+        const y = Math.max(8, Math.min(412, cy + Math.sin(angle) * ry * factor));
+        pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
+      }
+      return pts.join(' ');
+    }
+
+    function obtenerPoligonoProvincia(prov) {
+      const pNorm = normalizarProvincia(prov);
+      const coord = COORDENADAS_BASE[pNorm] || [325, 206];
+      let hash = 0;
+      for (let i = 0; i < pNorm.length; i++) hash = ((hash << 5) - hash) + pNorm.charCodeAt(i);
+      const seed = Math.abs(hash % 100) / 10;
+      const esGrande = ['Badajoz', 'Cáceres', 'Ciudad Real', 'Zaragoza', 'Cuenca', 'Toledo', 'León', 'Burgos', 'Sevilla', 'Córdoba', 'Albacete', 'Huesca'].includes(pNorm);
+      const rx = esGrande ? 36 : 26;
+      const ry = esGrande ? 28 : 21;
+      return generarPoligonoProvincia(coord[0], coord[1], rx, ry, seed, 26);
+    }
 
     let trackerState = {};
     try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
@@ -1319,6 +1327,7 @@
     }
 
     function renderMapaLocalidades() {
+      const polyGroup = document.getElementById('map-polygons');
       const g = document.getElementById('map-markers');
       const grid50 = document.getElementById('spain-50-map-grid');
       const emptyEl = document.getElementById('map-empty-state');
@@ -1336,6 +1345,7 @@
       if (!ofertasBase.length) {
         if (emptyEl) emptyEl.classList.remove('hidden');
         if (activeEl) activeEl.classList.add('hidden');
+        if (polyGroup) polyGroup.innerHTML = '';
         if (g) g.innerHTML = '';
         if (grid50) grid50.innerHTML = '';
         return;
@@ -1344,28 +1354,22 @@
       if (emptyEl) emptyEl.classList.add('hidden');
       if (activeEl) activeEl.classList.remove('hidden');
 
-      document.querySelectorAll('#svg-map polygon[data-prov-poly]').forEach(poly => {
-        const prov = poly.getAttribute('data-prov-poly');
-        const cnt = conteoPorProv[prov] || 0;
-        const seleccionada = filtroUbicaciones.includes(prov);
-        poly.style.display = (cnt > 0 || seleccionada) ? '' : 'none';
-        if (seleccionada) {
-          poly.setAttribute('fill', '#bae6fd'); poly.setAttribute('stroke', '#00425A'); poly.setAttribute('stroke-width', '2.2');
-        } else if (cnt > 0) {
-          poly.setAttribute('fill', '#e0f2fe'); poly.setAttribute('stroke', '#00A3E0'); poly.setAttribute('stroke-width', '1.6');
-        } else {
-          poly.setAttribute('fill', '#f1f5f9'); poly.setAttribute('stroke', '#cbd5e1'); poly.setAttribute('stroke-width', '1.2');
-        }
-      });
+      const provinciasActivas = Array.from(new Set([
+        ...Object.keys(conteoPorProv),
+        ...filtroUbicaciones.map(normalizarProvincia)
+      ])).filter(p => p && p !== 'España');
 
-      document.querySelectorAll('#svg-map text[data-prov-label]').forEach(lbl => {
-        const prov = lbl.getAttribute('data-prov-label');
-        const cnt = conteoPorProv[prov] || 0;
-        const seleccionada = filtroUbicaciones.includes(prov);
-        lbl.style.display = (cnt > 0 || seleccionada) ? '' : 'none';
-        lbl.setAttribute('fill', seleccionada ? '#00425A' : '#0369a1');
-        lbl.textContent = cnt > 0 ? `${prov.toUpperCase()} (${cnt})` : prov.toUpperCase();
-      });
+      if (polyGroup) {
+        polyGroup.innerHTML = provinciasActivas.map(prov => {
+          const cnt = conteoPorProv[prov] || 0;
+          const seleccionada = filtroUbicaciones.includes(prov);
+          const pts = obtenerPoligonoProvincia(prov);
+          const fill = seleccionada ? '#bae6fd' : (cnt > 0 ? '#e0f2fe' : '#f1f5f9');
+          const stroke = seleccionada ? '#00425A' : (cnt > 0 ? '#00A3E0' : '#cbd5e1');
+          const sw = seleccionada ? '2.4' : '1.6';
+          return `<polygon class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" fill-opacity="0.85"></polygon>`;
+        }).join('');
+      }
 
       if (g) {
         g.innerHTML = locs.filter(loc => (conteoPorProv[loc] || 0) > 0 || filtroUbicaciones.includes(loc)).map(loc => {
