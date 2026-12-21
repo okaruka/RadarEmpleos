@@ -115,6 +115,16 @@
           <span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">CV subido y listo</span>
         </div>
         <p id="result-contact" class="text-[11px] text-slate-600"></p>
+        <div id="result-tech-profile" class="hidden rounded-xl bg-white border border-sky-200 p-3 space-y-1.5 text-[11px]">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span class="font-extrabold text-brand-navy uppercase text-[10px] tracking-wide">
+              <i class="fa-solid fa-id-card-clip text-brand-cyan mr-1"></i> Perfil Técnico del Candidato
+            </span>
+            <span id="rtp-role" class="rounded-full bg-sky-100 text-brand-navy px-2 py-0.5 text-[10px] font-bold"></span>
+          </div>
+          <p id="rtp-summary" class="text-slate-700 leading-relaxed"></p>
+          <div id="rtp-areas" class="flex flex-wrap gap-1"></div>
+        </div>
         <div id="result-chips" class="flex flex-wrap gap-1.5"></div>
       </div>
 
@@ -258,10 +268,49 @@
     let ultimasSkills = [];
     let ultimaTrayectoria = { exp: [], edu: [] };
     let ultimoContacto = { nombre: '', email: '', telefono: '' };
+    let ultimoPerfilTecnico = null;
     let busquedaSugerida = false;
 
     function escapeHTML(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    }
+
+    function escapeRegExp(str) {
+      return String(str || '').replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    }
+
+    function contieneTerminoExacto(texto, termino) {
+      const t = String(termino || '').trim();
+      if (!t) return false;
+      const pat = '(?<![\\p{L}\\p{N}])' + escapeRegExp(t) + '(?![\\p{L}\\p{N}])';
+      try { return new RegExp(pat, 'iu').test(texto); }
+      catch (e) { return new RegExp('(?:^|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])' + escapeRegExp(t) + '(?:$|[^a-zA-Z0-9áéíóúÁÉÍÓÚñÑ])', 'i').test(texto); }
+    }
+
+    function construirPerfilTecnico(skills, exp, edu, provs) {
+      const lista = Array.isArray(skills) ? skills.filter(Boolean) : [];
+      const conteoAreas = {};
+      lista.forEach(sk => {
+        const found = CATALOGO_INDICE.find(x => x.term.toLowerCase() === sk.toLowerCase());
+        const area = found ? found.area : 'General';
+        conteoAreas[area] = (conteoAreas[area] || 0) + 1;
+      });
+      const orden = Object.entries(conteoAreas).sort((a, b) => b[1] - a[1]);
+      const rol = orden.length ? orden[0][0] : 'General';
+      const nivel = (exp && exp.length >= 4) ? 'Perfil con experiencia / Consolidado'
+        : (exp && exp.length >= 1) ? 'Perfil Junior / Técnico en crecimiento'
+        : 'Perfil en inserción / Prácticas';
+      const topSkills = lista.slice(0, 6).join(', ') || 'competencias transversales';
+      const ubicTxt = (Array.isArray(provs) && provs.length && !provs.includes('España'))
+        ? `con foco geográfico en ${provs.join(', ')}`
+        : 'con disponibilidad en toda España';
+      return {
+        rol,
+        nivel,
+        resumen: `Perfil técnico orientado a ${rol}, destacando en ${topSkills}. Detectados ${exp ? exp.length : 0} bloque(s) de experiencia y ${edu ? edu.length : 0} de formación, ${ubicTxt}.`,
+        areas: orden.slice(0, 4).map(([nombre, total]) => ({ nombre, total })),
+        topSkills: lista.slice(0, 8)
+      };
     }
 
     function esNomenclatura(termino) {
@@ -378,16 +427,14 @@
     }
 
     function detectarSkillsConPuntuacion(texto) {
-      const lower = texto.toLowerCase();
       const encontradas = [];
       const seen = new Set();
       CATALOGO_INDICE.forEach(item => {
         const low = item.term.toLowerCase();
         if (item.term.length < 2 || seen.has(low)) return;
-        if (lower.includes(low)) {
+        if (contieneTerminoExacto(texto, item.term)) {
           seen.add(low);
-          const count = lower.split(low).length - 1;
-          encontradas.push({ nombre: item.term, score: count * 2 + (esNomenclatura(item.term) ? 5 : 2) });
+          encontradas.push({ nombre: item.term, score: 4 + (esNomenclatura(item.term) ? 5 : 2) });
         }
       });
       encontradas.sort((a, b) => b.score - a.score || b.nombre.length - a.nombre.length);
@@ -453,6 +500,7 @@
         const badge = document.getElementById('query-suggested-badge');
         if (badge) badge.classList.remove('hidden');
 
+        ultimoPerfilTecnico = construirPerfilTecnico(ultimasSkills, ultimaTrayectoria.exp, ultimaTrayectoria.edu, obtenerProvinciasSeleccionadas());
         guardarEstadoCVEnStorage();
         pintarEstadoResultBox();
       } catch (e) {
@@ -468,9 +516,22 @@
       const title = document.getElementById('result-title');
       const contact = document.getElementById('result-contact');
       const chips = document.getElementById('result-chips');
+      const tpBox = document.getElementById('result-tech-profile');
       if (box) box.classList.remove('hidden');
       if (title) title.textContent = `Detectado: ${ultimasSkills.length} habilidades · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
       if (contact) contact.textContent = [ultimoContacto.nombre, ultimoContacto.email, ultimoContacto.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto detectados';
+      if (!ultimoPerfilTecnico && (ultimasSkills.length || ultimaTrayectoria.exp.length || ultimaTrayectoria.edu.length)) {
+        ultimoPerfilTecnico = construirPerfilTecnico(ultimasSkills, ultimaTrayectoria.exp, ultimaTrayectoria.edu, obtenerProvinciasSeleccionadas());
+      }
+      if (tpBox && ultimoPerfilTecnico) {
+        tpBox.classList.remove('hidden');
+        const rEl = document.getElementById('rtp-role');
+        const sEl = document.getElementById('rtp-summary');
+        const aEl = document.getElementById('rtp-areas');
+        if (rEl) rEl.textContent = ultimoPerfilTecnico.rol || 'Técnico';
+        if (sEl) sEl.textContent = ultimoPerfilTecnico.resumen || '';
+        if (aEl) aEl.innerHTML = (ultimoPerfilTecnico.areas || []).map(a => `<span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)} · ${a.total}</span>`).join('');
+      }
       if (chips) {
         chips.innerHTML = ultimasSkills.slice(0, 16).map(s => {
           const label = esNomenclatura(s) ? expandirNomenclatura(s) : s;
@@ -515,6 +576,7 @@
         localStorage.setItem('radar_cv_candidate_name', ultimoContacto.nombre || '');
         localStorage.setItem('radar_cv_candidate_email', ultimoContacto.email || '');
         localStorage.setItem('radar_cv_candidate_phone', ultimoContacto.telefono || '');
+        if (ultimoPerfilTecnico) localStorage.setItem('radar_cv_tech_profile', JSON.stringify(ultimoPerfilTecnico));
         localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
       } catch (e) {}
       return { query, provs, perfil };
@@ -577,15 +639,16 @@
       [
         STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces',
         'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu',
-        'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+        'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_cv_tech_profile'
       ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-      ultimoNombreArchivo = ''; ultimasSkills = []; ultimaTrayectoria = { exp: [], edu: [] }; ultimoContacto = { nombre: '', email: '', telefono: '' }; busquedaSugerida = false;
+      ultimoNombreArchivo = ''; ultimasSkills = []; ultimaTrayectoria = { exp: [], edu: [] }; ultimoContacto = { nombre: '', email: '', telefono: '' }; ultimoPerfilTecnico = null; busquedaSugerida = false;
       ['cv-input', 'query-input', 'candidate-name-input', 'candidate-email-input', 'candidate-phone-input'].forEach(id => {
         const el = document.getElementById(id); if (el) el.value = '';
       });
       const sel = document.getElementById('province-select');
       if (sel) { Array.from(sel.options).forEach((opt, i) => { opt.selected = i === 0; }); actualizarResumenProvincias(); }
-      ['query-suggested-badge', 'dropzone-file-pill', 'result-box'].forEach(id => {
+      ['query-suggested-badge', 'dropzone-file-pill', 'result-box', 'result-tech-profile'].forEach(id => {
         const el = document.getElementById(id); if (el) el.classList.add('hidden');
       });
     }
@@ -600,6 +663,7 @@
         const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
         const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
         const provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '["España"]');
+        ultimoPerfilTecnico = JSON.parse(localStorage.getItem('radar_cv_tech_profile') || 'null');
         ultimoContacto = {
           nombre: localStorage.getItem('radar_cv_candidate_name') || '',
           email: localStorage.getItem('radar_cv_candidate_email') || '',
