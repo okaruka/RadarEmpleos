@@ -542,6 +542,62 @@
       'Ceuta': [205, 412], 'Melilla': [372, 412]
     };
 
+    // Contornos poligonales aproximados (escala sobre viewBox 640x420) para dar forma real a cada provincia
+    const POLIGONOS_PROVINCIAS_REAL = {
+      'A Coruña': '45,42 98,34 114,56 105,86 78,94 52,78',
+      'Lugo': '105,35 156,36 164,66 150,96 114,88 106,56',
+      'Pontevedra': '48,84 78,94 98,112 76,132 45,116',
+      'Ourense': '98,94 150,96 156,128 122,138 96,118',
+      'Asturias': '156,34 234,28 242,64 210,74 164,66',
+      'Cantabria': '234,30 296,28 302,62 268,70 242,64',
+      'Vizcaya': '296,28 352,28 358,58 326,68 302,62',
+      'Guipúzcoa': '352,28 396,30 398,58 368,66 358,58',
+      'Álava': '314,62 368,62 374,94 334,102 310,88',
+      'Navarra': '374,34 438,44 430,104 394,108 370,84',
+      'La Rioja': '334,94 394,96 392,120 342,122',
+      'Huesca': '438,44 504,54 500,114 452,118 430,104',
+      'Lleida': '504,58 556,66 552,128 514,134 500,114',
+      'Girona': '556,66 618,74 612,118 574,126 552,112',
+      'Barcelona': '528,128 576,120 594,148 564,166 522,154',
+      'Tarragona': '482,148 524,146 534,178 494,194 474,174',
+      'León': '158,64 226,66 234,116 196,136 154,122',
+      'Palencia': '226,66 274,70 278,124 234,116',
+      'Burgos': '274,56 342,76 346,138 294,146 274,118',
+      'Soria': '346,118 408,116 410,164 352,166',
+      'Zaragoza': '408,108 496,118 490,178 424,186 404,158',
+      'Zamora': '124,122 184,126 186,176 134,184 114,156',
+      'Valladolid': '184,122 256,126 262,174 204,182 180,156',
+      'Segovia': '256,144 306,146 312,188 264,194',
+      'Ávila': '196,174 256,176 258,224 202,226',
+      'Salamanca': '104,174 184,178 184,228 118,232 94,206',
+      'Madrid': '286,176 348,174 354,228 318,242 284,222',
+      'Guadalajara': '348,154 426,162 420,218 354,224',
+      'Teruel': '424,178 492,184 486,238 426,234',
+      'Castellón': '474,192 522,194 514,238 476,236',
+      'Valencia': '430,234 498,238 494,296 442,292 424,264',
+      'Cuenca': '366,222 442,226 438,294 374,296 358,256',
+      'Toledo': '224,226 358,228 364,288 254,294 216,268',
+      'Cáceres': '114,228 214,232 216,298 134,306 106,274',
+      'Badajoz': '110,302 216,304 218,364 128,368 102,338',
+      'Ciudad Real': '218,294 364,296 368,354 242,358 214,332',
+      'Albacete': '366,294 456,298 452,358 374,362',
+      'Alicante': '454,302 504,304 496,346 452,344',
+      'Murcia': '412,340 462,342 456,378 414,376',
+      'Jaén': '306,336 396,340 392,382 314,380',
+      'Córdoba': '224,332 308,334 306,384 232,382',
+      'Sevilla': '158,336 228,338 226,392 164,394',
+      'Huelva': '104,344 162,344 160,392 114,392',
+      'Cádiz': '144,388 206,388 202,414 152,414',
+      'Málaga': '206,382 288,384 284,412 212,412',
+      'Granada': '286,374 364,376 358,410 290,410',
+      'Almería': '362,374 416,376 410,410 366,410',
+      'Illes Balears': '548,214 624,208 628,252 554,258',
+      'Santa Cruz de Tenerife': '478,376 528,376 526,406 480,406',
+      'Las Palmas': '540,372 598,372 594,406 544,406',
+      'Ceuta': '188,406 222,406 220,418 190,418',
+      'Melilla': '356,406 390,406 388,418 358,418'
+    };
+
     let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
     let filtroAptitud = 'Todas', tabTrayectoria = 'exp', tonoCarta = 'formal', debounceTimer = null;
     let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
@@ -550,8 +606,7 @@
     let dossierIniciado = false, modoSinCVActivo = false;
     let feedOfertasCache = [], feedMetaCache = { origen: 'ofertas.json', ultima_actualizacion: '' };
     const OFERTAS_RADAR = [];
-
-    // Polígonos provinciales de 26 vértices (más de 25 puntos) generados de forma orgánica alrededor de cada provincia
+    // Polígonos provinciales con contorno geográfico aproximado (y respaldo de 26 vértices si falta alguno)
     function generarPoligonoProvincia(cx, cy, rx, ry, seed, numPuntos = 26) {
       const pts = [];
       for (let i = 0; i < numPuntos; i++) {
@@ -569,6 +624,7 @@
 
     function obtenerPoligonoProvincia(prov) {
       const pNorm = normalizarProvincia(prov);
+      if (POLIGONOS_PROVINCIAS_REAL[pNorm]) return POLIGONOS_PROVINCIAS_REAL[pNorm];
       const coord = COORDENADAS_BASE[pNorm] || [325, 206];
       let hash = 0;
       for (let i = 0; i < pNorm.length; i++) hash = ((hash << 5) - hash) + pNorm.charCodeAt(i);
@@ -1367,7 +1423,7 @@
           const fill = seleccionada ? '#bae6fd' : (cnt > 0 ? '#e0f2fe' : '#f1f5f9');
           const stroke = seleccionada ? '#00425A' : (cnt > 0 ? '#00A3E0' : '#cbd5e1');
           const sw = seleccionada ? '2.4' : '1.6';
-          return `<polygon class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" fill-opacity="0.85"></polygon>`;
+          return `<polygon class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" points="${pts}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" fill-opacity="0.88"><title>${escapeHTML(prov)} (${cnt})</title></polygon>`;
         }).join('');
       }
 
