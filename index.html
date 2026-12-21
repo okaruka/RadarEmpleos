@@ -123,7 +123,14 @@
         <button type="button" onclick="abrirRadar()" class="flex-1 rounded-2xl bg-brand-navy hover:bg-sky-900 text-white py-3.5 px-5 text-sm font-extrabold shadow-lg transition flex items-center justify-center gap-2">
           <i class="fa-solid fa-file-lines"></i> Generar dossier con ofertas de empleo
         </button>
-        <a href="dossier_radar_empleo.html?sin_cv=1" onclick="limpiarStorageAntesDeIrSinCV(event)" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-5 text-xs font-bold transition flex items-center justify-center gap-1.5">
+        <button type="button" onclick="exportarPerfilJSON()" class="rounded-2xl bg-sky-50 hover:bg-sky-100 text-brand-navy border border-sky-200 py-3.5 px-4 text-xs font-bold transition flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-download"></i> Exportar perfil
+        </button>
+        <label class="rounded-2xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 py-3.5 px-4 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">
+          <i class="fa-solid fa-upload"></i> Importar perfil
+          <input type="file" accept=".json,application/json" onchange="importarPerfilJSON(this)" class="hidden" />
+        </label>
+        <a href="dossier_radar_empleo.html?sin_cv=1" onclick="limpiarStorageAntesDeIrSinCV(event)" class="rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 py-3.5 px-4 text-xs font-bold transition flex items-center justify-center gap-1.5">
           Ver todas las ofertas
         </a>
       </div>
@@ -156,7 +163,7 @@
         </div>
       </details>
       <p class="text-[11px] text-slate-500 text-center">
-        Tras analizar tu CV en local, pulsa <strong>Generar dossier con ofertas de empleo</strong> para abrir <code>dossier_radar_empleo.html</code> con tu perfil y los 17 portales.
+        Cada persona trabaja con su propio perfil en local (o exportado en <code>.json</code>) sobre el mismo <code>ofertas.json</code> compartido.
       </p>
     </div>
   </main>
@@ -173,7 +180,6 @@
       'Vizcaya', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'
     ];
 
-    // Catálogo base por áreas (siglas, nemotécnicos, stack, normas y empresas)
     const CATALOGO_AREAS = {
       'IT / Sistemas / Cloud': [
         'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'GNU/Linux', 'Ubuntu', 'Debian', 'RHEL', 'CentOS', 'Rocky Linux', 'AlmaLinux',
@@ -210,7 +216,7 @@
         'PRL', 'ISO 9001', 'ISO 14001', 'ISO 45001', 'EN 9100', 'PECAL', 'IATF 16949', 'Lean', 'Six Sigma', 'Kaizen', '5S', 'AMFE'
       ],
       'Sanidad / Farma / Biotech': [
-        'PIR', 'MIR', 'EIR', 'DUE', 'UCI', 'UVI', ' Urgencias', ' Quirófano', 'TCAE', 'Higiene bucodental', 'Laboratorio clínico',
+        'PIR', 'MIR', 'EIR', 'DUE', 'UCI', 'UVI', 'Urgencias', 'Quirófano', 'TCAE', 'Higiene bucodental', 'Laboratorio clínico',
         'Farmacia hospitalaria', 'Farmacovigilancia', 'GMP', 'GDP', 'GLP', 'FDA', 'EMA', 'AEMPS', 'HACCP', 'APPCC', 'HPLC', 'PCR',
         'ELISA', 'Citometría', 'Histología', 'Radiología', 'TAC', 'RMN', 'Ecografía', 'Telemedicina', 'HL7', 'FHIR', 'DICOM',
         'Ensayos clínicos', 'CRO', 'Regulatory Affairs', 'Medical Devices', 'ISO 13485', 'Biotech', 'Genómica', 'Bioinformática'
@@ -248,7 +254,6 @@
       ]
     };
 
-    // Expansor determinista de catálogo (5.000 - 10.000+ términos combinables de sectores, roles, normas y stack)
     const ROLES_EXPAND = [
       'Técnico', 'Especialista', 'Analista', 'Administrador', 'Ingeniero', 'Consultor', 'Coordinador',
       'Arquitecto', 'Auditor', 'Operador', 'Supervisor', 'Responsable', 'Gestor', 'Desarrollador'
@@ -265,7 +270,6 @@
       'L1', 'L2', 'L3', 'L4', 'API', 'SDK', 'CLI', 'SLA', 'SLO', 'RPO', 'RTO', 'KPI', 'OKR', 'ETL', 'ELT', 'CDC'
     ];
 
-    // Diccionario interno de nomenclaturas (siglas/normas) -> forma completa para carta y expansión en chips
     const NOMENCLATURAS_FULL = {
       'ASIR': 'Administración de Sistemas Informáticos en Red',
       'DAM': 'Desarrollo de Aplicaciones Multiplataforma',
@@ -342,7 +346,7 @@
       const clean = String(termino || '').trim();
       if (!clean) return false;
       if (Object.prototype.hasOwnProperty.call(NOMENCLATURAS_FULL, clean)) return true;
-      return /^[A-Z0-9./-]{2,10}$/.test(clean) && !/^(SQL|TCP|UDP)$/i.test(clean) === false ? true : /^[A-Z0-9]{2,8}$/.test(clean);
+      return /^[A-Z0-9./-]{2,10}$/.test(clean);
     }
 
     function expandirNomenclatura(termino) {
@@ -374,7 +378,6 @@
         ...palabrasClave.slice(0, targetClave)
       ];
 
-      // Rellenar si faltan hasta alcanzar el límite (preferiblemente con palabras clave)
       for (const p of palabrasClave) {
         if (elegidas.length >= limite) break;
         if (!elegidas.includes(p)) elegidas.push(p);
@@ -387,7 +390,6 @@
     }
 
     let CATALOGO_INDICE = [];
-    let CATALOGO_SET_LOWER = new Set();
 
     function construirCatalogoMasivo() {
       const items = [];
@@ -426,7 +428,6 @@
       }
 
       CATALOGO_INDICE = items;
-      CATALOGO_SET_LOWER = new Set(items.map(x => x.term.toLowerCase()));
 
       const lbl = document.getElementById('catalog-stats-label');
       const pill = document.getElementById('catalog-count-pill');
@@ -453,10 +454,9 @@
     function toggleTerminoEnBusqueda(term) {
       const input = document.getElementById('query-input');
       if (!input) return;
-      const parts = input.value.split(/\s+/).filter(Boolean);
-      if (!parts.some(p => p.toLowerCase() === term.toLowerCase())) {
-        parts.push(term);
-        input.value = parts.slice(0, 8).join(' ');
+      const current = input.value.trim();
+      if (!current.toLowerCase().includes(term.toLowerCase())) {
+        input.value = current ? `${current} ${term}` : term;
         marcarManual();
       }
     }
@@ -633,26 +633,30 @@
         const badge = document.getElementById('query-suggested-badge');
         if (badge) badge.classList.remove('hidden');
 
-        const box = document.getElementById('result-box');
-        const title = document.getElementById('result-title');
-        const contact = document.getElementById('result-contact');
-        const chips = document.getElementById('result-chips');
-        if (box) box.classList.remove('hidden');
-        if (title) title.textContent = `Detectado: ${ultimasSkills.length} términos (nomenclaturas y palabras clave) · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
-        if (contact) {
-          contact.textContent = [ultimoContacto.nombre, ultimoContacto.email, ultimoContacto.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto detectados';
-        }
-        if (chips) {
-          chips.innerHTML = ultimasSkills.slice(0, 20).map(s => {
-            const label = esNomenclatura(s) ? expandirNomenclatura(s) : s;
-            return `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold" title="${escapeHTML(label)}">${escapeHTML(label)}</span>`;
-          }).join('');
-        }
+        pintarEstadoResultBox();
       } catch (e) {
         const box = document.getElementById('result-box');
         const title = document.getElementById('result-title');
         if (box) box.classList.remove('hidden');
         if (title) title.textContent = 'Archivo subido; no se pudo extraer texto automáticamente.';
+      }
+    }
+
+    function pintarEstadoResultBox() {
+      const box = document.getElementById('result-box');
+      const title = document.getElementById('result-title');
+      const contact = document.getElementById('result-contact');
+      const chips = document.getElementById('result-chips');
+      if (box) box.classList.remove('hidden');
+      if (title) title.textContent = `Detectado: ${ultimasSkills.length} términos (nomenclaturas y palabras clave) · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
+      if (contact) {
+        contact.textContent = [ultimoContacto.nombre, ultimoContacto.email, ultimoContacto.telefono].filter(Boolean).join(' · ') || 'Sin datos de contacto detectados';
+      }
+      if (chips) {
+        chips.innerHTML = ultimasSkills.slice(0, 20).map(s => {
+          const label = esNomenclatura(s) ? expandirNomenclatura(s) : s;
+          return `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold" title="${escapeHTML(label)}">${escapeHTML(label)}</span>`;
+        }).join('');
       }
     }
 
@@ -696,7 +700,80 @@
         localStorage.setItem('radar_cv_edu', JSON.stringify(ultimaTrayectoria.edu));
         localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
       } catch (e) {}
-      return { query, provs };
+      return { query, provs, perfil };
+    }
+
+    function exportarPerfilJSON() {
+      guardarContactoManual();
+      const { query, provs, perfil } = guardarEstadoCVEnStorage();
+      const payload = {
+        version: 1,
+        exportado_en: new Date().toISOString(),
+        archivo_cv: ultimoNombreArchivo || '',
+        query,
+        provincias: provs,
+        perfil
+      };
+      const slug = (ultimoContacto.nombre || 'candidato').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'candidato';
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `perfil_radar_${slug}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function importarPerfilJSON(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = e => {
+        try {
+          const data = JSON.parse(e.target.result);
+          const perfil = data.perfil || data;
+          if (!perfil || typeof perfil !== 'object') throw new Error('Formato inválido');
+
+          ultimoNombreArchivo = data.archivo_cv || file.name;
+          ultimoContacto = perfil.contacto || { nombre: '', email: '', telefono: '' };
+          ultimasSkills = Array.isArray(perfil.aptitudes)
+            ? perfil.aptitudes.map(a => typeof a === 'string' ? a : (a.nombre || '')).filter(Boolean)
+            : (Array.isArray(perfil.keywords) ? perfil.keywords : []);
+          ultimaTrayectoria = {
+            exp: Array.isArray(perfil.experiencia) ? perfil.experiencia : [],
+            edu: Array.isArray(perfil.formacion) ? perfil.formacion : []
+          };
+
+          const nInput = document.getElementById('candidate-name-input');
+          const eInput = document.getElementById('candidate-email-input');
+          const tInput = document.getElementById('candidate-phone-input');
+          if (nInput) nInput.value = ultimoContacto.nombre || '';
+          if (eInput) eInput.value = ultimoContacto.email || '';
+          if (tInput) tInput.value = ultimoContacto.telefono || '';
+          guardarContactoManual();
+
+          const provs = Array.isArray(data.provincias) ? data.provincias : (Array.isArray(perfil.provincias) ? perfil.provincias : ['España']);
+          const sel = document.getElementById('province-select');
+          if (sel) {
+            Array.from(sel.options).forEach(opt => { opt.selected = provs.includes(opt.value); });
+            actualizarResumenProvincias();
+          }
+
+          const qInput = document.getElementById('query-input');
+          if (qInput) qInput.value = data.query || seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ') || '';
+
+          const pill = document.getElementById('dropzone-file-pill');
+          const pillName = document.getElementById('dropzone-file-name');
+          if (pill && pillName) { pillName.textContent = ultimoNombreArchivo; pill.classList.remove('hidden'); }
+
+          guardarEstadoCVEnStorage();
+          pintarEstadoResultBox();
+        } catch (err) {
+          alert('El archivo JSON de perfil no es válido.');
+        }
+      };
+      reader.readAsText(file);
+      input.value = '';
     }
 
     function abrirRadar() {
@@ -709,8 +786,9 @@
     function limpiarCVLocal() {
       [
         STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces',
-        'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_exp', 'radar_cv_edu',
-        'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+        'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp',
+        'radar_cv_edu', 'radar_cv_updated_at', 'radar_cv_candidate_name',
+        'radar_cv_candidate_email', 'radar_cv_candidate_phone'
       ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       ultimoNombreArchivo = '';
       ultimasSkills = [];
@@ -765,12 +843,7 @@
           const pill = document.getElementById('dropzone-file-pill');
           const pillName = document.getElementById('dropzone-file-name');
           if (pill && pillName && fn) { pillName.textContent = fn; pill.classList.remove('hidden'); }
-          const box = document.getElementById('result-box');
-          const title = document.getElementById('result-title');
-          const chips = document.getElementById('result-chips');
-          if (box) box.classList.remove('hidden');
-          if (title) title.textContent = `CV guardado: ${ultimasSkills.length} palabras clave · ${ultimaTrayectoria.exp.length} exp. · ${ultimaTrayectoria.edu.length} form.`;
-          if (chips) chips.innerHTML = ultimasSkills.slice(0, 20).map(s => `<span class="rounded-full bg-white text-brand-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
+          pintarEstadoResultBox();
         }
       } catch (e) {}
     }
