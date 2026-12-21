@@ -626,7 +626,7 @@
             actualizarResumenProvincias();
           }
         }
-        const querySugerida = seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ');
+        const querySugerida = seleccionarMezclaEquilibrada(ultimasSkills, 10).join(' ');
         const qInput = document.getElementById('query-input');
         if (qInput) qInput.value = querySugerida;
         busquedaSugerida = true;
@@ -664,7 +664,7 @@
       if (!ultimasSkills.length) return;
       const input = document.getElementById('query-input');
       if (!input) return;
-      input.value = seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ');
+      input.value = seleccionarMezclaEquilibradas ? seleccionarMezclaEquilibradas(ultimasSkills, 10).join(' ') : seleccionarMezclaEquilibrada(ultimasSkills, 10).join(' ');
       marcarManual();
     }
 
@@ -760,7 +760,7 @@
           }
 
           const qInput = document.getElementById('query-input');
-          if (qInput) qInput.value = data.query || seleccionarMezclaEquilibrada(ultimasSkills, 5).join(' ') || '';
+          if (qInput) qInput.value = data.query || seleccionarMezclaEquilibrada(ultimasSkills, 10).join(' ') || '';
 
           const pill = document.getElementById('dropzone-file-pill');
           const pillName = document.getElementById('dropzone-file-name');
