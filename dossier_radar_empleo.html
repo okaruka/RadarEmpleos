@@ -25,23 +25,12 @@
   </script>
   <style>
     body { font-family: 'Inter', sans-serif; }
-    .map-marker { cursor: pointer; transition: transform 0.15s ease; }
-    .map-marker:hover { transform: scale(1.12); }
+    .map-marker { cursor: pointer; transition: transform 0.15s ease, fill 0.15s ease; }
+    .map-marker:hover { opacity: 0.9; }
     @media print { .no-print { display: none !important; } }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 antialiased">
-
-  <!-- Pantalla de carga inicial -->
-  <div id="dossier-loading-overlay" class="fixed inset-0 z-50 bg-slate-950/75 backdrop-blur-sm flex items-center justify-center p-4 no-print">
-    <div class="rounded-3xl bg-white border border-slate-200 shadow-2xl px-7 py-6 max-w-sm w-full text-center space-y-3">
-      <div class="w-12 h-12 mx-auto rounded-2xl bg-sky-100 text-radar-navy flex items-center justify-center text-xl">
-        <i class="fa-solid fa-radar fa-spin"></i>
-      </div>
-      <p class="text-sm font-extrabold text-slate-900">Generando tu dossier de empleo…</p>
-      <p id="loading-status-text" class="text-xs text-slate-500">Aplicando tu CV y consultando ofertas.json</p>
-    </div>
-  </div>
 
   <!-- Toast de notificaciones -->
   <div id="toast" class="fixed bottom-5 right-5 z-50 hidden rounded-xl bg-slate-900 text-white px-4 py-2.5 text-xs font-semibold shadow-xl border border-slate-700"></div>
@@ -131,24 +120,12 @@
             <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
               <i class="fa-solid fa-file-arrow-up text-radar-cyan"></i> CV activo y búsqueda multiprovincia
             </h2>
-            <p class="text-[11px] text-slate-600">El análisis se ejecuta solo en tu navegador. Puedes exportar o importar tu perfil (.json) para usarlo en otro ordenador.</p>
+            <p class="text-[11px] text-slate-600">El análisis se ejecuta solo en tu navegador. Puedes cambiar el puesto o la provincia cuando quieras.</p>
           </div>
-          <div class="flex flex-wrap items-center gap-2 shrink-0">
-            <button type="button" onclick="exportarPerfilJSON()" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-white hover:bg-sky-50 text-radar-navy border border-sky-200 px-3 py-2 text-xs font-bold">
-              <i class="fa-solid fa-download"></i> Exportar perfil
-            </button>
-            <label class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-3 py-2 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-upload"></i> Importar perfil
-              <input type="file" accept=".json,application/json" onchange="importarPerfilJSON(this)" class="hidden" />
-            </label>
-            <label class="inline-flex items-center justify-center gap-2 rounded-xl bg-radar-navy hover:bg-sky-900 text-white px-4 py-2 text-xs font-bold cursor-pointer">
-              <i class="fa-solid fa-upload"></i> Cambiar / Subir CV
-              <input id="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="procesarArchivoCV(this)" class="hidden" />
-            </label>
-            <button type="button" onclick="restaurarBusquedaPerfilBase()" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 text-xs font-bold">
-              <i class="fa-solid fa-trash-can"></i> Limpiar CV y datos
-            </button>
-          </div>
+          <label class="shrink-0 inline-flex items-center justify-center gap-2 rounded-xl bg-radar-navy hover:bg-sky-900 text-white px-4 py-2 text-xs font-bold cursor-pointer">
+            <i class="fa-solid fa-upload"></i> Cambiar / Subir CV
+            <input id="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="procesarArchivoCV(this)" class="hidden" />
+          </label>
         </div>
 
         <div class="grid sm:grid-cols-3 gap-2.5">
@@ -157,29 +134,11 @@
               Puesto o palabras clave
               <span id="cv-query-suggested-badge" class="hidden ml-1 rounded-full bg-sky-100 text-radar-navy px-2 py-0.5 text-[9px] font-bold normal-case">Sugeridos del CV · editables</span>
             </label>
-            <input id="cv-query-input" type="text" oninput="marcarBusquedaManual(); actualizarPortalesDesdeInputs(); aplicarFiltrosYRender();" placeholder="Ej: ASIR, Linux, SOC, .NET 8, PLC, Enfermería, IFRS, Logística..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold" />
-            <div class="mt-2 flex flex-col sm:flex-row gap-2">
-              <select id="dossier-area-select" onchange="renderizarCatalogoDossier(); actualizarPortalesDesdeInputs();" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-700">
-                <option value="ALL">Todas las áreas (catálogo ampliado)</option>
-                <option value="IT / Sistemas / Cloud">IT / Sistemas / Cloud</option>
-                <option value="Ciberseguridad / GRC">Ciberseguridad / GRC</option>
-                <option value="Desarrollo / Datos / IA">Desarrollo / Datos / IA</option>
-                <option value="Electrónica / Energía / Industria">Electrónica / Energía / Industria</option>
-                <option value="Sanidad / Farma / Biotech">Sanidad / Farma / Biotech</option>
-                <option value="Finanzas / Legal / RRHH">Finanzas / Legal / RRHH</option>
-                <option value="Logística / Compras / Supply">Logística / Compras / Supply</option>
-                <option value="Marketing / Ventas / Retail">Marketing / Ventas / Retail</option>
-                <option value="Construcción / BIM / Arquitectura">Construcción / BIM / Arquitectura</option>
-                <option value="Educación / Hostelería / Turismo">Educación / Hostelería / Turismo</option>
-                <option value="Empresas ES / Multinacionales">Empresas ES / Multinacionales</option>
-              </select>
-              <input id="dossier-catalog-filter" type="text" oninput="renderizarCatalogoDossier()" placeholder="Buscar en catálogo ampliado (siglas, empresas, normas)..." class="flex-1 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-[11px]" />
-            </div>
-            <div id="dossier-catalog-chips" class="mt-2 flex flex-wrap gap-1.5 max-h-24 overflow-y-auto p-1"></div>
+            <input id="cv-query-input" type="text" oninput="marcarBusquedaManual(); actualizarPortalesDesdeInputs(); generarCarta();" placeholder="Ej: sistemas, enfermería, logística, contabilidad..." class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold" />
           </div>
           <div>
             <label class="block text-[10px] font-bold uppercase text-slate-500 mb-1">Provincias de empleo (marca varias)</label>
-            <div id="province-checkbox-list" class="max-h-36 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1 text-xs font-semibold"></div>
+            <div id="province-checkbox-list" class="max-h-32 overflow-y-auto rounded-xl border border-slate-200 bg-white p-2 space-y-1 text-xs font-semibold"></div>
             <p id="provinces-active-summary" class="text-[10px] text-slate-500 mt-1">Seleccionado: España</p>
           </div>
         </div>
@@ -196,15 +155,12 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <p class="text-xs font-bold text-slate-700">17 Portales en vivo (<span id="portal-active-summary">empleo · España</span>)</p>
         <div class="flex flex-wrap items-center gap-2">
-          <button type="button" onclick="abrirPortalesPrincipales()" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1" title="Abre LinkedIn, InfoJobs, Tecnoempleo e Indeed en pestañas nuevas con tu búsqueda actual">
-            <i class="fa-solid fa-up-right-from-square"></i> Abrir 4 principales
-          </button>
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
-          <button type="button" onclick="ejecutarWorkflowGitHub()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
+          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
-          </button>
+          </a>
         </div>
       </div>
       <div id="global-portals" class="flex flex-wrap gap-2"></div>
@@ -217,7 +173,7 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-base font-extrabold text-slate-900">Aptitudes y Conocimientos Clave</h2>
-          <p class="text-xs text-slate-500">Se rellenan automáticamente al subir un CV en <code>index.html</code> o aquí.</p>
+          <p class="text-xs text-slate-500">Se rellenan automáticamente al subir un CV.</p>
         </div>
         <div id="skills-category-filters" class="flex flex-wrap gap-1.5 text-[11px] no-print"></div>
       </div>
@@ -242,7 +198,7 @@
     </div>
   </section>
 
-  <!-- Mapa interactivo -->
+  <!-- Mapa interactivo de 50 provincias -->
   <section id="mapa" class="max-w-7xl mx-auto px-4 sm:px-6 pb-6">
     <div class="rounded-2xl bg-white border border-slate-200 p-4 sm:p-5 shadow-sm">
       <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
@@ -257,29 +213,9 @@
       </div>
       <div id="map-active-container" class="hidden grid lg:grid-cols-3 gap-4 items-start">
         <div class="lg:col-span-2 bg-slate-50 rounded-xl border border-slate-200 p-2 overflow-x-auto space-y-2.5">
-          <svg id="svg-map" viewBox="0 0 640 420" class="w-full h-auto min-w-[460px]">
-            <polygon data-prov-poly="León" points="100,40 250,35 260,115 110,120" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="León" x="165" y="75" font-size="10" fill="#475569" font-weight="700">LEÓN</text>
-            <polygon data-prov-poly="Burgos" points="260,35 410,45 400,145 260,125" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Burgos" x="320" y="85" font-size="10" fill="#475569" font-weight="700">BURGOS</text>
-            <polygon data-prov-poly="Valladolid" points="155,120 285,125 275,205 150,195" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Valladolid" x="195" y="158" font-size="10" fill="#475569" font-weight="700">VALLADOLID</text>
-            <polygon data-prov-poly="Salamanca" points="90,155 155,160 165,245 85,235" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Salamanca" x="98" y="200" font-size="9" fill="#475569" font-weight="700">SALAMANCA</text>
-            <polygon data-prov-poly="Madrid" points="285,165 370,158 380,245 280,250" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.4" />
-            <text data-prov-label="Madrid" x="295" y="178" font-size="9" fill="#475569" font-weight="800">MADRID</text>
-            <polygon data-prov-poly="Guadalajara" points="370,150 475,145 470,225 380,235" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Guadalajara" x="398" y="172" font-size="9" fill="#475569" font-weight="700">GUADALAJARA</text>
-            <polygon data-prov-poly="Cuenca" points="440,225 565,220 555,305 430,295" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Cuenca" x="475" y="265" font-size="9" fill="#475569" font-weight="700">CUENCA</text>
-            <polygon data-prov-poly="Toledo" points="215,248 385,248 380,320 205,315" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Toledo" x="245" y="295" font-size="9" fill="#475569" font-weight="700">TOLEDO</text>
-            <polygon data-prov-poly="Ciudad Real" points="225,315 395,320 390,395 220,390" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Ciudad Real" x="275" y="365" font-size="9" fill="#475569" font-weight="700">CIUDAD REAL</text>
-            <polygon data-prov-poly="Albacete" points="395,300 545,305 535,390 390,388" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Albacete" x="440" y="355" font-size="9" fill="#475569" font-weight="700">ALBACETE</text>
-            <polygon data-prov-poly="Teruel" points="425,155 535,150 530,235 420,232" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" />
-            <text data-prov-label="Teruel" x="462" y="198" font-size="9" fill="#475569" font-weight="700">TERUEL</text>
+          <svg id="svg-map" viewBox="0 0 760 460" class="w-full h-auto min-w-[540px]">
+            <g id="svg-polygons"></g>
+            <g id="svg-labels"></g>
             <g id="map-markers"></g>
           </svg>
           <div id="spain-50-map-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-1.5 text-[11px]"></div>
@@ -304,15 +240,9 @@
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 font-semibold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
-          <button type="button" onclick="ejecutarWorkflowGitHub()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
+          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
-          </button>
-          <button type="button" onclick="descargarOfertasSegunCV('csv')" class="rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white px-2.5 py-1 font-semibold flex items-center gap-1" title="Descargar ofertas acordes al CV en Excel/CSV">
-            <i class="fa-solid fa-file-csv"></i> Descargar CSV (CV)
-          </button>
-          <button type="button" onclick="descargarOfertasSegunCV('json')" class="rounded-lg bg-sky-600 hover:bg-sky-700 text-white px-2.5 py-1 font-semibold flex items-center gap-1" title="Descargar ofertas acordes al CV en JSON">
-            <i class="fa-solid fa-file-arrow-down"></i> Descargar JSON (CV)
-          </button>
+          </a>
           <button type="button" onclick="exportarTrackerJSON()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 font-semibold">Exportar JSON</button>
           <label class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 font-semibold cursor-pointer">
             Importar JSON
@@ -369,18 +299,6 @@
       </div>
 
       <div id="offers-list" class="grid md:grid-cols-2 gap-4 pt-2"></div>
-
-      <div id="bulk-selection-bar" class="hidden sticky bottom-4 z-30 rounded-2xl bg-slate-900 text-white px-4 py-3 shadow-2xl border border-slate-700 flex flex-wrap items-center justify-between gap-3 no-print">
-        <div class="text-xs font-bold">
-          <span id="selected-offers-count" class="text-sky-300">0</span> ofertas seleccionadas
-        </div>
-        <div class="flex flex-wrap items-center gap-2 text-xs">
-          <button type="button" onclick="usarSeleccionEnCarta()" class="rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1.5 font-extrabold">Usar en carta</button>
-          <button type="button" onclick="compararSeleccionadas()" class="rounded-xl bg-white/10 hover:bg-white/20 text-white px-3 py-1.5 font-bold">Comparar</button>
-          <button type="button" onclick="marcarSeleccionadasEstado('Enviada')" class="rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-200 border border-emerald-400/30 px-3 py-1.5 font-bold">Marcar enviadas</button>
-          <button type="button" onclick="limpiarSeleccionOfertas()" class="rounded-xl bg-rose-500/20 hover:bg-rose-500/30 text-rose-200 border border-rose-400/30 px-3 py-1.5 font-bold">Limpiar</button>
-        </div>
-      </div>
     </div>
   </section>
 
@@ -429,12 +347,9 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-lg font-extrabold text-slate-900">Generador de Carta de Presentación</h2>
-          <p class="text-xs text-slate-500">Sincroniza tus datos de contacto, siglas expandidas y oferta seleccionada.</p>
+          <p class="text-xs text-slate-500">Se actualiza con tus aptitudes, trayectoria y oferta seleccionada.</p>
         </div>
         <div class="flex flex-wrap items-center gap-2 no-print">
-          <button type="button" onclick="rellenarCartaDesdeCV(true)" class="rounded-xl bg-sky-50 hover:bg-sky-100 text-radar-navy border border-sky-200 px-3 py-1.5 text-xs font-bold">
-            Rellenar desde CV
-          </button>
           <div class="inline-flex rounded-xl bg-slate-100 p-1 text-xs font-bold">
             <button type="button" id="tone-formal" onclick="cambiarTonoCarta('formal')" class="rounded-lg bg-white text-radar-navy shadow px-3 py-1">Formal</button>
             <button type="button" id="tone-directo" onclick="cambiarTonoCarta('directo')" class="rounded-lg text-slate-600 px-3 py-1">Directo</button>
@@ -443,12 +358,12 @@
         </div>
       </div>
       <div class="grid sm:grid-cols-3 gap-2 no-print">
-        <input id="candidate-name" type="text" oninput="guardarContactoCarta(); generarCarta();" placeholder="Tu nombre y apellidos" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
-        <input id="candidate-email" type="email" oninput="guardarContactoCarta(); generarCarta();" placeholder="Tu correo electrónico" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
-        <input id="candidate-phone" type="text" oninput="guardarContactoCarta(); generarCarta();" placeholder="Tu teléfono" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+        <input id="candidate-name" type="text" oninput="guardarContactoCandidato(); generarCarta();" placeholder="Tu nombre y apellidos" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+        <input id="candidate-email" type="email" oninput="guardarContactoCandidato(); generarCarta();" placeholder="Tu correo electrónico" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
+        <input id="candidate-phone" type="text" oninput="guardarContactoCandidato(); generarCarta();" placeholder="Tu teléfono" class="rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs" />
       </div>
       <select id="offer-select" onchange="generarCarta()" class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-semibold no-print"></select>
-      <textarea id="cover-letter-text" rows="8" class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-sm text-slate-800"></textarea>
+      <textarea id="cover-letter-text" rows="10" class="w-full rounded-xl border border-slate-200 bg-slate-50 p-4 text-xs sm:text-sm text-slate-800"></textarea>
     </div>
   </section>
 
@@ -463,66 +378,90 @@
     </div>
   </div>
 
-  <!-- Modal Token GitHub Actions (100% local) -->
-  <div id="gh-token-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm p-4 items-center justify-center no-print">
-    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
-          <i class="fa-brands fa-github text-indigo-700"></i> Conectar GitHub Actions (local)
-        </h3>
-        <button type="button" onclick="cerrarModalGHToken()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
-      </div>
-      <p class="text-xs text-slate-600 leading-relaxed">
-        Para lanzar <code>actualizar_ofertas.yml</code> en <code>main</code> sin abrir GitHub, introduce un <strong>Personal Access Token (fine-grained)</strong> con permiso <strong>Actions: Read and write</strong> sobre <code>okaruka/RadarEmpleos</code>. Se guarda solo en este navegador (<code>localStorage</code>).
-      </p>
-      <input id="gh-token-input" type="password" placeholder="github_pat_..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono" />
-      <div class="flex items-center justify-between gap-2 pt-1">
-        <button type="button" onclick="borrarTokenGitHub()" class="text-[11px] font-bold text-rose-600 hover:underline">Borrar token guardado</button>
-        <div class="flex gap-2">
-          <button type="button" onclick="cerrarModalGHToken()" class="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold">Cancelar</button>
-          <button type="button" onclick="guardarTokenYEjecutar()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-bold">Guardar y ejecutar</button>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- Aviso flotante de ejecución del workflow -->
-  <div id="gh-workflow-banner" class="fixed bottom-5 left-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl p-4 space-y-2 no-print">
-    <div class="flex items-start justify-between gap-3">
-      <div class="flex items-center gap-2.5">
-        <i id="gh-wf-icon" class="fa-solid fa-spinner fa-spin text-sky-400"></i>
-        <p id="gh-wf-title" class="text-xs font-extrabold">Ejecutando workflow en main…</p>
-      </div>
-      <button type="button" onclick="ocultarBannerWorkflow()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
-    </div>
-    <p id="gh-wf-text" class="text-[11px] text-slate-300 leading-relaxed">Lanzando actualizar_ofertas.yml de forma transparente en GitHub.</p>
-    <div id="gh-wf-actions" class="hidden pt-1 flex items-center gap-2">
-      <button type="button" onclick="cargarFeedAutomatico(true); ocultarBannerWorkflow();" class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1 text-[11px] font-extrabold">
-        <i class="fa-solid fa-rotate mr-1"></i> Recargar ofertas.json
-      </button>
-      <button type="button" onclick="abrirModalGHToken()" class="rounded-lg bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-bold">Token</button>
-    </div>
-  </div>
-
   <script>
-    const STORAGE_PERFIL_CV = 'radar_empleo_perfil_cv_v1';
-    const PROVINCIAS_ES = [
-      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Illes Balears',
-      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real', 'Córdoba',
-      'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva', 'Huesca',
-      'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
-      'Ourense', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife',
-      'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid',
-      'Vizcaya', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'
+    const PROVINCIAS = [
+      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
+      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real',
+      'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva',
+      'Huesca', 'Illes Balears', 'Jaén', 'A Coruña', 'La Rioja', 'Las Palmas', 'León',
+      'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
+      'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria',
+      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza',
+      'Ceuta', 'Melilla'
+    ];
+
+    const MAPA_50_PROVINCIAS = {
+      'A Coruña': { label: 'A CORUÑA', pts: '80,45 145,42 152,92 86,98', center: [118, 72] },
+      'Lugo': { label: 'LUGO', pts: '145,42 206,45 204,102 152,92', center: [176, 74] },
+      'Asturias': { label: 'ASTURIAS', pts: '206,45 278,42 276,88 204,88', center: [240, 68] },
+      'Cantabria': { label: 'CANTABRIA', pts: '278,42 325,45 322,88 276,88', center: [300, 68] },
+      'Vizcaya': { label: 'VIZCAYA', pts: '325,45 362,48 358,86 322,88', center: [342, 68] },
+      'Guipúzcoa': { label: 'GUIPÚZCOA', pts: '362,48 394,54 388,88 358,86', center: [377, 70] },
+      'Navarra': { label: 'NAVARRA', pts: '394,54 446,65 438,124 386,118', center: [414, 94] },
+      'La Rioja': { label: 'LA RIOJA', pts: '352,96 400,100 396,132 348,128', center: [374, 114] },
+      'Álava': { label: 'ÁLAVA', pts: '342,74 386,78 384,104 340,100', center: [364, 90] },
+      'Pontevedra': { label: 'PONTEVEDRA', pts: '76,98 122,96 126,144 82,140', center: [100, 120] },
+      'Ourense': { label: 'OURENSE', pts: '122,96 178,100 176,148 126,144', center: [150, 124] },
+      'León': { label: 'LEÓN', pts: '178,100 256,92 260,152 184,154', center: [220, 126] },
+      'Palencia': { label: 'PALENCIA', pts: '256,96 298,98 296,158 258,154', center: [278, 128] },
+      'Burgos': { label: 'BURGOS', pts: '298,92 364,96 360,168 296,162', center: [330, 132] },
+      'Zamora': { label: 'ZAMORA', pts: '140,152 198,154 196,208 138,204', center: [168, 180] },
+      'Valladolid': { label: 'VALLADOLID', pts: '198,154 268,156 266,208 196,208', center: [232, 182] },
+      'Soria': { label: 'SORIA', pts: '364,132 430,136 424,192 360,186', center: [394, 164] },
+      'Salamanca': { label: 'SALAMANCA', pts: '126,204 194,208 190,262 122,256', center: [156, 232] },
+      'Ávila': { label: 'ÁVILA', pts: '194,208 262,210 258,262 190,262', center: [226, 236] },
+      'Segovia': { label: 'SEGOVIA', pts: '262,188 318,190 314,236 260,234', center: [290, 214] },
+      'Madrid': { label: 'MADRID', pts: '286,226 346,224 348,274 286,276', center: [316, 250] },
+      'Guadalajara': { label: 'GUADALAJARA', pts: '346,192 426,194 422,254 348,252', center: [386, 224] },
+      'Huesca': { label: 'HUESCA', pts: '446,68 532,74 526,138 440,130', center: [486, 104] },
+      'Lleida': { label: 'LLEIDA', pts: '532,74 596,86 588,156 524,146', center: [560, 118] },
+      'Girona': { label: 'GIRONA', pts: '596,86 668,94 662,148 590,142', center: [628, 120] },
+      'Barcelona': { label: 'BARCELONA', pts: '568,144 646,148 636,192 560,186', center: [602, 168] },
+      'Tarragona': { label: 'TARRAGONA', pts: '522,172 574,182 558,224 508,214', center: [540, 200] },
+      'Zaragoza': { label: 'ZARAGOZA', pts: '426,132 524,142 518,214 422,204', center: [472, 174] },
+      'Teruel': { label: 'TERUEL', pts: '434,206 516,214 508,284 428,276', center: [472, 246] },
+      'Cuenca': { label: 'CUENCA', pts: '348,254 432,258 426,326 346,320', center: [388, 290] },
+      'Toledo': { label: 'TOLEDO', pts: '216,272 346,276 342,326 212,322', center: [280, 300] },
+      'Cáceres': { label: 'CÁCERES', pts: '116,258 216,262 212,326 112,320', center: [164, 292] },
+      'Badajoz': { label: 'BADAJOZ', pts: '108,322 218,326 212,394 104,388', center: [160, 358] },
+      'Ciudad Real': { label: 'CIUDAD REAL', pts: '218,326 352,328 346,394 214,392', center: [284, 360] },
+      'Albacete': { label: 'ALBACETE', pts: '352,324 474,328 466,392 348,388', center: [410, 358] },
+      'Castellón': { label: 'CASTELLÓN', pts: '496,222 558,228 548,278 490,272', center: [524, 252] },
+      'Valencia': { label: 'VALENCIA', pts: '466,274 548,282 534,344 456,334', center: [504, 310] },
+      'Alicante': { label: 'ALICANTE', pts: '468,336 534,346 516,396 458,388', center: [494, 368] },
+      'Murcia': { label: 'MURCIA', pts: '406,388 468,392 456,434 398,428', center: [432, 412] },
+      'Jaén': { label: 'JAÉN', pts: '304,384 398,388 392,432 298,428', center: [348, 408] },
+      'Córdoba': { label: 'CÓRDOBA', pts: '214,384 304,386 298,434 210,430', center: [256, 408] },
+      'Huelva': { label: 'HUELVA', pts: '112,390 168,392 164,438 110,434', center: [138, 414] },
+      'Sevilla': { label: 'SEVILLA', pts: '168,390 226,392 222,442 164,438', center: [196, 416] },
+      'Cádiz': { label: 'CÁDIZ', pts: '142,432 208,436 196,456 138,454', center: [174, 446] },
+      'Málaga': { label: 'MÁLAGA', pts: '216,426 286,430 282,456 212,454', center: [248, 442] },
+      'Granada': { label: 'GRANADA', pts: '286,422 362,424 356,454 282,452', center: [322, 438] },
+      'Almería': { label: 'ALMERÍA', pts: '362,422 422,426 414,454 356,452', center: [388, 438] },
+      'Illes Balears': { label: 'BALEARES', pts: '616,256 718,256 718,324 616,324', center: [668, 290] },
+      'Las Palmas': { label: 'LAS PALMAS', pts: '616,356 724,356 724,402 616,402', center: [670, 380] },
+      'Santa Cruz de Tenerife': { label: 'TENERIFE', pts: '546,356 610,356 610,402 546,402', center: [578, 380] },
+      'Ceuta': { label: 'CEUTA', pts: '218,446 244,446 244,458 218,458', center: [231, 452] },
+      'Melilla': { label: 'MELILLA', pts: '396,446 426,446 426,458 396,458', center: [411, 452] }
+    };
+
+    const DICCIONARIO_SKILLS_CV = [
+      'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'Redes', 'TCP/IP', 'Cisco', 'MikroTik',
+      'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'Docker', 'Kubernetes',
+      'Cloud', 'AWS', 'Azure', 'Ansible', 'Terraform', 'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Node.js',
+      'SQL', 'Git', 'C++', 'Embebido', 'Electrónica', 'RF', 'Soldadura', 'PCBA', 'Electricidad', 'Fotovoltaica',
+      'ENAE0108', 'Autocad', 'Mantenimiento', 'Soporte', 'Helpdesk', 'Virtualización', 'VMware', 'Proxmox',
+      'Marketing', 'SEO', 'Ventas', 'Administración', 'Contabilidad', 'Finanzas', 'Enfermería', 'Logística',
+      'Almacén', 'Ingeniería', 'Calidad', 'Defensa', 'Aeroespacial', 'Aviónica', '.NET', 'PLC', 'REBT'
     ];
 
     const CATALOGO_AREAS_BASE = {
       'General': { inicial: 20000, medio: 26000, senior: 35000, vector: 'Polivalente', iaNivel: 'Medio', cert: 'Competencias digitales', estudios: 'FP / Grado' },
-      'Sistemas / ASIR': { inicial: 22500, medio: 31000, senior: 44000, vector: 'Cloud / DevOps', iaNivel: 'Medio', cert: 'RHCSA · AWS SAA', estudios: 'CFGS ASIR' },
-      'Ciberseguridad': { inicial: 24500, medio: 35000, senior: 52000, vector: 'SOC / GRC / Cloud', iaNivel: 'Bajo', cert: 'Security+ · eJPT · OSCP', estudios: 'ASIR + Ciberseguridad' },
-      'Desarrollo / Datos': { inicial: 24000, medio: 36000, senior: 55000, vector: 'Full-Stack / IA', iaNivel: 'Alto', cert: 'AZ-204 · AWS Dev', estudios: 'DAM / DAW / Ingeniería' },
-      'Electrónica / RF': { inicial: 22000, medio: 30000, senior: 43000, vector: 'Industria / Defensa', iaNivel: 'Bajo', cert: 'IPC-A-610 · PLC', estudios: 'Electrónica / Telecom' },
-      'Electricidad / Energía': { inicial: 22000, medio: 29500, senior: 41000, vector: 'Renovables / BESS', iaNivel: 'Bajo', cert: 'ENAE0108 · REBT', estudios: 'Instalaciones Eléctricas' },
+      'Sistemas / ASIR': { inicial: 21500, medio: 29000, senior: 39000, vector: 'Cloud, Linux y automatización', iaNivel: 'Medio', cert: 'RHCSA, AZ-104', estudios: 'Especialización Cloud/DevOps' },
+      'Ciberseguridad': { inicial: 23500, medio: 33000, senior: 46000, vector: 'SOC, SIEM y respuesta a incidentes', iaNivel: 'Medio', cert: 'Security+, eJPT', estudios: 'Especialización Ciberseguridad' },
+      'Electrónica / RF': { inicial: 22000, medio: 30000, senior: 42000, vector: 'Pruebas RF e integración HW', iaNivel: 'Bajo', cert: 'IPC-A-610', estudios: 'Ingeniería Electrónica' },
+      'Electricidad / Energía': { inicial: 21000, medio: 28000, senior: 37000, vector: 'Fotovoltaica y mantenimiento', iaNivel: 'Bajo', cert: 'PRL 60h, AT/BT', estudios: 'Energías Renovables' },
+      'Desarrollo / Datos': { inicial: 22500, medio: 32000, senior: 45000, vector: 'IA aplicada y backend', iaNivel: 'Alto', cert: 'AWS / Azure', estudios: 'Máster / IA y Datos' },
       'Sanidad y Salud': { inicial: 23000, medio: 30000, senior: 42000, vector: 'Clínico / Biotech', iaNivel: 'Bajo', cert: 'GMP · GDP', estudios: 'Enfermería / Farma' },
       'Finanzas / Legal / RRHH': { inicial: 22000, medio: 31000, senior: 48000, vector: 'Compliance / FP&A', iaNivel: 'Alto', cert: 'IFRS · LOPDGDD', estudios: 'ADE / Derecho' },
       'Marketing y Ventas': { inicial: 21000, medio: 29000, senior: 43000, vector: 'Growth / CRM', iaNivel: 'Alto', cert: 'GA4 · HubSpot', estudios: 'Marketing / Comercio' },
@@ -530,42 +469,14 @@
       'Ingeniería / Industria': { inicial: 25000, medio: 35000, senior: 52000, vector: 'Calidad / Automatización', iaNivel: 'Bajo', cert: 'ISO 9001 · Six Sigma', estudios: 'Ingeniería Industrial' }
     };
 
-    const NOMENCLATURAS_FULL = {
-      'ASIR': 'Administración de Sistemas Informáticos en Red',
-      'DAM': 'Desarrollo de Aplicaciones Multiplataforma',
-      'DAW': 'Desarrollo de Aplicaciones Web',
-      'SMR': 'Sistemas Microinformáticos y Redes',
-      'SOC': 'Security Operations Center',
-      'SIEM': 'Security Information and Event Management',
-      'SOAR': 'Security Orchestration, Automation and Response',
-      'EDR': 'Endpoint Detection and Response',
-      'DNS': 'Domain Name System',
-      'DHCP': 'Dynamic Host Configuration Protocol',
-      'ENS': 'Esquema Nacional de Seguridad',
-      'ENAE0108': 'Operaciones de montaje y mantenimiento de instalaciones solares fotovoltaicas',
-      'REBT': 'Reglamento Electrotécnico para Baja Tensión',
-      'PLC': 'Programmable Logic Controller',
-      'RF': 'Radiofrecuencia',
-      'IS': 'Ingeniería de Sistemas / ISO',
-      'AT': 'Alta Tensión'
-    };
-
     let OFERTAS_RADAR = [];
     let PROYECCION_POR_AREA = {};
     let aptitudesCV = [];
     let trayectoriaCV = { exp: [], edu: [] };
-    let contactoCV = { nombre: '', email: '', telefono: '' };
     let trackerState = {};
     let ofertasComparar = new Set();
-    let ofertasSeleccionadas = new Set();
-    let modoSinCVActivo = false;
-    let tonoCarta = 'formal';
-    let dossierIniciado = false;
-    let autoRefreshTimer = null;
-    let autoRefreshActivo = false;
-    let autoRefreshSegundosRestantes = 0;
     let filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '' };
-    let searchTimer = null;
+    let tabTrayectoria = 'exp', tonoCarta = 'formal', modoSinCVActivo = false, svgInicializado = false, searchTimer = null;
 
     try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
     try { ofertasComparar = new Set(JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]') || []); } catch (e) {}
@@ -574,18 +485,15 @@
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
     function escapeJS(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
     }
     function esURLSegura(url) {
-      return /^https?:\/\//i.test(String(url || '').trim());
+      try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { return false; }
     }
-    function fmtEuro(n) {
-      return Number(n || 0).toLocaleString('es-ES') + ' €';
-    }
-    function badgeIA(ia) {
-      if (ia === 'Bajo') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
-      if (ia === 'Alto') return 'bg-rose-50 text-rose-700 border-rose-200';
-      return 'bg-amber-50 text-amber-700 border-amber-200';
+    function fmtEuro(n) { return Number(n || 0).toLocaleString('es-ES') + ' €'; }
+    function pesoIA(n) { return n === 'Bajo' ? 1 : (n === 'Medio' ? 2 : 3); }
+    function badgeIA(n) {
+      return n === 'Bajo' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (n === 'Medio' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-800 border-amber-200');
     }
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
@@ -593,39 +501,24 @@
       el.textContent = msg;
       el.classList.remove('hidden');
       clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2400);
     }
     function copiarTexto(texto, msg) {
       const ta = document.createElement('textarea');
-      ta.value = texto;
-      ta.style.position = 'fixed';
-      ta.style.opacity = '0';
-      document.body.appendChild(ta);
-      ta.select();
+      ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
       mostrarToast(msg || 'Copiado');
     }
-    function normalizarProvincia(u) {
-      const s = String(u || 'España').trim();
-      const hit = PROVINCIAS_ES.find(p => p !== 'España' && s.toLowerCase().includes(p.toLowerCase()));
-      return hit || s || 'España';
-    }
-    function formatearTerminoConSignificado(t) {
-      const clean = String(t || '').trim();
-      const full = NOMENCLATURAS_FULL[clean] || NOMENCLATURAS_FULL[clean.toUpperCase()] || '';
-      return full ? `${clean} (${full})` : clean;
-    }
-    function mezclarTerminosEquilibrados(items, maxTotal) {
-      const uniq = [];
-      const seen = new Set();
-      (items || []).forEach(it => {
-        const s = String(it || '').trim();
-        if (!s || seen.has(s.toLowerCase())) return;
-        seen.add(s.toLowerCase());
-        uniq.push(s);
-      });
-      return uniq.slice(0, maxTotal || 10);
+    function normalizarProvincia(loc) {
+      const raw = String(loc || '').trim();
+      if (!raw) return 'España';
+      const lower = raw.toLowerCase();
+      if (lower.includes('tres cantos') || lower.includes('getafe') || lower.includes('aranjuez') || lower.includes('alcalá') || lower.includes('torrejón') || lower.includes('madrid')) return 'Madrid';
+      if (MAPA_50_PROVINCIAS[raw]) return raw;
+      const match = Object.keys(MAPA_50_PROVINCIAS).find(p => lower.includes(p.toLowerCase()));
+      return match || raw;
     }
     function debouncedSearch() {
       clearTimeout(searchTimer);
@@ -660,16 +553,55 @@
       ];
     }
 
-    function obtenerProvinciasSeleccionadas() {
-      const checks = Array.from(document.querySelectorAll('#province-checkbox-list input[type="checkbox"]:checked')).map(c => c.value);
-      if (!checks.length || (checks.includes('España') && checks.length === 1)) return ['España'];
-      return checks.filter(c => c !== 'España');
+    function construirSVG50Provincias() {
+      if (svgInicializado) return;
+      const polysEl = document.getElementById('svg-polygons');
+      const labelsEl = document.getElementById('svg-labels');
+      if (!polysEl || !labelsEl) return;
+      const entries = Object.entries(MAPA_50_PROVINCIAS);
+      polysEl.innerHTML = entries.map(([prov, cfg]) =>
+        `<polygon data-prov-poly="${escapeHTML(prov)}" points="${cfg.pts}" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1.2" class="map-marker" onclick="toggleFiltro('ubicacion','${escapeJS(prov)}')" />`
+      ).join('');
+      labelsEl.innerHTML = entries.map(([prov, cfg]) =>
+        `<text data-prov-label="${escapeHTML(prov)}" x="${cfg.center[0]}" y="${cfg.center[1] - 12}" text-anchor="middle" font-size="7.5" fill="#475569" font-weight="700" pointer-events="none">${escapeHTML(cfg.label)}</text>`
+      ).join('');
+      svgInicializado = true;
     }
 
     function poblarProvincias() {
-      const box = document.getElementById('province-checkbox-list');
-      if (!box) return;
-      box.innerHTML = PROVINCIAS_ES.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="actualizarPortalesDesdeInputs(); aplicarFiltrosYRender();" class="rounded border-slate-300" /><span>${escapeHTML(p)}</span></label>`).join('');
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return;
+      container.innerHTML = PROVINCIAS.map(p => `
+        <label class="flex items-center gap-2 px-1.5 py-0.5 rounded-lg hover:bg-sky-50 cursor-pointer">
+          <input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="manejarCambioProvincia(this)" class="rounded border-slate-300 text-radar-navy focus:ring-radar-cyan" />
+          <span class="truncate">${escapeHTML(p)}</span>
+        </label>`).join('');
+    }
+
+    function manejarCambioProvincia(chk) {
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return;
+      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
+      if (chk.value === 'España' && chk.checked) {
+        checkboxes.forEach(c => { if (c.value !== 'España') c.checked = false; });
+      } else if (chk.value !== 'España' && chk.checked) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = false;
+      }
+      if (!checkboxes.some(c => c.checked)) {
+        const esp = checkboxes.find(c => c.value === 'España');
+        if (esp) esp.checked = true;
+      }
+      actualizarPortalesDesdeInputs();
+      generarCarta();
+    }
+
+    function obtenerProvinciasSeleccionadas() {
+      const container = document.getElementById('province-checkbox-list');
+      if (!container) return ['España'];
+      const vals = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value).filter(Boolean);
+      if (!vals.length || vals.includes('España')) return ['España'];
+      return vals;
     }
 
     function actualizarPortalesDesdeInputs() {
@@ -688,34 +620,23 @@
       }
     }
 
-    function abrirPortalesPrincipales() {
-      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
-      const provs = obtenerProvinciasSeleccionadas();
-      const principales = ['LinkedIn', 'InfoJobs', 'Tecnoempleo', 'Indeed'];
-      const portales = construirPortalesPorQuery(q, provs[0]).filter(p => principales.includes(p.name));
-      portales.forEach(p => {
-        if (esURLSegura(p.url)) window.open(p.url, '_blank', 'noopener,noreferrer');
-      });
-      mostrarToast('Abriendo 4 portales principales (permite ventanas emergentes si el navegador las bloquea)');
+    function guardarContactoCandidato() {
+      try {
+        localStorage.setItem('radar_cv_candidate_name', (document.getElementById('candidate-name').value || '').trim());
+        localStorage.setItem('radar_cv_candidate_email', (document.getElementById('candidate-email').value || '').trim());
+        localStorage.setItem('radar_cv_candidate_phone', (document.getElementById('candidate-phone').value || '').trim());
+      } catch (e) {}
     }
 
-    function renderizarCatalogoDossier() {
-      const box = document.getElementById('dossier-catalog-chips');
-      if (!box) return;
-      const base = ['ASIR', 'Linux', 'Windows Server', 'PowerShell', 'Ciberseguridad', 'SOC', 'SIEM', '.NET 8', 'SQL Server', 'React', 'TypeScript', 'Docker', 'Kubernetes', 'Fotovoltaica', 'ENAE0108', 'PLC', 'Indra', 'GMV'];
-      const q = ((document.getElementById('dossier-catalog-filter') && document.getElementById('dossier-catalog-filter').value) || '').trim().toLowerCase();
-      const list = base.filter(t => !q || t.toLowerCase().includes(q));
-      box.innerHTML = list.map(t => `<button type="button" onclick="agregarTerminoAlBuscador('${escapeJS(t)}')" class="rounded-full bg-white border border-slate-200 hover:bg-sky-100 px-2.5 py-0.5 text-[10px] font-semibold">${escapeHTML(t)}</button>`).join('');
-    }
-    function agregarTerminoAlBuscador(term) {
-      const inp = document.getElementById('cv-query-input');
-      if (!inp) return;
-      const cur = inp.value.trim();
-      if (!cur.toLowerCase().includes(term.toLowerCase())) {
-        inp.value = cur ? `${cur} ${term}` : term;
-        actualizarPortalesDesdeInputs();
-        aplicarFiltrosYRender();
-      }
+    function cargarContactoCandidato() {
+      try {
+        const n = localStorage.getItem('radar_cv_candidate_name') || '';
+        const e = localStorage.getItem('radar_cv_candidate_email') || '';
+        const t = localStorage.getItem('radar_cv_candidate_phone') || '';
+        if (document.getElementById('candidate-name')) document.getElementById('candidate-name').value = n;
+        if (document.getElementById('candidate-email')) document.getElementById('candidate-email').value = e;
+        if (document.getElementById('candidate-phone')) document.getElementById('candidate-phone').value = t;
+      } catch (err) {}
     }
 
     function cargarParametrosDesdeInicio() {
@@ -731,20 +652,26 @@
         const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
         const q = params.get('q') || localStorage.getItem('radar_cv_query') || '';
         const fn = localStorage.getItem('radar_cv_filename') || '';
-        contactoCV = {
-          nombre: localStorage.getItem('radar_cv_candidate_name') || '',
-          email: localStorage.getItem('radar_cv_candidate_email') || '',
-          telefono: localStorage.getItem('radar_cv_candidate_phone') || ''
-        };
+
         if (Array.isArray(skills) && skills.length) {
-          aptitudesCV = skills.map((sk, i) => ({ nombre: sk, categoria: 'CV', nivel: Math.max(60, 96 - i * 2) }));
+          aptitudesCV = skills.slice(0, 18).map((sk, idx) => ({
+            nombre: sk,
+            categoria: 'CV',
+            nivel: Math.max(60, 96 - idx * 2)
+          }));
         }
-        trayectoriaCV = { exp: Array.isArray(exp) ? exp : [], edu: Array.isArray(edu) ? edu : [] };
+        trayectoriaCV = {
+          exp: Array.isArray(exp) ? exp.slice(0, 8) : [],
+          edu: Array.isArray(edu) ? edu.slice(0, 8) : []
+        };
+
         const qInp = document.getElementById('cv-query-input');
         if (qInp && q) qInp.value = q;
+
         const provParam = params.get('provincia');
         const provs = provParam ? provParam.split(',').map(s => s.trim()).filter(Boolean) : JSON.parse(localStorage.getItem('radar_cv_provinces') || '["España"]');
         document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => { c.checked = provs.includes(c.value); });
+
         if (fn || skills.length) {
           const res = document.getElementById('cv-analysis-result');
           const st = document.getElementById('cv-file-status');
@@ -752,10 +679,6 @@
           if (res) res.classList.remove('hidden');
           if (st) st.textContent = `CV activo: ${fn || 'Perfil local'} · ${skills.length} aptitudes`;
           if (ch) ch.innerHTML = skills.slice(0, 12).map(s => `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
-        }
-        const hero = document.getElementById('perfil-candidato-resumen');
-        if (hero && (contactoCV.nombre || skills.length)) {
-          hero.innerHTML = `Perfil activo: <strong>${escapeHTML(contactoCV.nombre || 'Candidato')}</strong>${contactoCV.email ? ' · ' + escapeHTML(contactoCV.email) : ''}${contactoCV.telefono ? ' · ' + escapeHTML(contactoCV.telefono) : ''}.`;
         }
       } catch (e) {}
     }
@@ -789,48 +712,24 @@
         const texto = await extraerTextoLocalCV(file);
         const lower = texto.toLowerCase();
 
-        // Contacto básico
+        // Contacto
         const emailMatch = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
         const phoneMatch = texto.match(/(?:\+34\s?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
         const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-        const nombreDet = lineas.find(l =>
-          l.length >= 5 && l.length <= 60 && !/@/.test(l) && !/\d{3}/.test(l) &&
-          !/currículum|curriculum|cv|perfil|experiencia|formación|educación|habilidades/i.test(l)
-        ) || '';
+        const nombreDet = lineas.find(l => l.length >= 5 && l.length <= 60 && !/@/.test(l) && !/\d{3}/.test(l) && !/currículum|curriculum|cv|perfil|experiencia|formación|educación|habilidades/i.test(l)) || '';
 
-        contactoCV = {
-          nombre: nombreDet || contactoCV.nombre || '',
-          email: (emailMatch ? emailMatch[0] : '') || contactoCV.email || '',
-          telefono: (phoneMatch ? phoneMatch[0].replace(/\s+/g, ' ').trim() : '') || contactoCV.telefono || ''
-        };
+        const iN = document.getElementById('candidate-name');
+        const iE = document.getElementById('candidate-email');
+        const iT = document.getElementById('candidate-phone');
+        if (iN && !iN.value && nombreDet) iN.value = nombreDet;
+        if (iE && !iE.value && emailMatch) iE.value = emailMatch[0];
+        if (iT && !iT.value && phoneMatch) iT.value = phoneMatch[0].replace(/\s+/g, ' ').trim();
+        guardarContactoCandidato();
 
-        // Detección de skills / palabras clave
-        const catalogoSkills = [
-          'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'PowerShell', 'Bash', 'Active Directory',
-          'Ciberseguridad', 'SOC', 'SIEM', 'SOAR', 'EDR', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'VPN',
-          'DNS', 'DHCP', 'ENS', 'ISO 27001', 'NIS2', 'ITIL', '.NET 8', '.NET', 'C#', 'SQL Server', 'SQL',
-          'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Angular', 'Node.js', 'Docker', 'Kubernetes',
-          'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Git', 'Fotovoltaica', 'ENAE0108', 'REBT', 'PLC',
-          'Siemens', 'TIA Portal', 'SCADA', 'RF', 'Electrónica', 'IPC-A-610', 'ISO 9001', 'PRL', 'Lean',
-          'Enfermería', 'GMP', 'HPLC', 'PCR', 'Contabilidad', 'IFRS', 'PGC', 'SAP', 'RRHH', 'Logística', 'WMS',
-          'Marketing', 'SEO', 'SEM', 'CRM', 'BIM', 'Revit', 'AutoCAD'
-        ];
-        const detectadas = [];
-        const vistas = new Set();
-        catalogoSkills.forEach(sk => {
-          const low = sk.toLowerCase();
-          if (vistas.has(low)) return;
-          if (lower.includes(low)) {
-            vistas.add(low);
-            detectadas.push(sk);
-          }
-        });
-        const skillsFinales = detectadas.length ? detectadas.slice(0, 20) : ['Empleo'];
-        aptitudesCV = skillsFinales.map((sk, i) => ({
-          nombre: sk,
-          categoria: 'CV',
-          nivel: Math.max(60, 96 - i * 2)
-        }));
+        // Skills
+        const detectadas = DICCIONARIO_SKILLS_CV.filter(sk => lower.includes(sk.toLowerCase()));
+        const skillsFinales = detectadas.length ? detectadas.slice(0, 18) : ['Empleo'];
+        aptitudesCV = skillsFinales.map((sk, i) => ({ nombre: sk, categoria: 'CV', nivel: Math.max(60, 96 - i * 2) }));
 
         // Trayectoria
         const lineasLimpias = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 14 && l.length <= 240);
@@ -839,16 +738,8 @@
           edu: lineasLimpias.filter(l => /(grado|fp|ciclo|máster|curso|certificado|universidad|asir|dam|daw|smr|enae0108|eso)/i.test(l)).slice(0, 8)
         };
 
-        // Provincias detectadas
-        const provsDetectadas = PROVINCIAS_ES.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
-        if (provsDetectadas.length) {
-          document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => {
-            c.checked = provsDetectadas.slice(0, 4).includes(c.value);
-          });
-        }
-
-        // Actualizar buscador y cabecera del análisis
-        const querySugerida = mezclarTerminosEquilibrados(skillsFinales, 10).join(' ');
+        // Actualizar UI y Storage
+        const querySugerida = skillsFinales.slice(0, 8).join(' ');
         const qInp = document.getElementById('cv-query-input');
         if (qInp) qInp.value = querySugerida;
         const badgeSug = document.getElementById('cv-query-suggested-badge');
@@ -861,331 +752,74 @@
         if (st) st.textContent = `CV activo: ${file.name} · ${skillsFinales.length} aptitudes`;
         if (ch) ch.innerHTML = skillsFinales.slice(0, 12).map(s => `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
 
-        const hero = document.getElementById('perfil-candidato-resumen');
-        if (hero) {
-          hero.innerHTML = `Perfil activo: <strong>${escapeHTML(contactoCV.nombre || 'Candidato')}</strong>${contactoCV.email ? ' · ' + escapeHTML(contactoCV.email) : ''}${contactoCV.telefono ? ' · ' + escapeHTML(contactoCV.telefono) : ''}.`;
-        }
-
-        // Persistir en localStorage
         try {
           localStorage.setItem('radar_cv_filename', file.name);
           localStorage.setItem('radar_cv_query', querySugerida);
           localStorage.setItem('radar_cv_skills', JSON.stringify(skillsFinales));
           localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
           localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
-          localStorage.setItem('radar_cv_candidate_name', contactoCV.nombre);
-          localStorage.setItem('radar_cv_candidate_email', contactoCV.email);
-          localStorage.setItem('radar_cv_candidate_phone', contactoCV.telefono);
-          localStorage.setItem('radar_cv_provinces', JSON.stringify(obtenerProvinciasSeleccionadas()));
-          localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
         } catch (err) {}
 
         modoSinCVActivo = false;
         actualizarPortalesDesdeInputs();
         renderAptitudes();
         renderTrayectoria();
-        rellenarCartaDesdeCV(false);
-        await cargarFeedAutomaticoAsync(false);
-        recalcularAfinidadSegunCV();
+        generarCarta();
+        await cargarFeedAutomatico(false);
         actualizarKPIs();
         aplicarFiltrosYRender();
-        mostrarToast(`CV cargado: ${skillsFinales.length} aptitudes y dossier actualizado`);
+        mostrarToast(`CV cargado: ${skillsFinales.length} aptitudes detectadas`);
       } catch (e) {
-        console.error('Error al procesar CV:', e);
         mostrarToast('No se pudo leer el archivo del CV');
       } finally {
         input.value = '';
       }
     }
 
-    function recalcularAfinidadSegunCV() {
-      if (!OFERTAS_RADAR.length || !aptitudesCV.length) return;
-      const skills = aptitudesCV.map(a => String(a.nombre || '').toLowerCase()).filter(Boolean);
-      const provs = obtenerProvinciasSeleccionadas().filter(p => p !== 'España').map(p => p.toLowerCase());
-      OFERTAS_RADAR.forEach(o => {
-        const texto = `${o.titulo || ''} ${o.empresa || ''} ${o.area || ''} ${o.ubicacion || ''} ${o.nivel || ''}`.toLowerCase();
-        const matches = skills.filter(sk => texto.includes(sk)).length;
-        const matchProv = provs.some(p => String(o.ubicacion || '').toLowerCase().includes(p));
-        let score = 55 + Math.min(35, matches * 8) + (matchProv ? 10 : 0);
-        o.afinidad = Math.max(40, Math.min(99, score));
+    function restaurarBusquedaPerfilBase() {
+      [
+        'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces', 'radar_cv_skills',
+        'radar_cv_exp', 'radar_cv_edu', 'radar_cv_candidate_name',
+        'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_empleo_tracker', 'radar_empleo_comparar'
+      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      aptitudesCV = [];
+      trayectoriaCV = { exp: [], edu: [] };
+      OFERTAS_RADAR = [];
+      PROYECCION_POR_AREA = {};
+      trackerState = {};
+      ofertasComparar.clear();
+      modoSinCVActivo = true;
+      ['cv-query-input', 'cv-file-input', 'candidate-name', 'candidate-email', 'candidate-phone', 'cover-letter-text', 'offer-search'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
       });
-    }
-
-    function actualizarBarraSeleccionMasiva() {
-      const bar = document.getElementById('bulk-selection-bar');
-      const cnt = document.getElementById('selected-offers-count');
-      if (cnt) cnt.textContent = String(ofertasSeleccionadas.size);
-      if (bar) {
-        if (ofertasSeleccionadas.size > 0) bar.classList.remove('hidden');
-        else bar.classList.add('hidden');
-      }
-    }
-
-    function toggleSeleccionOferta(id) {
-      if (ofertasSeleccionadas.has(id)) ofertasSeleccionadas.delete(id);
-      else ofertasSeleccionadas.add(id);
-      actualizarBarraSeleccionMasiva();
-      renderOfertas();
-    }
-
-    function limpiarSeleccionOfertas() {
-      ofertasSeleccionadas.clear();
-      actualizarBarraSeleccionMasiva();
-      renderOfertas();
-    }
-
-    function usarSeleccionEnCarta() {
-      poblarSelectorCarta();
-      generarCarta();
-      const carta = document.getElementById('carta');
-      if (carta) carta.scrollIntoView({ behavior: 'smooth' });
-    }
-
-    function compararSeleccionadas() {
-      const ids = Array.from(ofertasSeleccionadas).slice(0, 3);
-      if (!ids.length) return;
-      ofertasComparar = new Set(ids);
-      try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(ids)); } catch (e) {}
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
-      abrirModalComparador();
-    }
-
-    function marcarSeleccionadasEstado(estado) {
-      ofertasSeleccionadas.forEach(id => {
-        trackerState[id] = { ...(trackerState[id] || {}), estado };
-      });
-      try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
+      document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => { c.checked = c.value === 'España'; });
+      const res = document.getElementById('cv-analysis-result');
+      if (res) res.classList.add('hidden');
+      actualizarPortalesDesdeInputs();
+      actualizarKPIs();
+      renderAptitudes();
+      renderTrayectoria();
       actualizarResumenTracker();
+      document.getElementById('compare-count').textContent = '0';
       aplicarFiltrosYRender();
-      mostrarToast(`Marcadas ${ofertasSeleccionadas.size} ofertas como ${estado}`);
+      mostrarToast('CV y datos locales limpiados');
     }
 
-    function renderOfertas() {
-      const list = document.getElementById('offers-list');
-      if (!list) return;
-
-      const chipsBox = document.getElementById('active-filter-chips');
-      if (chipsBox) {
-        const chips = Object.entries(filtrosActivos).filter(([, v]) => !!v);
-        chipsBox.innerHTML = chips.map(([k, v]) =>
-          `<button type="button" onclick="toggleFiltro('${k}','${escapeJS(v)}')" class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(k)}: ${escapeHTML(v)} ×</button>`
-        ).join('');
-      }
-
-      const sortVal = (document.getElementById('offer-sort-select') && document.getElementById('offer-sort-select').value) || 'afinidad';
-      const iaRank = { 'Bajo': 1, 'Medio': 2, 'Alto': 3 };
-      const filtradas = obtenerOfertasFiltradas().sort((a, b) => {
-        if (sortVal === 'sal_ini') return Number(b.salIni || 0) - Number(a.salIni || 0);
-        if (sortVal === 'sal_sen') return Number(b.salSen || 0) - Number(a.salSen || 0);
-        if (sortVal === 'ia_menor') return (iaRank[a.ia] || 2) - (iaRank[b.ia] || 2);
-        return Number(b.afinidad || 0) - Number(a.afinidad || 0);
-      });
-
-      const cntEl = document.getElementById('offers-count');
-      if (cntEl) cntEl.textContent = String(filtradas.length);
-
-      if (!filtradas.length) {
-        list.innerHTML = '<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas que coincidan con los filtros actuales. Pulsa <strong>Recargar ofertas.json</strong> o ajusta los filtros.</div>';
-        return;
-      }
-
-      list.innerHTML = filtradas.map(o => {
-        const stObj = trackerState[o.id] || { estado: 'Sin aplicar', nota: '' };
-        const isCmp = ofertasComparar.has(o.id);
-        const isSel = ofertasSeleccionadas.has(o.id);
-        const esSug = (o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real')) === 'sugerencia';
-        const badgeOrigen = esSug
-          ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
-          : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
-
-        return `
-          <article class="rounded-2xl border ${isSel ? 'border-radar-cyan bg-sky-50/40' : 'border-slate-200 bg-white'} p-4 shadow-sm space-y-3 flex flex-col justify-between">
-            <div class="space-y-2">
-              <div class="flex items-start justify-between gap-2">
-                <div class="min-w-0">
-                  <p class="text-[11px] font-bold text-radar-cyan truncate">${escapeHTML(o.empresa)}</p>
-                  <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHTML(o.titulo)}</h3>
-                </div>
-                <span class="shrink-0 rounded-xl bg-radar-navy text-white px-2.5 py-1 text-xs font-extrabold">${Number(o.afinidad || 0)}%</span>
-              </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
-                <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHTML(o.ubicacion)}</span>
-                <span class="rounded-full bg-sky-50 text-radar-navy border border-sky-200 px-2 py-0.5">${escapeHTML(o.area)}</span>
-                <span class="rounded-full border px-2 py-0.5 ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia || 'Medio')}</span>
-                ${badgeOrigen}
-              </div>
-              <p class="text-xs font-bold text-slate-700">${fmtEuro(o.salIni)} <span class="text-slate-400 font-normal">→</span> ${fmtEuro(o.salSen)} <span class="text-[10px] text-slate-400 font-normal">/año</span></p>
-            </div>
-            <div class="pt-2 border-t border-slate-100 space-y-2">
-              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-                <label class="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer">
-                  <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSeleccionOferta('${escapeJS(o.id)}')" class="rounded border-slate-300" />
-                  Seleccionar
-                </label>
-                <div class="flex flex-wrap items-center gap-1.5">
-                  <button type="button" onclick="toggleCompararOferta('${escapeJS(o.id)}')" class="rounded-lg border px-2 py-1 font-bold ${isCmp ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'}">
-                    ${isCmp ? 'En comparador' : 'Comparar'}
-                  </button>
-                  <button type="button" onclick="usarOfertaEnCarta('${escapeJS(o.id)}')" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-radar-navy border border-sky-200 px-2 py-1 font-bold">Carta</button>
-                  ${esURLSegura(o.url) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-1 font-bold">${esSug ? 'Buscar' : 'Abrir'}</a>` : ''}
-                </div>
-              </div>
-              <div class="flex flex-col sm:flex-row gap-2">
-                <select onchange="actualizarEstadoOferta('${escapeJS(o.id)}', this.value)" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold">
-                  ${['Sin aplicar', 'Guardada', 'Enviada', 'Entrevista', 'Descartada'].map(s => `<option value="${s}" ${stObj.estado === s ? 'selected' : ''}>${s}</option>`).join('')}
-                </select>
-                <input type="text" value="${escapeHTML(stObj.nota || '')}" oninput="actualizarNotaOferta('${escapeJS(o.id)}', this.value)" placeholder="Nota privada..." class="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]" />
-              </div>
-            </div>
-          </article>
-        `;
-      }).join('');
-    }
-
-    function renderProyeccion() {
-      const bars = document.getElementById('projection-bars');
-      const tbody = document.getElementById('projection-table-body');
-      const selArea = (document.getElementById('proj-area-filter') && document.getElementById('proj-area-filter').value) || '';
-      const sortProj = (document.getElementById('proj-sort') && document.getElementById('proj-sort').value) || 'growth';
-      const areas = Object.keys(PROYECCION_POR_AREA || {});
-
-      if (!areas.length) {
-        if (bars) bars.innerHTML = '<div class="sm:col-span-2 lg:col-span-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Sin áreas activas todavía. Carga tu CV o recarga <code>ofertas.json</code> para ver la proyección salarial.</div>';
-        if (tbody) tbody.innerHTML = '';
-        return;
-      }
-
-      const lista = (selArea ? areas.filter(a => a === selArea) : areas.slice()).sort((a, b) => {
-        const pa = PROYECCION_POR_AREA[a];
-        const pb = PROYECCION_POR_AREA[b];
-        if (sortProj === 'senior') return Number(pb.senior || 0) - Number(pa.senior || 0);
-        if (sortProj === 'initial') return Number(pb.inicial || 0) - Number(pa.inicial || 0);
-        const ga = (pa.senior - pa.inicial) / Math.max(1, pa.inicial);
-        const gb = (pb.senior - pb.inicial) / Math.max(1, pb.inicial);
-        return gb - ga;
-      });
-
-      const maxSen = Math.max(...lista.map(a => Number(PROYECCION_POR_AREA[a].senior || 0)), 1);
-
-      if (bars) {
-        bars.innerHTML = lista.slice(0, 5).map(a => {
-          const p = PROYECCION_POR_AREA[a];
-          const pct = Math.max(12, Math.round((Number(p.senior || 0) / maxSen) * 100));
-          const growth = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
-          return `
-            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
-              <p class="text-[11px] font-extrabold text-slate-800 truncate" title="${escapeHTML(a)}">${escapeHTML(a)}</p>
-              <p class="text-sm font-extrabold text-radar-navy">${fmtEuro(p.senior)}</p>
-              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-gradient-to-r from-radar-navy to-radar-cyan rounded-full" style="width:${pct}%"></div></div>
-              <p class="text-[10px] font-bold text-emerald-700">+${growth}% potencial</p>
-            </div>
-          `;
-        }).join('');
-      }
-
-      if (tbody) {
-        tbody.innerHTML = lista.map(a => {
-          const p = PROYECCION_POR_AREA[a];
-          return `
-            <tr class="hover:bg-slate-50">
-              <td class="py-2 pr-3 font-extrabold text-slate-800">${escapeHTML(a)}</td>
-              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.inicial)}</td>
-              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.medio)}</td>
-              <td class="py-2 pr-3 font-extrabold text-radar-navy">${fmtEuro(p.senior)}</td>
-              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.vector || '')}</td>
-              <td class="py-2 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${escapeHTML(p.iaNivel || 'Medio')}</span></td>
-              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.estudios || '')}${p.cert ? ' · ' + escapeHTML(p.cert) : ''}</td>
-            </tr>
-          `;
-        }).join('');
-      }
-    }
-
-    function aplicarFiltrosYRender() {
-      renderFiltros();
-      renderMapaLocalidades();
-      renderOfertas();
-      renderProyeccion();
-    }
-
-    function reconstruirContextoDinamico() {
-      const areas = {};
-      OFERTAS_RADAR.forEach(o => {
-        const area = o.area || 'General';
-        if (!areas[area]) {
-          const base = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General'];
-          areas[area] = { ...base };
-        }
-      });
-      if (!Object.keys(areas).length) {
-        Object.keys(CATALOGO_AREAS_BASE).forEach(k => { areas[k] = { ...CATALOGO_AREAS_BASE[k] }; });
-      }
-      PROYECCION_POR_AREA = areas;
-
-      const projSel = document.getElementById('proj-area-filter');
-      if (projSel) {
-        const prev = projSel.value;
-        projSel.innerHTML = '<option value="">Todas las áreas</option>' +
-          Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
-        projSel.value = prev;
-      }
-    }
-
-    function generarOfertasDesdeCVYProvincias() {
-      if (modoSinCVActivo) return;
-      if (!aptitudesCV.length && !((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim()) return;
-      const provs = obtenerProvinciasSeleccionadas();
-      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
-      const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
-      provs.slice(0, 3).forEach((prov, idx) => {
-        const id = `cv-sug-${idx}-${prov.toLowerCase().replace(/[^a-z0-9]+/g, '')}`;
-        if (existentes.has(id)) return;
-        const portales = construirPortalesPorQuery(q, prov);
-        OFERTAS_RADAR.push({
-          id,
-          tipo: 'sugerencia',
-          empresa: 'Búsqueda abierta en portales',
-          titulo: `Ofertas para: ${q.slice(0, 60)}`,
-          ubicacion: prov,
-          area: 'General',
-          nivel: 'FP / Técnico',
-          afinidad: 80,
-          salIni: 22000,
-          salSen: 38000,
-          ia: 'Medio',
-          url: portales[0] ? portales[0].url : ''
-        });
-      });
-    }
-
-    async function cargarFeedAutomaticoAsync(forzado) {
+    async function cargarFeedAutomatico(forzado) {
       const qVal = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim();
       const hayContexto = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qVal;
       if (!forzado && (modoSinCVActivo || !hayContexto)) return;
       if (forzado) mostrarToast('Recargando ofertas.json…');
-      const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        let res = await fetch('ofertas.json?t=' + Date.now(), { cache: 'no-store', signal: controller.signal });
-        if (!res.ok) res = await fetch('./ofertas.json?t=' + Date.now(), { cache: 'no-store', signal: controller.signal });
-        clearTimeout(timer);
+        const res = await fetch('ofertas.json?t=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) {
           if (forzado) mostrarToast(`No se pudo leer ofertas.json (HTTP ${res.status})`);
           return;
         }
-        const text = await res.text();
-        let data;
-        try {
-          data = JSON.parse(text);
-        } catch (parseErr) {
-          if (forzado) mostrarToast('Error de sintaxis en ofertas.json');
-          return;
-        }
-        if (!data || !Array.isArray(data.ofertas)) {
-          if (forzado) mostrarToast('ofertas.json no tiene un array válido de ofertas');
-          return;
-        }
+        const data = await res.json();
+        if (!data || !Array.isArray(data.ofertas)) return;
         const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
         let nuevas = 0;
         data.ofertas.forEach((raw, idx) => {
@@ -1210,7 +844,6 @@
           existentes.add(id);
           nuevas++;
         });
-        recalcularAfinidadSegunCV();
         reconstruirContextoDinamico();
         const srcLbl = document.getElementById('offers-source-label');
         if (srcLbl) srcLbl.textContent = `Feed activo: ${OFERTAS_RADAR.length} ofertas (${data.origen || 'ofertas.json'}).`;
@@ -1220,14 +853,24 @@
         aplicarFiltrosYRender();
         if (forzado) mostrarToast(nuevas > 0 ? `Cargadas ${nuevas} ofertas nuevas` : 'ofertas.json ya está al día');
       } catch (e) {
-        clearTimeout(timer);
-        if (forzado) mostrarToast(e.name === 'AbortError' ? 'Timeout al leer ofertas.json' : 'No se pudo cargar ofertas.json');
+        if (forzado) mostrarToast('Error al cargar ofertas.json');
       }
     }
 
-    function cargarFeedAutomatico(forzado) {
-      modoSinCVActivo = false;
-      cargarFeedAutomaticoAsync(forzado);
+    function reconstruirContextoDinamico() {
+      const areas = {};
+      OFERTAS_RADAR.forEach(o => {
+        const area = o.area || 'General';
+        if (!areas[area]) areas[area] = { ...(CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General']) };
+      });
+      PROYECCION_POR_AREA = Object.keys(areas).length ? areas : { ...CATALOGO_AREAS_BASE };
+      const projSel = document.getElementById('proj-area-filter');
+      if (projSel) {
+        const prev = projSel.value;
+        projSel.innerHTML = '<option value="">Todas las áreas</option>' +
+          Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+        projSel.value = prev;
+      }
     }
 
     function actualizarKPIs() {
@@ -1265,13 +908,10 @@
       `).join('');
     }
 
-    let tabTrayectoria = 'exp';
     function cambiarTabTrayectoria(tab) {
       tabTrayectoria = tab === 'edu' ? 'edu' : 'exp';
-      const bExp = document.getElementById('tab-exp');
-      const bEdu = document.getElementById('tab-edu');
-      if (bExp) bExp.className = tabTrayectoria === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
-      if (bEdu) bEdu.className = tabTrayectoria === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
+      document.getElementById('tab-exp').className = tabTrayectoria === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
+      document.getElementById('tab-edu').className = tabTrayectoria === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 hover:text-slate-900 px-3 py-1';
       renderTrayectoria();
     }
 
@@ -1302,14 +942,8 @@
         if (iaFil && o.ia !== iaFil) return false;
         const tipo = o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
         if (origenFil !== 'todas' && tipo !== origenFil) return false;
-        if (onlyTracked) {
-          const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
-          if (st === 'Sin aplicar') return false;
-        }
-        if (q) {
-          const hay = `${o.titulo} ${o.empresa} ${o.area} ${o.ubicacion}`.toLowerCase();
-          if (!hay.includes(q)) return false;
-        }
+        if (onlyTracked && ((trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar') === 'Sin aplicar') return false;
+        if (q && !`${o.titulo} ${o.empresa} ${o.area} ${o.ubicacion}`.toLowerCase().includes(q)) return false;
         return true;
       });
     }
@@ -1330,8 +964,7 @@
       const renderGrupo = (id, tipo, vals) => {
         const el = document.getElementById(id);
         if (!el) return;
-        const uniq = Array.from(new Set(vals.filter(Boolean))).slice(0, 12);
-        el.innerHTML = uniq.map(v => {
+        el.innerHTML = Array.from(new Set(vals.filter(Boolean))).slice(0, 12).map(v => {
           const active = filtrosActivos[tipo] === v;
           return `<button type="button" onclick="toggleFiltro('${tipo}','${escapeJS(v)}')" class="rounded-full border px-2 py-0.5 font-semibold ${active ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50'}">${escapeHTML(v)}</button>`;
         }).join('');
@@ -1352,6 +985,7 @@
       }
       if (empty) empty.classList.add('hidden');
       if (cont) cont.classList.remove('hidden');
+      construirSVG50Provincias();
 
       const counts = {};
       OFERTAS_RADAR.forEach(o => {
@@ -1365,16 +999,15 @@
         const active = filtrosActivos.ubicacion === p;
         poly.setAttribute('fill', active ? '#00425A' : (n > 0 ? '#bae6fd' : '#f1f5f9'));
         poly.setAttribute('stroke', active ? '#00A3E0' : (n > 0 ? '#0284c7' : '#cbd5e1'));
-        poly.style.cursor = n > 0 ? 'pointer' : 'default';
-        poly.onclick = n > 0 ? () => toggleFiltro('ubicacion', p) : null;
       });
 
       document.querySelectorAll('[data-prov-label]').forEach(lbl => {
         const p = lbl.getAttribute('data-prov-label');
         const n = counts[p] || 0;
         const active = filtrosActivos.ubicacion === p;
+        const cfg = MAPA_50_PROVINCIAS[p];
         lbl.setAttribute('fill', active ? '#ffffff' : (n > 0 ? '#0c4a6e' : '#475569'));
-        lbl.textContent = n > 0 ? `${p.toUpperCase()} (${n})` : p.toUpperCase();
+        lbl.textContent = n > 0 ? `${cfg ? cfg.label : p.toUpperCase()} (${n})` : (cfg ? cfg.label : p.toUpperCase());
       });
 
       const grid = document.getElementById('spain-50-map-grid');
@@ -1388,24 +1021,136 @@
       const sum = document.getElementById('map-zone-summary');
       if (sum) {
         sum.innerHTML = `<p class="font-extrabold text-slate-900">Provincias activas (${Object.keys(counts).length})</p>` +
-          Object.entries(counts).slice(0, 8).map(([p, n]) => `<div class="flex justify-between"><span>${escapeHTML(p)}</span><strong>${n}</strong></div>`).join('');
+          Object.entries(counts).slice(0, 10).map(([p, n]) => `<div class="flex justify-between"><span>${escapeHTML(p)}</span><strong>${n}</strong></div>`).join('');
+      }
+    }
+
+    function renderOfertas() {
+      const list = document.getElementById('offers-list');
+      if (!list) return;
+      const chipsBox = document.getElementById('active-filter-chips');
+      if (chipsBox) {
+        chipsBox.innerHTML = Object.entries(filtrosActivos).filter(([, v]) => !!v).map(([k, v]) =>
+          `<button type="button" onclick="toggleFiltro('${k}','${escapeJS(v)}')" class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(k)}: ${escapeHTML(v)} ×</button>`
+        ).join('');
+      }
+
+      const sortVal = (document.getElementById('offer-sort-select') && document.getElementById('offer-sort-select').value) || 'afinidad';
+      const filtradas = obtenerOfertasFiltradas().sort((a, b) => {
+        if (sortVal === 'sal_ini') return Number(b.salIni || 0) - Number(a.salIni || 0);
+        if (sortVal === 'sal_sen') return Number(b.salSen || 0) - Number(a.salSen || 0);
+        if (sortVal === 'ia_menor') return pesoIA(a.ia) - pesoIA(b.ia);
+        return Number(b.afinidad || 0) - Number(a.afinidad || 0);
+      });
+
+      document.getElementById('offers-count').textContent = String(filtradas.length);
+      if (!filtradas.length) {
+        list.innerHTML = '<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas que coincidan con los filtros actuales. Pulsa <strong>Recargar ofertas.json</strong> o ajusta los filtros.</div>';
+        return;
+      }
+
+      list.innerHTML = filtradas.map(o => {
+        const stObj = trackerState[o.id] || { estado: 'Sin aplicar', nota: '' };
+        const isCmp = ofertasComparar.has(o.id);
+        return `
+          <article class="rounded-2xl border border-slate-200 bg-white p-4 shadow-sm space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-radar-cyan truncate">${escapeHTML(o.empresa)}</p>
+                  <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHTML(o.titulo)}</h3>
+                </div>
+                <span class="shrink-0 rounded-xl bg-radar-navy text-white px-2.5 py-1 text-xs font-extrabold">${Number(o.afinidad || 0)}%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHTML(o.ubicacion)}</span>
+                <span class="rounded-full bg-sky-50 text-radar-navy border border-sky-200 px-2 py-0.5">${escapeHTML(o.area)}</span>
+                <span class="rounded-full border px-2 py-0.5 ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia || 'Medio')}</span>
+              </div>
+              <p class="text-xs font-bold text-slate-700">${fmtEuro(o.salIni)} <span class="text-slate-400 font-normal">→</span> ${fmtEuro(o.salSen)} <span class="text-[10px] text-slate-400 font-normal">/año</span></p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex flex-wrap items-center justify-end gap-1.5 text-[11px]">
+                <button type="button" onclick="toggleCompararOferta('${escapeJS(o.id)}')" class="rounded-lg border px-2 py-1 font-bold ${isCmp ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'}">
+                  ${isCmp ? 'En comparador' : 'Comparar'}
+                </button>
+                <button type="button" onclick="usarOfertaEnCarta('${escapeJS(o.id)}')" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-radar-navy border border-sky-200 px-2 py-1 font-bold">Carta</button>
+                ${esURLSegura(o.url) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-1 font-bold">Abrir</a>` : ''}
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select onchange="actualizarEstadoOferta('${escapeJS(o.id)}', this.value)" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold">
+                  ${['Sin aplicar', 'Guardada', 'Enviada', 'Entrevista', 'Descartada'].map(s => `<option value="${s}" ${stObj.estado === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+                <input type="text" value="${escapeHTML(stObj.nota || '')}" oninput="actualizarNotaOferta('${escapeJS(o.id)}', this.value)" placeholder="Nota privada..." class="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]" />
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function renderProyeccion() {
+      const bars = document.getElementById('projection-bars');
+      const tbody = document.getElementById('projection-table-body');
+      const selArea = (document.getElementById('proj-area-filter') && document.getElementById('proj-area-filter').value) || '';
+      const sortProj = (document.getElementById('proj-sort') && document.getElementById('proj-sort').value) || 'growth';
+      const areas = Object.keys(PROYECCION_POR_AREA || {});
+      if (!areas.length) {
+        if (bars) bars.innerHTML = '<div class="sm:col-span-2 lg:col-span-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Sin áreas activas todavía. Carga tu CV o recarga <code>ofertas.json</code> para ver la proyección salarial.</div>';
+        if (tbody) tbody.innerHTML = '';
+        return;
+      }
+      const lista = (selArea ? areas.filter(a => a === selArea) : areas.slice()).sort((a, b) => {
+        const pa = PROYECCION_POR_AREA[a], pb = PROYECCION_POR_AREA[b];
+        if (sortProj === 'senior') return pb.senior - pa.senior;
+        if (sortProj === 'initial') return pb.inicial - pa.inicial;
+        return ((pb.senior - pb.inicial) / Math.max(1, pb.inicial)) - ((pa.senior - pa.inicial) / Math.max(1, pa.inicial));
+      });
+      const maxSen = Math.max(...lista.map(a => Number(PROYECCION_POR_AREA[a].senior || 0)), 1);
+      if (bars) {
+        bars.innerHTML = lista.slice(0, 5).map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          const pct = Math.max(12, Math.round((p.senior / maxSen) * 100));
+          const growth = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+              <p class="text-[11px] font-extrabold text-slate-800 truncate">${escapeHTML(a)}</p>
+              <p class="text-sm font-extrabold text-radar-navy">${fmtEuro(p.senior)}</p>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-gradient-to-r from-radar-navy to-radar-cyan rounded-full" style="width:${pct}%"></div></div>
+              <p class="text-[10px] font-bold text-emerald-700">+${growth}% potencial</p>
+            </div>
+          `;
+        }).join('');
+      }
+      if (tbody) {
+        tbody.innerHTML = lista.map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 pr-3 font-extrabold text-slate-800">${escapeHTML(a)}</td>
+              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.inicial)}</td>
+              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.medio)}</td>
+              <td class="py-2 pr-3 font-extrabold text-radar-navy">${fmtEuro(p.senior)}</td>
+              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.vector || '')}</td>
+              <td class="py-2 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${escapeHTML(p.iaNivel || 'Medio')}</span></td>
+              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.estudios || '')}${p.cert ? ' · ' + escapeHTML(p.cert) : ''}</td>
+            </tr>
+          `;
+        }).join('');
       }
     }
 
     function actualizarResumenTracker() {
       const vals = Object.values(trackerState || {});
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = String(v); };
-      setTxt('trk-guardadas', vals.filter(v => v.estado === 'Guardada').length);
-      setTxt('trk-enviadas', vals.filter(v => v.estado === 'Enviada').length);
-      setTxt('trk-entrevistas', vals.filter(v => v.estado === 'Entrevista').length);
+      document.getElementById('trk-guardadas').textContent = String(vals.filter(v => v.estado === 'Guardada').length);
+      document.getElementById('trk-enviadas').textContent = String(vals.filter(v => v.estado === 'Enviada').length);
+      document.getElementById('trk-entrevistas').textContent = String(vals.filter(v => v.estado === 'Entrevista').length);
     }
-
     function actualizarEstadoOferta(id, estado) {
       trackerState[id] = { ...(trackerState[id] || {}), estado };
       try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
       actualizarResumenTracker();
     }
-
     function actualizarNotaOferta(id, nota) {
       trackerState[id] = { ...(trackerState[id] || {}), nota };
       try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
@@ -1418,26 +1163,21 @@
         ofertasComparar.add(id);
       }
       try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(Array.from(ofertasComparar))); } catch (e) {}
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
+      document.getElementById('compare-count').textContent = String(ofertasComparar.size);
       renderOfertas();
     }
-
     function abrirModalComparador() {
       const modal = document.getElementById('compare-modal');
       const body = document.getElementById('compare-body');
-      if (!modal || !body) return;
       const items = OFERTAS_RADAR.filter(o => ofertasComparar.has(o.id));
       body.innerHTML = items.length
         ? items.map(o => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5"><p class="text-[11px] font-bold text-radar-cyan">${escapeHTML(o.empresa)}</p><p class="font-extrabold text-slate-900">${escapeHTML(o.titulo)}</p><p>${escapeHTML(o.ubicacion)} · ${escapeHTML(o.area)}</p><p class="font-bold">${fmtEuro(o.salIni)} → ${fmtEuro(o.salSen)}</p><p>Afinidad: <strong>${Number(o.afinidad || 0)}%</strong> · IA: ${escapeHTML(o.ia)}</p></div>`).join('')
         : '<div class="md:col-span-3 text-center text-slate-500 p-6">Selecciona hasta 3 ofertas para compararlas.</div>';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      modal.classList.remove('hidden'); modal.classList.add('flex');
     }
-
     function cerrarModalComparador() {
       const modal = document.getElementById('compare-modal');
-      if (modal) { modal.classList.add('hidden'); modal.classList.remove('flex'); }
+      modal.classList.add('hidden'); modal.classList.remove('flex');
     }
 
     function poblarSelectorCarta() {
@@ -1448,124 +1188,38 @@
         OFERTAS_RADAR.map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.empresa)} — ${escapeHTML(o.titulo)}</option>`).join('');
       if (prev) sel.value = prev;
     }
-
-    function guardarContactoCarta() {
-      contactoCV = {
-        nombre: ((document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '').trim(),
-        email: ((document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '').trim(),
-        telefono: ((document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || '').trim()
-      };
-    }
-
-    function rellenarCartaDesdeCV(avisar) {
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      setVal('candidate-name', contactoCV.nombre || '');
-      setVal('candidate-email', contactoCV.email || '');
-      setVal('candidate-phone', contactoCV.telefono || '');
-      generarCarta();
-      if (avisar) mostrarToast('Carta actualizada desde tu CV');
-    }
-
     function cambiarTonoCarta(tono) {
       tonoCarta = tono === 'directo' ? 'directo' : 'formal';
-      const bf = document.getElementById('tone-formal');
-      const bd = document.getElementById('tone-directo');
-      if (bf) bf.className = tonoCarta === 'formal' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
-      if (bd) bd.className = tonoCarta === 'directo' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+      document.getElementById('tone-formal').className = tonoCarta === 'formal' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+      document.getElementById('tone-directo').className = tonoCarta === 'directo' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
       generarCarta();
     }
-
     function usarOfertaEnCarta(id) {
       const sel = document.getElementById('offer-select');
       if (sel) sel.value = id;
       generarCarta();
-      const carta = document.getElementById('carta');
-      if (carta) carta.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById('carta').scrollIntoView({ behavior: 'smooth' });
     }
-
     function generarCarta() {
       const ta = document.getElementById('cover-letter-text');
       if (!ta) return;
       const selId = (document.getElementById('offer-select') && document.getElementById('offer-select').value) || '';
       const oferta = OFERTAS_RADAR.find(o => o.id === selId) || { empresa: 'la empresa', titulo: ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'el puesto' };
-      const nombre = ((document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '').trim() || '[Tu Nombre]';
-      const email = ((document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '').trim() || '[Tu Correo]';
-      const tel = ((document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || '').trim() || '[Tu Teléfono]';
-      const skillsTxt = aptitudesCV.slice(0, 6).map(a => formatearTerminoConSignificado(a.nombre)).join(', ');
+      const nombre = (document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre]';
+      const email = (document.getElementById('candidate-email').value || '').trim() || '[Tu Correo]';
+      const tel = (document.getElementById('candidate-phone').value || '').trim() || '[Tu Teléfono]';
+      const skillsTxt = aptitudesCV.slice(0, 4).map(a => a.nombre).join(', ');
+      const expTxt = (trayectoriaCV.exp && trayectoriaCV.exp[0]) ? ` En mi trayectoria reciente destaco: ${trayectoriaCV.exp[0]}.` : '';
       ta.value = tonoCarta === 'directo'
-        ? `Hola equipo de ${oferta.empresa},\n\nMe presento para la posición de ${oferta.titulo}. Aporto experiencia y competencias en ${skillsTxt || 'el área solicitada'}.\n\nQuedo a vuestra disposición para ampliar cualquier detalle.\n\nUn saludo,\n${nombre} · ${email} · ${tel}`
-        : `Estimado equipo de selección de ${oferta.empresa},\n\nPor la presente presento mi candidatura para el puesto de ${oferta.titulo}. Cuento con conocimientos clave en ${skillsTxt || 'las áreas requeridas'} y gran motivación para aportar valor desde el primer día.\n\nAgradezco de antemano su atención y quedo a su disposición para una entrevista.\n\nAtentamente,\n${nombre}\n${email} | ${tel}`;
-    }
-
-    function restaurarBusquedaPerfilBase() {
-      [
-        STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces',
-        'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp',
-        'radar_cv_edu', 'radar_cv_updated_at', 'radar_cv_candidate_name',
-        'radar_cv_candidate_email', 'radar_cv_candidate_phone',
-        'radar_empleo_tracker', 'radar_empleo_comparar'
-      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-      aptitudesCV = [];
-      trayectoriaCV = { exp: [], edu: [] };
-      contactoCV = { nombre: '', email: '', telefono: '' };
-      OFERTAS_RADAR = [];
-      PROYECCION_POR_AREA = {};
-      trackerState = {};
-      ofertasComparar.clear();
-      ofertasSeleccionadas.clear();
-      modoSinCVActivo = true;
-
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      setVal('cv-query-input', '');
-      setVal('cv-file-input', '');
-      setVal('candidate-name', '');
-      setVal('candidate-email', '');
-      setVal('candidate-phone', '');
-      setVal('cover-letter-text', '');
-      setVal('offer-search', '');
-
-      document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => { c.checked = c.value === 'España'; });
-      const res = document.getElementById('cv-analysis-result');
-      if (res) res.classList.add('hidden');
-      const hero = document.getElementById('perfil-candidato-resumen');
-      if (hero) hero.innerHTML = 'Personalizado automáticamente con el CV subido en tu navegador. Edita el puesto o la provincia en cualquier momento y lanza búsquedas en <strong>17 portales de empleo</strong>.';
-
-      actualizarPortalesDesdeInputs();
-      actualizarKPIs();
-      renderAptitudes();
-      renderTrayectoria();
-      actualizarResumenTracker();
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = '0';
-      aplicarFiltrosYRender();
-      mostrarToast('CV y datos locales limpiados');
-    }
-
-    function descargarOfertasSegunCV(formato) {
-      const filtradas = obtenerOfertasFiltradas();
-      if (!filtradas.length) { mostrarToast('No hay ofertas para descargar'); return; }
-      const contenido = formato === 'csv'
-        ? ['Empresa;Titulo;Ubicacion;Area;Afinidad;SalIni;SalSen;URL', ...filtradas.map(o => `${o.empresa};${o.titulo};${o.ubicacion};${o.area};${o.afinidad};${o.salIni};${o.salSen};${o.url}`)].join('\n')
-        : JSON.stringify({ exportado_en: new Date().toISOString(), ofertas: filtradas }, null, 2);
-      const blob = new Blob([contenido], { type: formato === 'csv' ? 'text/csv;charset=utf-8' : 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `ofertas_cv.${formato === 'csv' ? 'csv' : 'json'}`;
-      a.click();
-      URL.revokeObjectURL(url);
+        ? `Hola equipo de ${oferta.empresa},\n\nMe presento para la posición de ${oferta.titulo}. Aporto competencias en ${skillsTxt || 'el área solicitada'}.${expTxt}\n\nQuedo a vuestra disposición para ampliar cualquier detalle.\n\nUn saludo,\n${nombre} · ${email} · ${tel}`
+        : `Estimado equipo de selección de ${oferta.empresa},\n\nPor la presente presento mi candidatura para el puesto de ${oferta.titulo}. Cuento con conocimientos clave en ${skillsTxt || 'las áreas requeridas'}.${expTxt}\n\nAgradezco de antemano su atención y quedo a su disposición para una entrevista.\n\nAtentamente,\n${nombre}\n${email} | ${tel}`;
     }
 
     function exportarTrackerJSON() {
       const blob = new Blob([JSON.stringify({ tracker: trackerState, comparar: Array.from(ofertasComparar) }, null, 2)], { type: 'application/json;charset=utf-8' });
       const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'tracker_radar_empleo.json';
-      a.click();
-      URL.revokeObjectURL(url);
+      const a = document.createElement('a'); a.href = url; a.download = 'tracker_radar_empleo.json'; a.click(); URL.revokeObjectURL(url);
     }
-
     function importarTrackerJSON(input) {
       const file = input && input.files && input.files[0];
       if (!file) return;
@@ -1588,122 +1242,32 @@
       input.value = '';
     }
 
-    function exportarPerfilJSON() {
-      guardarContactoCarta();
-      const payload = { version: 1, exportado_en: new Date().toISOString(), contacto: contactoCV, aptitudes: aptitudesCV, trayectoria: trayectoriaCV, provincias: obtenerProvinciasSeleccionadas(), query: (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '' };
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = 'perfil_radar_empleo.json';
-      a.click();
-      URL.revokeObjectURL(url);
-    }
-
-    function importarPerfilJSON(input) {
-      const file = input && input.files && input.files[0];
-      if (!file) return;
-      const r = new FileReader();
-      r.onload = e => {
-        try {
-          const d = JSON.parse(e.target.result);
-          if (d.contacto) contactoCV = d.contacto;
-          if (Array.isArray(d.aptitudes)) aptitudesCV = d.aptitudes;
-          if (d.trayectoria) trayectoriaCV = d.trayectoria;
-          if (d.query) { const q = document.getElementById('cv-query-input'); if (q) q.value = d.query; }
-          actualizarPortalesDesdeInputs();
-          renderAptitudes();
-          renderTrayectoria();
-          rellenarCartaDesdeCV(false);
-          aplicarFiltrosYRender();
-          mostrarToast('Perfil importado correctamente');
-        } catch (err) {
-          mostrarToast('JSON de perfil no válido');
-        }
-      };
-      r.readAsText(file);
-      input.value = '';
-    }
-
-    function abrirModalGHToken() { const m = document.getElementById('gh-token-modal'); if (m) { m.classList.remove('hidden'); m.classList.add('flex'); } }
-    function cerrarModalGHToken() { const m = document.getElementById('gh-token-modal'); if (m) { m.classList.add('hidden'); m.classList.remove('flex'); } }
-    function ocultarBannerWorkflow() { const b = document.getElementById('gh-workflow-banner'); if (b) b.classList.add('hidden'); }
-    function borrarTokenGitHub() { localStorage.removeItem('radar_github_pat_local'); mostrarToast('Token borrado'); cerrarModalGHToken(); }
-    function guardarTokenYEjecutar() {
-      const t = ((document.getElementById('gh-token-input') && document.getElementById('gh-token-input').value) || '').trim();
-      if (!t) { mostrarToast('Introduce un token válido'); return; }
-      localStorage.setItem('radar_github_pat_local', t);
-      cerrarModalGHToken();
-      ejecutarWorkflowGitHub();
-    }
-    async function ejecutarWorkflowGitHub() {
-      const token = (localStorage.getItem('radar_github_pat_local') || '').trim();
-      if (!token) { abrirModalGHToken(); return; }
-      const banner = document.getElementById('gh-workflow-banner');
-      if (banner) banner.classList.remove('hidden');
-      try {
-        const res = await fetch('https://api.github.com/repos/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml/dispatches', {
-          method: 'POST',
-          headers: { 'Accept': 'application/vnd.github+json', 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ref: 'main' })
-        });
-        const act = document.getElementById('gh-wf-actions');
-        const txt = document.getElementById('gh-wf-text');
-        const ttl = document.getElementById('gh-wf-title');
-        if (res.ok || res.status === 204) {
-          if (ttl) ttl.textContent = 'Workflow lanzado en main';
-          if (txt) txt.textContent = 'Se está ejecutando actualizar_ofertas.yml. En unos segundos pulsa Recargar ofertas.json.';
-          if (act) act.classList.remove('hidden');
-        } else {
-          if (ttl) ttl.textContent = `Error HTTP ${res.status}`;
-          if (txt) txt.textContent = 'Revisa que el token tenga permiso Actions: Read and write.';
-          if (act) act.classList.remove('hidden');
-        }
-      } catch (e) {
-        mostrarToast('Error de red al conectar con GitHub');
-      }
-    }
-
-    function ocultarOverlayCarga() {
-      const ov = document.getElementById('dossier-loading-overlay');
-      if (ov) ov.classList.add('hidden');
+    function aplicarFiltrosYRender() {
+      renderFiltros();
+      renderMapaLocalidades();
+      renderOfertas();
+      renderProyeccion();
     }
 
     async function iniciarDossier() {
-      if (dossierIniciado) return;
-      dossierIniciado = true;
-      const safetyTimer = setTimeout(ocultarOverlayCarga, 4500);
-      try {
-        renderizarCatalogoDossier();
-        poblarProvincias();
-        cargarParametrosDesdeInicio();
-        reconstruirContextoDinamico();
-        generarOfertasDesdeCVYProvincias();
-        await cargarFeedAutomaticoAsync(false);
-        actualizarKPIs();
-        renderAptitudes();
-        renderTrayectoria();
-        actualizarPortalesDesdeInputs();
-        poblarSelectorCarta();
-        rellenarCartaDesdeCV(false);
-        actualizarResumenTracker();
-        const cmpEl = document.getElementById('compare-count');
-        if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
-        aplicarFiltrosYRender();
-      } catch (e) {
-        console.error('Error al iniciar dossier:', e);
-      } finally {
-        clearTimeout(safetyTimer);
-        ocultarOverlayCarga();
-      }
+      poblarProvincias();
+      cargarContactoCandidato();
+      cargarParametrosDesdeInicio();
+      reconstruirContextoDinamico();
+      await cargarFeedAutomatico(false);
+      actualizarKPIs();
+      renderAptitudes();
+      renderTrayectoria();
+      actualizarPortalesDesdeInputs();
+      poblarSelectorCarta();
+      generarCarta();
+      actualizarResumenTracker();
+      document.getElementById('compare-count').textContent = String(ofertasComparar.size);
+      aplicarFiltrosYRender();
     }
 
-    if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', iniciarDossier);
-    } else {
-      iniciarDossier();
-    }
-    window.addEventListener('load', iniciarDossier);
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciarDossier);
+    else iniciarDossier();
   </script>
 </body>
 </html>
