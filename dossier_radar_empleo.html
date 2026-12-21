@@ -199,9 +199,9 @@
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
-          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
+          <button type="button" onclick="ejecutarWorkflowGitHub()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
-          </a>
+          </button>
         </div>
       </div>
       <div id="global-portals" class="flex flex-wrap gap-2"></div>
@@ -301,9 +301,9 @@
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 font-semibold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
-          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
+          <button type="button" onclick="ejecutarWorkflowGitHub()" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 font-semibold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
-          </a>
+          </button>
           <button type="button" onclick="exportarTrackerJSON()" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 px-2.5 py-1 font-semibold">Exportar JSON</button>
           <label class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 px-2.5 py-1 font-semibold cursor-pointer">
             Importar JSON
@@ -454,105 +454,74 @@
     </div>
   </div>
 
+  <!-- Modal Token GitHub Actions (100% local) -->
+  <div id="gh-token-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm p-4 items-center justify-center no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-brands fa-github text-indigo-700"></i> Conectar GitHub Actions (local)
+        </h3>
+        <button type="button" onclick="cerrarModalGHToken()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Para lanzar <code>actualizar_ofertas.yml</code> en <code>main</code> sin abrir GitHub, introduce un <strong>Personal Access Token (fine-grained)</strong> con permiso <strong>Actions: Read and write</strong> sobre <code>okaruka/RadarEmpleos</code>. Se guarda solo en este navegador (<code>localStorage</code>).
+      </p>
+      <input id="gh-token-input" type="password" placeholder="github_pat_..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono" />
+      <div class="flex items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="borrarTokenGitHub()" class="text-[11px] font-bold text-rose-600 hover:underline">Borrar token guardado</button>
+        <div class="flex gap-2">
+          <button type="button" onclick="cerrarModalGHToken()" class="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-1.5 text-xs font-bold">Cancelar</button>
+          <button type="button" onclick="guardarTokenYEjecutar()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-3.5 py-1.5 text-xs font-bold">Guardar y ejecutar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Aviso flotante de ejecución del workflow -->
+  <div id="gh-workflow-banner" class="fixed bottom-5 left-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-white border border-slate-700 shadow-2xl p-4 space-y-2 no-print">
+    <div class="flex items-start justify-between gap-3">
+      <div class="flex items-center gap-2.5">
+        <i id="gh-wf-icon" class="fa-solid fa-spinner fa-spin text-sky-400"></i>
+        <p id="gh-wf-title" class="text-xs font-extrabold">Ejecutando workflow en main…</p>
+      </div>
+      <button type="button" onclick="ocultarBannerWorkflow()" class="text-slate-400 hover:text-white text-xs"><i class="fa-solid fa-xmark"></i></button>
+    </div>
+    <p id="gh-wf-text" class="text-[11px] text-slate-300 leading-relaxed">Lanzando actualizar_ofertas.yml de forma transparente en GitHub.</p>
+    <div id="gh-wf-actions" class="hidden pt-1 flex items-center gap-2">
+      <button type="button" onclick="cargarFeedAutomatico(true); ocultarBannerWorkflow();" class="rounded-lg bg-sky-500 hover:bg-sky-400 text-slate-950 px-3 py-1 text-[11px] font-extrabold">
+        <i class="fa-solid fa-rotate mr-1"></i> Recargar ofertas.json
+      </button>
+      <button type="button" onclick="abrirModalGHToken()" class="rounded-lg bg-white/10 hover:bg-white/20 text-white px-2.5 py-1 text-[11px] font-bold">Token</button>
+    </div>
+  </div>
+
   <script>
     const STORAGE_PERFIL_CV = 'radar_empleo_perfil_cv_v1';
-
-    const PROVINCIAS = [
-      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
-      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real',
-      'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva',
-      'Huesca', 'Illes Balears', 'Jaén', 'A Coruña', 'La Rioja', 'Las Palmas', 'León',
-      'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
-      'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria',
-      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora', 'Zaragoza',
-      'Ceuta', 'Melilla'
+    const PROVINCIAS_ES = [
+      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Illes Balears',
+      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real', 'Córdoba',
+      'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva', 'Huesca',
+      'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
+      'Ourense', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife',
+      'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid',
+      'Vizcaya', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'
     ];
 
-    const ALIAS_PROVINCIAS = {
-      'la coruña': 'A Coruña',
-      'coruña': 'A Coruña',
-      'baleares': 'Illes Balears',
-      'islas baleares': 'Illes Balears',
-      'vizcaya': 'Vizcaya',
-      'bizkaia': 'Vizcaya',
-      'guipúzcoa': 'Guipúzcoa',
-      'gipuzkoa': 'Guipúzcoa',
-      'álava': 'Álava',
-      'araba': 'Álava',
-      'valdemoro': 'Madrid',
-      'aranjuez': 'Madrid',
-      'getafe': 'Madrid',
-      'tres cantos': 'Madrid',
-      'alcalá de henares': 'Madrid',
-      'torrejón de ardoz': 'Madrid',
-      'san fernando de henares': 'Madrid'
+    const CATALOGO_AREAS_BASE = {
+      'General': { inicial: 20000, medio: 26000, senior: 35000, vector: 'Polivalente', iaNivel: 'Medio', cert: 'Competencias digitales', estudios: 'FP / Grado' },
+      'Sistemas / ASIR': { inicial: 22500, medio: 31000, senior: 44000, vector: 'Cloud / DevOps', iaNivel: 'Medio', cert: 'RHCSA · AWS SAA', estudios: 'CFGS ASIR' },
+      'Ciberseguridad': { inicial: 24500, medio: 35000, senior: 52000, vector: 'SOC / GRC / Cloud', iaNivel: 'Bajo', cert: 'Security+ · eJPT · OSCP', estudios: 'ASIR + Ciberseguridad' },
+      'Desarrollo / Datos': { inicial: 24000, medio: 36000, senior: 55000, vector: 'Full-Stack / IA', iaNivel: 'Alto', cert: 'AZ-204 · AWS Dev', estudios: 'DAM / DAW / Ingeniería' },
+      'Electrónica / RF': { inicial: 22000, medio: 30000, senior: 43000, vector: 'Industria / Defensa', iaNivel: 'Bajo', cert: 'IPC-A-610 · PLC', estudios: 'Electrónica / Telecom' },
+      'Electricidad / Energía': { inicial: 22000, medio: 29500, senior: 41000, vector: 'Renovables / BESS', iaNivel: 'Bajo', cert: 'ENAE0108 · REBT', estudios: 'Instalaciones Eléctricas' },
+      'Sanidad y Salud': { inicial: 23000, medio: 30000, senior: 42000, vector: 'Clínico / Biotech', iaNivel: 'Bajo', cert: 'GMP · GDP', estudios: 'Enfermería / Farma' },
+      'Finanzas / Legal / RRHH': { inicial: 22000, medio: 31000, senior: 48000, vector: 'Compliance / FP&A', iaNivel: 'Alto', cert: 'IFRS · LOPDGDD', estudios: 'ADE / Derecho' },
+      'Marketing y Ventas': { inicial: 21000, medio: 29000, senior: 43000, vector: 'Growth / CRM', iaNivel: 'Alto', cert: 'GA4 · HubSpot', estudios: 'Marketing / Comercio' },
+      'Logística / Operaciones': { inicial: 21000, medio: 28000, senior: 39000, vector: 'Supply Chain', iaNivel: 'Medio', cert: 'SAP MM · Lean', estudios: 'Logística / Transporte' },
+      'Ingeniería / Industria': { inicial: 25000, medio: 35000, senior: 52000, vector: 'Calidad / Automatización', iaNivel: 'Bajo', cert: 'ISO 9001 · Six Sigma', estudios: 'Ingeniería Industrial' }
     };
 
-    const CATALOGO_AREAS_DOSSIER = {
-      'IT / Sistemas / Cloud': [
-        'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'GNU/Linux', 'Ubuntu', 'Debian', 'RHEL', 'Windows Server',
-        'Active Directory', 'Entra ID', 'PowerShell', 'Bash', 'DHCP', 'DNS', 'Squid', 'squidGuard',
-        'VMware', 'ESXi', 'Proxmox', 'Docker', 'Kubernetes', 'Terraform', 'Ansible', 'AWS', 'Azure', 'GCP', 'ITIL', 'Helpdesk'
-      ],
-      'Ciberseguridad / GRC': [
-        'SOC', 'SOC L1', 'SOC L2', 'SIEM', 'SOAR', 'EDR', 'XDR', 'Wazuh', 'Splunk', 'Microsoft Sentinel',
-        'Firewall', 'Fortinet', 'Palo Alto', 'Zero Trust', 'VPN', 'WireGuard', 'MITRE ATT&CK', 'OWASP',
-        'Bastionado', 'Hardening', 'ISO 27001', 'ENS', 'NIS2', 'DORA', 'RGPD', 'GDPR', 'OSCP', 'CISM', 'CISA'
-      ],
-      'Desarrollo / Datos / IA': [
-        '.NET', '.NET 8', 'C#', 'Entity Framework Core', 'Web API', 'SQL Server', 'PostgreSQL', 'MySQL', 'MongoDB', 'Redis',
-        'Python', 'FastAPI', 'Django', 'Pandas', 'PyTorch', 'LLM', 'RAG', 'Java', 'Spring Boot', 'TypeScript',
-        'React', 'Next.js', 'Ant Design', 'Angular', 'Node.js', 'Kafka', 'GitHub Actions', 'CI/CD'
-      ],
-      'Electrónica / Energía / Industria': [
-        'Fotovoltaica', 'ENAE0108', 'Huawei SUN2000', 'Smart Power Sensors', 'BESS', 'SCADA', 'Cuadros eléctricos',
-        'Cableado estructurado', 'REBT', 'Domótica', 'KNX', 'PLC', 'Siemens', 'TIA Portal', 'Modbus', 'PROFINET',
-        'RHX Plus', 'IPC-A-610', 'RF', 'GMAO', 'ISO 9001', 'ISO 45001', 'Lean', 'Six Sigma'
-      ],
-      'Sanidad / Farma / Biotech': [
-        'PIR', 'MIR', 'EIR', 'DUE', 'UCI', 'TCAE', 'Farmacovigilancia', 'GMP', 'GDP', 'AEMPS', 'APPCC',
-        'HPLC', 'PCR', 'Radiología', 'HL7', 'FHIR', 'ISO 13485', 'Biotech', 'Genómica'
-      ],
-      'Finanzas / Legal / RRHH': [
-        'PGC', 'NIIF', 'IFRS', 'ERP', 'SAP FI/CO', 'A3ERP', 'Sage', 'Auditoría', 'Controller', 'FP&A',
-        'EBITDA', 'SEPA', 'KYC', 'AML', 'Fiscalidad', 'IRPF', 'IVA', 'Laboral', 'Nóminas', 'Siltra', 'Compliance', 'LOPDGDD'
-      ],
-      'Logística / Compras / Supply': [
-        'Supply Chain', 'S&OP', 'SAP MM', 'WMS', 'SGA', 'TMS', 'MRP', 'JIT', 'FIFO', 'FEFO', 'RFID',
-        'Incoterms', 'Aduanas', 'OEA', 'Last Mile', '3PL', 'Picking', 'CAP', 'ADR', 'Procurement', 'RFP', 'RFQ'
-      ],
-      'Marketing / Ventas / Retail': [
-        'SEO', 'SEM', 'PPC', 'GA4', 'GTM', 'CRM', 'Salesforce', 'HubSpot', 'CRO', 'ROAS', 'CAC', 'LTV',
-        'Programmatic', 'E-commerce', 'Shopify', 'Key Account', 'B2B', 'SaaS', 'Customer Success', 'NPS'
-      ],
-      'Construcción / BIM / Arquitectura': [
-        'BIM', 'Revit', 'LOD 300', 'IFC', 'Navisworks', 'AutoCAD', 'Civil 3D', 'CYPE', 'Presto', 'CTE',
-        'Certificación energética', 'BREEAM', 'LEED', 'GIS', 'QGIS', 'LiDAR'
-      ],
-      'Educación / Hostelería / Turismo': [
-        'LOMLOE', 'FP Dual', 'Moodle', 'SCORM', 'LMS', 'Revenue Management', 'PMS', 'GDS', 'OTA', 'APPCC Cocina'
-      ],
-      'Empresas ES / Multinacionales': [
-        'Indra', 'Minsait', 'Grupo SIA', 'Indramind', 'GMV', 'Sener', 'Airbus', 'Thales', 'Navantia',
-        'Telefónica', 'Telefónica Tech', 'Mapfre', 'Santander', 'BBVA', 'CaixaBank', 'Repsol', 'Iberdrola',
-        'Endesa', 'Naturgy', 'Acciona', 'Ferrovial', 'ACS', 'Amadeus', 'Mercadona', 'Inditex', 'Capgemini', 'Accenture', 'NTT Data'
-      ]
-    };
-
-    const CATALOGO_DOSSIER_FLAT = (() => {
-      const out = [];
-      const seen = new Set();
-      Object.entries(CATALOGO_AREAS_DOSSIER).forEach(([area, list]) => {
-        list.forEach(term => {
-          const low = term.toLowerCase();
-          if (!seen.has(low)) { seen.add(low); out.push({ term, area }); }
-        });
-      });
-      return out;
-    })();
-    const DICCIONARIO_SKILLS_CV = CATALOGO_DOSSIER_FLAT.map(x => x.term);
-
-    const NOMENCLATURAS_DOSSIER = {
+    const NOMENCLATURAS_FULL = {
       'ASIR': 'Administración de Sistemas Informáticos en Red',
       'DAM': 'Desarrollo de Aplicaciones Multiplataforma',
       'DAW': 'Desarrollo de Aplicaciones Web',
@@ -561,1015 +530,462 @@
       'SIEM': 'Security Information and Event Management',
       'SOAR': 'Security Orchestration, Automation and Response',
       'EDR': 'Endpoint Detection and Response',
-      'XDR': 'Extended Detection and Response',
-      'IAM': 'Identity and Access Management',
-      'VPN': 'Virtual Private Network',
-      'WAF': 'Web Application Firewall',
-      'OWASP': 'Open Web Application Security Project',
-      'CVE': 'Common Vulnerabilities and Exposures',
-      'ENS': 'Esquema Nacional de Seguridad',
-      'NIS2': 'Directiva Europea de Seguridad de Redes y Sistemas',
-      'DORA': 'Digital Operational Resilience Act',
-      'RGPD': 'Reglamento General de Protección de Datos',
-      'GDPR': 'General Data Protection Regulation',
-      'LOPDGDD': 'Ley Orgánica de Protección de Datos y Garantía de los Derechos Digitales',
-      'ITIL': 'Information Technology Infrastructure Library',
       'DNS': 'Domain Name System',
       'DHCP': 'Dynamic Host Configuration Protocol',
-      'API': 'Application Programming Interface',
-      'REST': 'Representational State Transfer',
-      'LLM': 'Large Language Models',
-      'RAG': 'Retrieval-Augmented Generation',
+      'ENS': 'Esquema Nacional de Seguridad',
       'ENAE0108': 'Operaciones de montaje y mantenimiento de instalaciones solares fotovoltaicas',
-      'BESS': 'Battery Energy Storage Systems',
-      'SCADA': 'Supervisory Control and Data Acquisition',
       'REBT': 'Reglamento Electrotécnico para Baja Tensión',
       'PLC': 'Programmable Logic Controller',
-      'PRL': 'Prevención de Riesgos Laborales',
       'RF': 'Radiofrecuencia',
-      'GMAO': 'Gestión del Mantenimiento Asistido por Ordenador',
-      'GMP': 'Good Manufacturing Practices',
-      'GDP': 'Good Distribution Practices',
-      'HPLC': 'Cromatografía Líquida de Alta Resolución',
-      'PGC': 'Plan General Contable',
-      'IFRS': 'International Financial Reporting Standards',
-      'NIIF': 'Normas Internacionales de Información Financiera',
-      'ERP': 'Enterprise Resource Planning',
-      'WMS': 'Warehouse Management System',
-      'SGA': 'Sistema de Gestión de Almacén',
-      'SEO': 'Search Engine Optimization',
-      'SEM': 'Search Engine Marketing',
-      'CRM': 'Customer Relationship Management',
-      'BIM': 'Building Information Modeling',
       'IS': 'Ingeniería de Sistemas / ISO',
-      'AT': 'Alta Tensión',
-      'EMA': 'Agencia Europea de Medicamentos',
-      'ADR': 'Acuerdo Europeo sobre Transporte Internacional de Mercancías Peligrosas por Carretera'
+      'AT': 'Alta Tensión'
     };
 
-    const CATALOGO_AREAS_BASE = {
-      'Sistemas / ASIR': { inicial: 21500, medio: 29000, senior: 39000, vector: 'Cloud, Linux y automatización', iaNivel: 'Medio', cert: 'RHCSA, AZ-104', estudios: 'Especialización Cloud/DevOps' },
-      'Ciberseguridad': { inicial: 23500, medio: 33000, senior: 46000, vector: 'SOC, SIEM y respuesta a incidentes', iaNivel: 'Medio', cert: 'Security+, eJPT', estudios: 'Especialización Ciberseguridad' },
-      'Electrónica / RF': { inicial: 22000, medio: 30000, senior: 42000, vector: 'Pruebas RF e integración HW', iaNivel: 'Bajo', cert: 'IPC-A-610', estudios: 'Ingeniería Electrónica' },
-      'Electricidad / Energía': { inicial: 21000, medio: 28000, senior: 37000, vector: 'Fotovoltaica y mantenimiento', iaNivel: 'Bajo', cert: 'PRL 60h, AT/BT', estudios: 'Energías Renovables' },
-      'Desarrollo / Datos': { inicial: 22500, medio: 32000, senior: 45000, vector: 'IA aplicada y backend', iaNivel: 'Alto', cert: 'AWS / Azure', estudios: 'Máster / IA y Datos' }
-    };
-
-    const COORDENADAS_BASE = {
-      'Tres Cantos': [322, 185], 'Madrid': [325, 206], 'San Fernando de Henares': [342, 206],
-      'Torrejón de Ardoz': [352, 200], 'Alcalá de Henares': [362, 196], 'Getafe': [320, 222],
-      'Aranjuez': [326, 240], 'Guadalajara': [405, 184], 'Toledo': [295, 275],
-      'Cuenca': [490, 260], 'Ciudad Real': [308, 352], 'Albacete': [468, 345],
-      'Valladolid': [218, 152], 'León': [180, 72], 'Burgos': [328, 82], 'Salamanca': [125, 195],
-      'Teruel': [455, 210]
-    };
-
-    let filtroEmpresas = [], filtroAreas = [], filtroUbicaciones = [], filtroNiveles = [];
-    let filtroAptitud = 'Todas', tabTrayectoria = 'exp', tonoCarta = 'formal', debounceTimer = null;
-    let aptitudesCV = [], trayectoriaCV = { exp: [], edu: [] };
+    let OFERTAS_RADAR = [];
+    let PROYECCION_POR_AREA = {};
+    let aptitudesCV = [];
+    let trayectoriaCV = { exp: [], edu: [] };
     let contactoCV = { nombre: '', email: '', telefono: '' };
-    let PROYECCION_POR_AREA = {}, COORDENADAS_SVG = {};
-    let dossierIniciado = false, modoSinCVActivo = false;
-    const OFERTAS_RADAR = [];
-    const ofertasSeleccionadas = new Set();
-
     let trackerState = {};
-    try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
     let ofertasComparar = new Set();
-    try {
-      const cmp = JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]');
-      if (Array.isArray(cmp)) ofertasComparar = new Set(cmp.slice(0, 3));
-    } catch (e) {}
+    let ofertasSeleccionadas = new Set();
+    let modoSinCVActivo = false;
+    let tonoCarta = 'formal';
+    let dossierIniciado = false;
+    let filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '' };
+    let searchTimer = null;
+
+    try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
+    try { ofertasComparar = new Set(JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]') || []); } catch (e) {}
 
     function escapeHTML(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
     function escapeJS(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/"/g, '\\"');
     }
     function esURLSegura(url) {
-      try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { return false; }
+      return /^https?:\/\//i.test(String(url || '').trim());
     }
-    function fmtEuro(n) { return Number(n || 0).toLocaleString('es-ES') + ' €'; }
-    function pesoIA(n) { return n === 'Bajo' ? 1 : (n === 'Medio' ? 2 : 3); }
-    function badgeIA(n) {
-      return n === 'Bajo' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (n === 'Medio' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-800 border-amber-200');
+    function fmtEuro(n) {
+      return Number(n || 0).toLocaleString('es-ES') + ' €';
     }
-    function tipoOferta(o) {
-      return o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
-    }
-    function normalizarProvincia(raw) {
-      const clean = String(raw || 'España').trim();
-      const low = clean.toLowerCase();
-      if (ALIAS_PROVINCIAS[low]) return ALIAS_PROVINCIAS[low];
-      const match = PROVINCIAS.find(p => p.toLowerCase() === low || low.includes(p.toLowerCase()));
-      return match || clean;
+    function badgeIA(ia) {
+      if (ia === 'Bajo') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (ia === 'Alto') return 'bg-rose-50 text-rose-700 border-rose-200';
+      return 'bg-amber-50 text-amber-700 border-amber-200';
     }
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
-      el.textContent = msg; el.classList.remove('hidden');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2500);
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('hidden'), 2600);
     }
-    async function copiarTexto(texto, msg) {
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(texto);
-          mostrarToast(msg || 'Copiado');
-          return;
-        }
-      } catch (e) {}
+    function copiarTexto(texto, msg) {
       const ta = document.createElement('textarea');
-      ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
+      ta.value = texto;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
       mostrarToast(msg || 'Copiado');
     }
-
-    function obtenerSignificadoNomenclatura(termino) {
-      const clean = String(termino || '').trim();
-      if (!clean) return '';
-      try {
-        const extra = JSON.parse(localStorage.getItem('radar_cv_nomenclaturas_map') || '{}');
-        if (extra && (extra[clean] || extra[clean.toUpperCase()])) return extra[clean] || extra[clean.toUpperCase()];
-      } catch (e) {}
-      return NOMENCLATURAS_DOSSIER[clean] || NOMENCLATURAS_DOSSIER[clean.toUpperCase()] || '';
+    function normalizarProvincia(u) {
+      const s = String(u || 'España').trim();
+      const hit = PROVINCIAS_ES.find(p => p !== 'España' && s.toLowerCase().includes(p.toLowerCase()));
+      return hit || s || 'España';
     }
-    function formatearTerminoConSignificado(termino) {
-      const clean = String(termino || '').trim();
-      const full = obtenerSignificadoNomenclatura(clean);
+    function formatearTerminoConSignificado(t) {
+      const clean = String(t || '').trim();
+      const full = NOMENCLATURAS_FULL[clean] || NOMENCLATURAS_FULL[clean.toUpperCase()] || '';
       return full ? `${clean} (${full})` : clean;
     }
-    function mezclarTerminosEquilibrados(lista, maxTotal) {
-      const limite = Math.max(1, Number(maxTotal || 5));
-      const nomen = [], claves = [], seen = new Set();
-      (lista || []).forEach(raw => {
-        const t = String(raw || '').trim();
-        if (!t) return;
-        const low = t.toLowerCase();
-        if (seen.has(low)) return;
-        seen.add(low);
-        if (obtenerSignificadoNomenclatura(t) || /^[A-Z0-9]{2,8}$/.test(t)) nomen.push(t);
-        else claves.push(t);
+    function mezclarTerminosEquilibrados(items, maxTotal) {
+      const uniq = [];
+      const seen = new Set();
+      (items || []).forEach(it => {
+        const s = String(it || '').trim();
+        if (!s || seen.has(s.toLowerCase())) return;
+        seen.add(s.toLowerCase());
+        uniq.push(s);
       });
-      const nCount = Math.min(nomen.length, Math.max(1, Math.floor(limite / 2)));
-      const cCount = Math.min(claves.length, limite - nCount);
-      const out = [...nomen.slice(0, nCount), ...claves.slice(0, cCount)];
-      for (const c of claves) { if (out.length >= limite) break; if (!out.includes(c)) out.push(c); }
-      for (const n of nomen) { if (out.length >= limite) break; if (!out.includes(n)) out.push(n); }
-      return out.slice(0, limite);
+      return uniq.slice(0, maxTotal || 10);
+    }
+    function debouncedSearch() {
+      clearTimeout(searchTimer);
+      searchTimer = setTimeout(aplicarFiltrosYRender, 180);
+    }
+    function marcarBusquedaManual() {
+      const b = document.getElementById('cv-query-suggested-badge');
+      if (b) b.classList.add('hidden');
     }
 
-    function exportarPerfilJSON() {
-      const provs = obtenerProvinciasSeleccionadas();
-      const query = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
-      const payload = {
-        version: 1,
-        exportado_en: new Date().toISOString(),
-        archivo_cv: localStorage.getItem('radar_cv_filename') || '',
-        query,
-        provincias: provs,
-        perfil: {
-          contacto: contactoCV,
-          provincias: provs,
-          aptitudes: aptitudesCV,
-          experiencia: trayectoriaCV.exp,
-          formacion: trayectoriaCV.edu
-        }
-      };
-      const slug = (contactoCV.nombre || 'candidato').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'candidato';
-      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `perfil_radar_${slug}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      mostrarToast('Perfil exportado en JSON');
-    }
-
-    function importarPerfilJSON(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = e => {
-        try {
-          const data = JSON.parse(e.target.result);
-          const perfil = data.perfil || data;
-          if (!perfil || typeof perfil !== 'object') throw new Error('Formato inválido');
-
-          modoSinCVActivo = false;
-          contactoCV = perfil.contacto || { nombre: '', email: '', telefono: '' };
-          aptitudesCV = Array.isArray(perfil.aptitudes)
-            ? perfil.aptitudes.slice(0, 18).map((a, idx) => ({
-                nombre: typeof a === 'string' ? a : (a.nombre || ''),
-                categoria: (typeof a === 'object' && a.categoria) || categorizarSkill(typeof a === 'string' ? a : a.nombre),
-                nivel: (typeof a === 'object' && a.nivel) || Math.max(60, 95 - idx * 2)
-              })).filter(a => a.nombre)
-            : [];
-          trayectoriaCV = {
-            exp: Array.isArray(perfil.experiencia) ? perfil.experiencia.slice(0, 8) : [],
-            edu: Array.isArray(perfil.formacion) ? perfil.formacion.slice(0, 8) : []
-          };
-          const provs = Array.isArray(data.provincias) ? data.provincias : (Array.isArray(perfil.provincias) ? perfil.provincias : ['España']);
-          const query = data.query || mezclarTerminosEquilibrados(aptitudesCV.map(a => a.nombre), 5).join(' ') || 'empleo';
-
-          try {
-            localStorage.setItem(STORAGE_PERFIL_CV, JSON.stringify({ contacto: contactoCV, provincias: provs, aptitudes: aptitudesCV, experiencia: trayectoriaCV.exp, formacion: trayectoriaCV.edu }));
-            localStorage.setItem('radar_cv_filename', data.archivo_cv || file.name);
-            localStorage.setItem('radar_cv_query', query);
-            localStorage.setItem('radar_cv_province', provs[0] || 'España');
-            localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-            localStorage.setItem('radar_cv_skills', JSON.stringify(aptitudesCV.map(a => a.nombre)));
-            localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
-            localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
-            if (contactoCV.nombre) localStorage.setItem('radar_cv_candidate_name', contactoCV.nombre);
-            if (contactoCV.email) localStorage.setItem('radar_cv_candidate_email', contactoCV.email);
-            if (contactoCV.telefono) localStorage.setItem('radar_cv_candidate_phone', contactoCV.telefono);
-            localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
-          } catch (err) {}
-
-          const qInput = document.getElementById('cv-query-input');
-          if (qInput) qInput.value = query;
-          seleccionarProvinciasEnLista(provs);
-          reconstruirContextoDinamico();
-          renderAptitudes();
-          renderTrayectoria();
-          actualizarPortalesDesdeInputs();
-          generarOfertasDesdeCVYProvincias();
-          cargarFeedAutomatico(false);
-          actualizarKPIs();
-          poblarSelectorCarta();
-          rellenarCartaDesdeCV(false);
-          aplicarFiltrosYRender();
-          mostrarToast('Perfil importado correctamente');
-        } catch (err) {
-          mostrarToast('JSON de perfil no válido');
-        }
-      };
-      reader.readAsText(file);
-      input.value = '';
-    }
-
-    function poblarProvincias() {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      container.innerHTML = PROVINCIAS.map(p => `
-        <label class="flex items-center gap-2 px-1.5 py-0.5 rounded-lg hover:bg-sky-50 cursor-pointer">
-          <input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="manejarCambioProvincia(this)" class="rounded border-slate-300 text-radar-navy focus:ring-radar-cyan" />
-          <span class="truncate">${escapeHTML(p)}</span>
-        </label>`).join('');
-    }
-
-    function manejarCambioProvincia(chk) {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
-      if (chk.value === 'España' && chk.checked) {
-        checkboxes.forEach(c => { if (c.value !== 'España') c.checked = false; });
-      } else if (chk.value !== 'España' && chk.checked) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = false;
-      }
-      if (!checkboxes.some(c => c.checked)) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = true;
-      }
-      actualizarPortalesDesdeInputs();
-      aplicarFiltrosYRender();
+    function construirPortalesPorQuery(query, provincia) {
+      const q = encodeURIComponent(query || 'empleo');
+      const l = encodeURIComponent(provincia || 'España');
+      return [
+        { name: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}&location=${l}` },
+        { name: 'InfoJobs', url: `https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${q}&province=${l}` },
+        { name: 'Tecnoempleo', url: `https://www.tecnoempleo.com/busqueda-empleo.php?te=${q}` },
+        { name: 'Indeed', url: `https://es.indeed.com/jobs?q=${q}&l=${l}` },
+        { name: 'InfoEmpleo', url: `https://www.infoempleo.com/trabajo/?q=${q}&l=${l}` },
+        { name: 'Glassdoor', url: `https://www.glassdoor.es/Empleo/jobs.htm?sc.keyword=${q}` },
+        { name: 'Trabajos.com', url: `https://www.trabajos.com/ofertas/?busqueda=${q}` },
+        { name: 'Jobatus', url: `https://www.jobatus.es/trabajo-${q}` },
+        { name: 'Jooble', url: `https://es.jooble.org/SearchResult?ukw=${q}&rgns=${l}` },
+        { name: 'Milanuncios', url: `https://www.milanuncios.com/ofertas-de-empleo/?s=${q}` },
+        { name: 'Talent.com', url: `https://es.talent.com/jobs?k=${q}&l=${l}` },
+        { name: 'Monster', url: `https://www.monster.es/trabajo/buscar?q=${q}&where=${l}` },
+        { name: 'Ticjob', url: `https://www.ticjob.es/esp/search?q=${q}` },
+        { name: 'Manfred', url: `https://www.getmanfred.com/ofertas-empleo` },
+        { name: 'Randstad', url: `https://www.randstad.es/candidatos/ofertas-empleo/?k=${q}` },
+        { name: 'Adecco', url: `https://www.adecco.es/ofertas-empleo?k=${q}` },
+        { name: 'Manpower', url: `https://www.manpower.es/ofertas-de-empleo?k=${q}` }
+      ];
     }
 
     function obtenerProvinciasSeleccionadas() {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return ['España'];
-      const vals = Array.from(container.querySelectorAll('input[type="checkbox"]:checked')).map(c => c.value).filter(Boolean);
-      if (!vals.length || vals.includes('España')) return ['España'];
-      return vals;
+      const checks = Array.from(document.querySelectorAll('#province-checkbox-list input[type="checkbox"]:checked')).map(c => c.value);
+      if (!checks.length || (checks.includes('España') && checks.length === 1)) return ['España'];
+      return checks.filter(c => c !== 'España');
     }
 
-    function seleccionarProvinciasEnLista(lista) {
-      const container = document.getElementById('province-checkbox-list');
-      if (!container) return;
-      const norm = (Array.isArray(lista) && lista.length ? lista : ['España']).map(p => normalizarProvincia(p).toLowerCase());
-      const checkboxes = Array.from(container.querySelectorAll('input[type="checkbox"]'));
-      let alguna = false;
-      checkboxes.forEach(c => {
-        const marcar = norm.includes(c.value.toLowerCase());
-        c.checked = marcar;
-        if (marcar) alguna = true;
-      });
-      if (!alguna) {
-        const esp = checkboxes.find(c => c.value === 'España');
-        if (esp) esp.checked = true;
+    function poblarProvincias() {
+      const box = document.getElementById('province-checkbox-list');
+      if (!box) return;
+      box.innerHTML = PROVINCIAS_ES.map(p => `<label class="flex items-center gap-2 cursor-pointer"><input type="checkbox" value="${escapeHTML(p)}" ${p === 'España' ? 'checked' : ''} onchange="actualizarPortalesDesdeInputs(); aplicarFiltrosYRender();" class="rounded border-slate-300" /><span>${escapeHTML(p)}</span></label>`).join('');
+    }
+
+    function actualizarPortalesDesdeInputs() {
+      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
+      const provs = obtenerProvinciasSeleccionadas();
+      const provTxt = provs.join(', ');
+      const sumP = document.getElementById('provinces-active-summary');
+      if (sumP) sumP.textContent = 'Seleccionado: ' + provTxt;
+      const sum = document.getElementById('portal-active-summary');
+      if (sum) sum.textContent = `${q} · ${provTxt}`;
+      const wrap = document.getElementById('global-portals');
+      if (wrap) {
+        wrap.innerHTML = construirPortalesPorQuery(q, provs[0]).map(pt =>
+          `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(pt.url)}" class="rounded-lg bg-slate-50 hover:bg-sky-50 border border-slate-200 px-2.5 py-1 text-[11px] font-bold text-slate-700">${escapeHTML(pt.name)}</a>`
+        ).join('');
       }
     }
 
     function renderizarCatalogoDossier() {
       const box = document.getElementById('dossier-catalog-chips');
       if (!box) return;
-      const area = (document.getElementById('dossier-area-select') && document.getElementById('dossier-area-select').value) || 'ALL';
-      const filtro = ((document.getElementById('dossier-catalog-filter') && document.getElementById('dossier-catalog-filter').value) || '').trim().toLowerCase();
-      const matches = CATALOGO_DOSSIER_FLAT.filter(item =>
-        (area === 'ALL' || item.area === area) &&
-        (!filtro || item.term.toLowerCase().includes(filtro) || item.area.toLowerCase().includes(filtro))
-      ).slice(0, 48);
-      box.innerHTML = matches.length
-        ? matches.map(item => `<button type="button" onclick="toggleKeywordEnDossier('${escapeJS(item.term)}')" class="rounded-full bg-white hover:bg-sky-100 text-slate-700 border border-slate-200 px-2.5 py-0.5 text-[10px] font-semibold transition" title="${escapeHTML(item.area)}">${escapeHTML(item.term)}</button>`).join('')
-        : '<span class="text-[11px] text-slate-400">Sin coincidencias en el catálogo.</span>';
+      const base = ['ASIR', 'Linux', 'Windows Server', 'PowerShell', 'Ciberseguridad', 'SOC', 'SIEM', '.NET 8', 'SQL Server', 'React', 'TypeScript', 'Docker', 'Kubernetes', 'Fotovoltaica', 'ENAE0108', 'PLC', 'Indra', 'GMV'];
+      const q = ((document.getElementById('dossier-catalog-filter') && document.getElementById('dossier-catalog-filter').value) || '').trim().toLowerCase();
+      const list = base.filter(t => !q || t.toLowerCase().includes(q));
+      box.innerHTML = list.map(t => `<button type="button" onclick="agregarTerminoAlBuscador('${escapeJS(t)}')" class="rounded-full bg-white border border-slate-200 hover:bg-sky-100 px-2.5 py-0.5 text-[10px] font-semibold">${escapeHTML(t)}</button>`).join('');
     }
-
-    function toggleKeywordEnDossier(term) {
-      const input = document.getElementById('cv-query-input');
-      if (!input) return;
-      const current = input.value.trim();
-      if (!current.toLowerCase().includes(term.toLowerCase())) {
-        input.value = current ? `${current} ${term}` : term;
+    function agregarTerminoAlBuscador(term) {
+      const inp = document.getElementById('cv-query-input');
+      if (!inp) return;
+      const cur = inp.value.trim();
+      if (!cur.toLowerCase().includes(term.toLowerCase())) {
+        inp.value = cur ? `${cur} ${term}` : term;
+        actualizarPortalesDesdeInputs();
+        aplicarFiltrosYRender();
       }
-      marcarBusquedaManual();
-      actualizarPortalesDesdeInputs();
-      aplicarFiltrosYRender();
     }
 
     function cargarParametrosDesdeInicio() {
-      const rawHref = String(window.location.href || '');
-      if (rawHref.includes('\\')) {
-        const limpia = rawHref.replace(/\\/g, '?');
-        try { window.history.replaceState(null, '', limpia); } catch (e) {}
-      }
-      const rawSearch = String(window.location.search || '').replace(/\\/g, '?');
-      const queryString = rawSearch.includes('?') ? rawSearch.slice(rawSearch.indexOf('?')) : rawSearch;
-      const params = new URLSearchParams(queryString);
-      const sinCV = params.get('sin_cv') === '1' || /(?:^|[?\\])sin_cv=1(?:&|$)/.test(rawHref);
-      modoSinCVActivo = sinCV;
-
-      if (sinCV) {
-        [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
-          try { localStorage.removeItem(k); } catch (e) {}
-        });
-        aptitudesCV = [];
-        trayectoriaCV = { exp: [], edu: [] };
-        contactoCV = { nombre: '', email: '', telefono: '' };
+      const raw = (window.location.search || '').replace(/\\/g, '?');
+      const params = new URLSearchParams(raw.includes('?') ? raw.slice(raw.indexOf('?')) : raw);
+      if (params.get('sin_cv') === '1') {
+        modoSinCVActivo = true;
         return;
       }
-
-      let perfilObj = null;
-      try { perfilObj = JSON.parse(localStorage.getItem(STORAGE_PERFIL_CV) || 'null'); } catch (e) {}
-
-      const urlQ = (params.get('q') || '').trim();
-      const urlProv = (params.get('provincia') || '').trim();
-
-      let q = '', prov = 'España', provs = [], suggested = false, filename = '', skills = [], exp = [], edu = [];
       try {
-        q = (localStorage.getItem('radar_cv_query') || '').trim();
-        prov = (localStorage.getItem('radar_cv_province') || 'España').trim() || 'España';
-        provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]') || [];
-        suggested = localStorage.getItem('radar_cv_suggested') === '1';
-        filename = localStorage.getItem('radar_cv_filename') || '';
-        skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]') || [];
-        exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]') || [];
-        edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]') || [];
+        const skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]');
+        const exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]');
+        const edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]');
+        const q = params.get('q') || localStorage.getItem('radar_cv_query') || '';
+        const fn = localStorage.getItem('radar_cv_filename') || '';
         contactoCV = {
-          nombre: (perfilObj && perfilObj.contacto && perfilObj.contacto.nombre) || localStorage.getItem('radar_cv_candidate_name') || '',
-          email: (perfilObj && perfilObj.contacto && perfilObj.contacto.email) || localStorage.getItem('radar_cv_candidate_email') || '',
-          telefono: (perfilObj && perfilObj.contacto && perfilObj.contacto.telefono) || localStorage.getItem('radar_cv_candidate_phone') || ''
+          nombre: localStorage.getItem('radar_cv_candidate_name') || '',
+          email: localStorage.getItem('radar_cv_candidate_email') || '',
+          telefono: localStorage.getItem('radar_cv_candidate_phone') || ''
         };
-      } catch (e) {}
-
-      if (perfilObj && Array.isArray(perfilObj.aptitudes) && perfilObj.aptitudes.length) {
-        aptitudesCV = perfilObj.aptitudes.slice(0, 18).map((a, idx) => ({
-          nombre: a.nombre || a,
-          categoria: a.categoria || categorizarSkill(a.nombre || a),
-          nivel: a.nivel || Math.max(60, 95 - idx * 2)
-        }));
-      } else if (Array.isArray(skills) && skills.length) {
-        aptitudesCV = skills.slice(0, 18).map((sk, idx) => ({
-          nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 95 - idx * 2)
-        }));
-      }
-      trayectoriaCV = {
-        exp: (perfilObj && Array.isArray(perfilObj.experiencia) && perfilObj.experiencia.length) ? perfilObj.experiencia.slice(0, 8) : (Array.isArray(exp) ? exp.slice(0, 8) : []),
-        edu: (perfilObj && Array.isArray(perfilObj.formacion) && perfilObj.formacion.length) ? perfilObj.formacion.slice(0, 8) : (Array.isArray(edu) ? edu.slice(0, 8) : [])
-      };
-
-      if (urlQ) q = urlQ;
-      if (urlProv) {
-        const listaUrl = urlProv.split(',').map(s => s.trim()).filter(Boolean);
-        if (listaUrl.length) { provs = listaUrl; prov = listaUrl[0]; }
-      }
-
-      const qInput = document.getElementById('cv-query-input');
-      const qBadge = document.getElementById('cv-query-suggested-badge');
-      if (qInput && q) qInput.value = q;
-      if (qBadge) qBadge.classList.toggle('hidden', !(suggested || filename));
-
-      const resumenHero = document.getElementById('perfil-candidato-resumen');
-      if (resumenHero && (contactoCV.nombre || filename || aptitudesCV.length)) {
-        const cTxt = [contactoCV.nombre, contactoCV.email, contactoCV.telefono].filter(Boolean).join(' · ');
-        const topSkills = mezclarTerminosEquilibrados(aptitudesCV.map(a => a.nombre), 4).join(', ');
-        resumenHero.innerHTML = `Perfil activo: <strong>${escapeHTML(contactoCV.nombre || filename || 'Candidato local')}</strong>${cTxt && contactoCV.nombre ? ` (${escapeHTML(cTxt)})` : ''}${topSkills ? ` · Especialidad: <strong>${escapeHTML(topSkills)}</strong>` : ''}. Búsquedas listas en <strong>17 portales de empleo</strong>.`;
-      }
-
-      if (filename || aptitudesCV.length || trayectoriaCV.exp.length || trayectoriaCV.edu.length) {
-        const resBox = document.getElementById('cv-analysis-result');
-        const statusEl = document.getElementById('cv-file-status');
-        const chipsEl = document.getElementById('cv-keywords-chips');
-        if (resBox) resBox.classList.remove('hidden');
-        const cInline = [contactoCV.nombre, contactoCV.email, contactoCV.telefono].filter(Boolean).join(' · ');
-        if (statusEl) statusEl.textContent = `CV activo${filename ? ': ' + filename : ''} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)${cInline ? ' · ' + cInline : ''}`;
-        if (chipsEl) {
-          chipsEl.innerHTML = aptitudesCV.slice(0, 10).map(a => {
-            const label = formatearTerminoConSignificado(a.nombre);
-            return `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold" title="${escapeHTML(label)}">${escapeHTML(label)}</span>`;
-          }).join('');
+        if (Array.isArray(skills) && skills.length) {
+          aptitudesCV = skills.map((sk, i) => ({ nombre: sk, categoria: 'CV', nivel: Math.max(60, 96 - i * 2) }));
         }
-      }
-      seleccionarProvinciasEnLista(Array.isArray(provs) && provs.length ? provs : [prov]);
+        trayectoriaCV = { exp: Array.isArray(exp) ? exp : [], edu: Array.isArray(edu) ? edu : [] };
+        const qInp = document.getElementById('cv-query-input');
+        if (qInp && q) qInp.value = q;
+        const provParam = params.get('provincia');
+        const provs = provParam ? provParam.split(',').map(s => s.trim()).filter(Boolean) : JSON.parse(localStorage.getItem('radar_cv_provinces') || '["España"]');
+        document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => { c.checked = provs.includes(c.value); });
+        if (fn || skills.length) {
+          const res = document.getElementById('cv-analysis-result');
+          const st = document.getElementById('cv-file-status');
+          const ch = document.getElementById('cv-keywords-chips');
+          if (res) res.classList.remove('hidden');
+          if (st) st.textContent = `CV activo: ${fn || 'Perfil local'} · ${skills.length} aptitudes`;
+          if (ch) ch.innerHTML = skills.slice(0, 12).map(s => `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
+        }
+        const hero = document.getElementById('perfil-candidato-resumen');
+        if (hero && (contactoCV.nombre || skills.length)) {
+          hero.innerHTML = `Perfil activo: <strong>${escapeHTML(contactoCV.nombre || 'Candidato')}</strong>${contactoCV.email ? ' · ' + escapeHTML(contactoCV.email) : ''}${contactoCV.telefono ? ' · ' + escapeHTML(contactoCV.telefono) : ''}.`;
+        }
+      } catch (e) {}
     }
 
-    function categorizarSkill(skill) {
-      const s = String(skill || '').toLowerCase();
-      if (/(ciber|soc|siem|soar|edr|xdr|wazuh|splunk|sentinel|firewall|fortinet|palo alto|owasp|cve|ens|nis2|dora|rgpd|gdpr|oscp|cism|cisa)/.test(s)) return 'Ciberseguridad';
-      if (/(electrónica|rf|ipc|scada|plc|siemens|tia portal|rebt|bess|gmao|rhx)/.test(s)) return 'Electrónica y Lab';
-      if (/(electricidad|fotovoltaica|enae0108|huawei sun2000|knx)/.test(s)) return 'Electricidad / Energía';
-      if (/(\.net|c#|sql|python|fastapi|django|java|spring|typescript|react|next\.js|angular|node\.js|kafka|llm|rag|ci\/cd)/.test(s)) return 'Desarrollo y Datos';
-      if (/(pgc|ifrs|niif|erp|sap|seo|sem|crm|bim|revit|gmp|gdp|hplc|wms|sga|tms|prl|iso 9001|iso 27001)/.test(s)) return 'Gestión y Operaciones';
-      return 'Sistemas y Redes';
+    function restaurarBusquedaPerfilBase() {
+      [
+        STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces',
+        'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp',
+        'radar_cv_edu', 'radar_cv_updated_at', 'radar_cv_candidate_name',
+        'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_empleo_tracker', 'radar_empleo_comparar'
+      ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+      aptitudesCV = [];
+      trayectoriaCV = { exp: [], edu: [] };
+      contactoCV = { nombre: '', email: '', telefono: '' };
+      OFERTAS_RADAR = [];
+      PROYECCION_POR_AREA = {};
+      ofertasComparar.clear();
+      ofertasSeleccionadas.clear();
+      modoSinCVActivo = true;
+      ['cv-query-input', 'candidate-name', 'candidate-email', 'candidate-phone', 'cover-letter-text', 'cv-file-input'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.value = '';
+      });
+      const res = document.getElementById('cv-analysis-result');
+      if (res) res.classList.add('hidden');
+      const hero = document.getElementById('perfil-candidato-resumen');
+      if (hero) hero.innerHTML = 'Personalizado automáticamente con el CV subido en tu navegador. Edita el puesto o la provincia en cualquier momento y lanza búsquedas en <strong>17 portales de empleo</strong>.';
+      actualizarKPIs();
+      renderAptitudes();
+      renderTrayectoria();
+      poblarSelectorCarta();
+      aplicarFiltrosYRender();
+      mostrarToast('CV y datos locales eliminados');
     }
 
     function reconstruirContextoDinamico() {
       PROYECCION_POR_AREA = {};
       OFERTAS_RADAR.forEach(o => {
-        if (o.area && CATALOGO_AREAS_BASE[o.area]) PROYECCION_POR_AREA[o.area] = CATALOGO_AREAS_BASE[o.area];
-      });
-      if (!Object.keys(PROYECCION_POR_AREA).length && aptitudesCV.length > 0) {
-        PROYECCION_POR_AREA['Sistemas / ASIR'] = CATALOGO_AREAS_BASE['Sistemas / ASIR'];
-      }
-      COORDENADAS_SVG = {};
-      OFERTAS_RADAR.forEach(o => {
-        if (o.ubicacion && COORDENADAS_BASE[o.ubicacion]) COORDENADAS_SVG[o.ubicacion] = COORDENADAS_BASE[o.ubicacion];
-      });
-      const projSel = document.getElementById('proj-area-filter');
-      if (projSel) {
-        const valActual = projSel.value;
-        projSel.innerHTML = '<option value="">Todas las áreas</option>' +
-          Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
-        if (valActual && PROYECCION_POR_AREA[valActual]) projSel.value = valActual;
-      }
-    }
-
-    function construirPortalesPorQuery(query, loc) {
-      const q = encodeURIComponent(query || 'empleo');
-      const qPlus = encodeURIComponent((query || 'empleo').replace(/\s+/g, '+'));
-      const l = encodeURIComponent(loc || 'España');
-      return [
-        { nombre: 'LinkedIn', url: `https://www.linkedin.com/jobs/search/?keywords=${q}&location=${l}` },
-        { nombre: 'InfoJobs', url: `https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${qPlus}&province=${l}` },
-        { nombre: 'Tecnoempleo', url: `https://www.tecnoempleo.com/ofertas-trabajo/?te=${qPlus}` },
-        { nombre: 'Indeed', url: `https://es.indeed.com/jobs?q=${q}&l=${l}` },
-        { nombre: 'InfoEmpleo', url: `https://www.infoempleo.com/trabajo/?search=${qPlus}` },
-        { nombre: 'Glassdoor', url: `https://www.glassdoor.es/Empleo/empleos-SRCH_KO0,10.htm?sc.keyword=${q}` },
-        { nombre: 'Trabajos.com', url: `https://www.trabajos.com/ofertas/?buscar=${qPlus}` },
-        { nombre: 'Jobatus', url: `https://www.jobatus.es/trabajo?q=${q}&l=${l}` },
-        { nombre: 'Jooble', url: `https://es.jooble.org/SearchResult?rgns=${l}&ukw=${q}` },
-        { nombre: 'Milanuncios', url: `https://www.milanuncios.com/ofertas-de-empleo/?demanda=n&s=${qPlus}` },
-        { nombre: 'Talent.com', url: `https://es.talent.com/jobs?k=${q}&l=${l}` },
-        { nombre: 'Monster', url: `https://www.monster.es/trabajo/buscar?q=${q}&where=${l}` },
-        { nombre: 'Ticjob', url: `https://www.ticjob.es/esp/busqueda?keywords=${q}` },
-        { nombre: 'Manfred', url: `https://www.getmanfred.com/ofertas-empleo` },
-        { nombre: 'Randstad', url: `https://www.randstad.es/candidatos/ofertas-empleo/?k=${q}` },
-        { nombre: 'Adecco', url: `https://www.adecco.es/ofertas-trabajo?k=${q}` },
-        { nombre: 'Manpower', url: `https://www.manpower.es/es/ofertas-empleo?keywords=${q}` }
-      ];
-    }
-
-    function renderPortalesGlobales(items) {
-      const el = document.getElementById('global-portals');
-      if (!el) return;
-      const list = items || construirPortalesPorQuery('empleo', 'España');
-      el.innerHTML = list.map(p => `
-        <a href="${escapeHTML(p.url)}" target="_blank" rel="noopener noreferrer" class="rounded-xl border border-slate-200 bg-slate-50 hover:bg-sky-50 hover:border-sky-300 px-3 py-1.5 text-xs font-bold text-slate-700 hover:text-radar-navy transition flex items-center gap-1.5">
-          <i class="fa-solid fa-arrow-up-right-from-square text-[10px] text-radar-cyan"></i> ${escapeHTML(p.nombre)}
-        </a>`).join('');
-    }
-
-    function actualizarPortalesDesdeInputs() {
-      const q = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim() || 'empleo';
-      const provs = obtenerProvinciasSeleccionadas();
-      const l = provs[0] || 'España';
-      const provLabel = provs.join(', ');
-      const activeSum = document.getElementById('provinces-active-summary');
-      if (activeSum) activeSum.textContent = 'Seleccionado: ' + provLabel;
-      const pSum = document.getElementById('portal-active-summary');
-      if (pSum) pSum.textContent = `${q} · ${provLabel}`;
-      if (!modoSinCVActivo) {
-        try {
-          localStorage.setItem('radar_cv_query', q);
-          localStorage.setItem('radar_cv_province', l);
-          localStorage.setItem('radar_cv_provinces', JSON.stringify(provs));
-        } catch (e) {}
-      }
-      renderPortalesGlobales(construirPortalesPorQuery(q, l));
-    }
-
-    function marcarBusquedaManual() {
-      modoSinCVActivo = false;
-      try { localStorage.removeItem('radar_cv_suggested'); } catch (e) {}
-      const badge = document.getElementById('cv-query-suggested-badge');
-      if (badge) badge.classList.add('hidden');
-    }
-
-    async function extraerTextoDeArchivo(file) {
-      const n = (file.name || '').toLowerCase();
-      if (n.endsWith('.txt')) return await file.text();
-      if (n.endsWith('.docx') && window.mammoth) {
-        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
-        return res.value || '';
-      }
-      if (n.endsWith('.pdf') && window.pdfjsLib) {
-        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
-        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
-        let t = '';
-        for (let i = 1; i <= pdf.numPages; i++) {
-          const page = await pdf.getPage(i);
-          const c = await page.getTextContent();
-          t += c.items.map(it => it.str).join(' ') + ' ';
-        }
-        return t;
-      }
-      throw new Error('Formato no soportado');
-    }
-
-    function extraerContactoDesdeTexto(texto) {
-      const emailMatch = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-      const phoneMatch = texto.match(/(?:\+34\s?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
-      const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
-      const nombre = lineas.find(l => l.length >= 5 && l.length <= 60 && !/@/.test(l) && !/\d{3}/.test(l) && !/currículum|curriculum|cv|perfil|experiencia|formación/i.test(l)) || '';
-      return { nombre, email: emailMatch ? emailMatch[0] : '', telefono: phoneMatch ? phoneMatch[0].replace(/\s+/g, ' ').trim() : '' };
-    }
-
-    function extraerTrayectoriaDesdeTexto(texto) {
-      const lineas = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 14 && l.length <= 240);
-      trayectoriaCV.exp = lineas.filter(l => /(técnic|ingenier|administrativ|analista|desarrollador|operador|soporte|mantenimiento|responsable|empresa|experiencia|prácticas|20\d{2})/i.test(l)).slice(0, 8);
-      trayectoriaCV.edu = lineas.filter(l => /(grado|fp|ciclo|máster|master|curso|certificado|título|titulación|universidad|ies|formación|asir|dam|daw|smr|enae0108)/i.test(l)).slice(0, 8);
-    }
-
-    async function procesarArchivoCV(input) {
-      const file = input.files && input.files[0];
-      if (!file) return;
-      modoSinCVActivo = false;
-      mostrarToast('Analizando CV en local...');
-      try {
-        const texto = await extraerTextoDeArchivo(file);
-        const lower = texto.toLowerCase();
-        const skills = DICCIONARIO_SKILLS_CV.filter(sk => lower.includes(sk.toLowerCase()));
-        const provs = PROVINCIAS.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
-        contactoCV = extraerContactoDesdeTexto(texto);
-        const query = mezclarTerminosEquilibrados(skills, 5).join(' ') || 'empleo';
-
-        aptitudesCV = (skills.length ? skills : ['Empleo']).slice(0, 18).map((sk, idx) => ({
-          nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 95 - idx * 2)
-        }));
-        filtroAptitud = 'Todas';
-        extraerTrayectoriaDesdeTexto(texto);
-
-        const qInput = document.getElementById('cv-query-input');
-        if (qInput) qInput.value = query;
-        const badge = document.getElementById('cv-query-suggested-badge');
-        if (badge) badge.classList.remove('hidden');
-        seleccionarProvinciasEnLista(provs.length ? provs.slice(0, 4) : ['España']);
-
-        const resBox = document.getElementById('cv-analysis-result');
-        if (resBox) resBox.classList.remove('hidden');
-        const cInline = [contactoCV.nombre, contactoCV.email, contactoCV.telefono].filter(Boolean).join(' · ');
-        document.getElementById('cv-file-status').textContent = `CV activo: ${file.name} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)${cInline ? ' · ' + cInline : ''}`;
-        document.getElementById('cv-keywords-chips').innerHTML = aptitudesCV.slice(0, 10).map(a => {
-          const label = formatearTerminoConSignificado(a.nombre);
-          return `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold" title="${escapeHTML(label)}">${escapeHTML(label)}</span>`;
-        }).join('');
-
-        try {
-          localStorage.setItem('radar_cv_query', query);
-          localStorage.setItem('radar_cv_province', provs.length ? provs[0] : 'España');
-          localStorage.setItem('radar_cv_provinces', JSON.stringify(provs.length ? provs.slice(0, 4) : ['España']));
-          localStorage.setItem('radar_cv_suggested', '1');
-          localStorage.setItem('radar_cv_filename', file.name);
-          localStorage.setItem('radar_cv_skills', JSON.stringify(aptitudesCV.map(a => a.nombre)));
-          localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
-          localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
-          if (contactoCV.nombre) localStorage.setItem('radar_cv_candidate_name', contactoCV.nombre);
-          if (contactoCV.email) localStorage.setItem('radar_cv_candidate_email', contactoCV.email);
-          if (contactoCV.telefono) localStorage.setItem('radar_cv_candidate_phone', contactoCV.telefono);
-          localStorage.setItem(STORAGE_PERFIL_CV, JSON.stringify({
-            contacto: contactoCV,
-            provincias: provs.length ? provs.slice(0, 4) : ['España'],
-            aptitudes: aptitudesCV,
-            experiencia: trayectoriaCV.exp,
-            formacion: trayectoriaCV.edu
-          }));
-        } catch (e) {}
-
-        reconstruirContextoDinamico();
-        renderAptitudes();
-        renderTrayectoria();
-        actualizarPortalesDesdeInputs();
-        generarOfertasDesdeCVYProvincias();
-        cargarFeedAutomatico(false);
-        actualizarKPIs();
-        poblarSelectorCarta();
-        rellenarCartaDesdeCV(false);
-        aplicarFiltrosYRender();
-        mostrarToast('Dossier actualizado con tu CV');
-      } catch (err) {
-        mostrarToast('Error al leer CV: ' + err.message);
-      }
-      input.value = '';
-    }
-
-    function restaurarBusquedaPerfilBase() {
-      const clavesBorrar = [
-        STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces',
-        'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu',
-        'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at',
-        'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
-        'radar_empleo_tracker', 'radar_empleo_comparar'
-      ];
-      clavesBorrar.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
-
-      modoSinCVActivo = true;
-      aptitudesCV = [];
-      trayectoriaCV = { exp: [], edu: [] };
-      contactoCV = { nombre: '', email: '', telefono: '' };
-      trackerState = {};
-      ofertasComparar.clear();
-      filtroAptitud = 'Todas';
-      filtroEmpresas = [];
-      filtroAreas = [];
-      filtroUbicaciones = [];
-      filtroNiveles = [];
-      OFERTAS_RADAR.length = 0;
-      ofertasSeleccionadas.clear();
-
-      // Limpiar inputs, contacto de la carta, buscador y estado visual del CV
-      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
-      setVal('cv-query-input', '');
-      setVal('offer-search', '');
-      setVal('candidate-name', '');
-      setVal('candidate-email', '');
-      setVal('candidate-phone', '');
-      setVal('cv-file-input', '');
-      setVal('dossier-catalog-filter', '');
-      setVal('cover-letter-text', '');
-
-      const resBox = document.getElementById('cv-analysis-result');
-      if (resBox) resBox.classList.add('hidden');
-      const statusEl = document.getElementById('cv-file-status');
-      if (statusEl) statusEl.textContent = '';
-      const chipsEl = document.getElementById('cv-keywords-chips');
-      if (chipsEl) chipsEl.innerHTML = '';
-      const qBadge = document.getElementById('cv-query-suggested-badge');
-      if (qBadge) qBadge.classList.add('hidden');
-      const resumenHero = document.getElementById('perfil-candidato-resumen');
-      if (resumenHero) {
-        resumenHero.innerHTML = 'Personalizado automáticamente con el CV subido en tu navegador. Edita el puesto o la provincia en cualquier momento y lanza búsquedas en <strong>17 portales de empleo</strong>.';
-      }
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = '0';
-
-      seleccionarProvinciasEnLista(['España']);
-      const srcLbl = document.getElementById('offers-source-label');
-      if (srcLbl) srcLbl.innerHTML = 'Se alimenta de <code>ofertas.json</code> y permite seguimiento local.';
-
-      // Limpiar parámetros ?q=...&provincia=... de la URL sin recargar
-      try {
-        window.history.replaceState(null, '', window.location.pathname + '?sin_cv=1');
-      } catch (e) {}
-
-      reconstruirContextoDinamico();
-      renderAptitudes();
-      renderTrayectoria();
-      actualizarPortalesDesdeInputs();
-      actualizarKPIs();
-      actualizarResumenTracker();
-      poblarSelectorCarta();
-      generarCarta();
-      actualizarBarraSeleccion();
-      aplicarFiltrosYRender();
-      mostrarToast('CV y todos los datos almacenados eliminados');
-    }
-
-    function generarOfertasDesdeCVYProvincias() {
-      if (modoSinCVActivo) return;
-      const qRaw = ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || '').trim();
-      const hayCV = aptitudesCV.length > 0 || trayectoriaCV.exp.length > 0 || trayectoriaCV.edu.length > 0 || !!qRaw;
-      if (!hayCV) { reconstruirContextoDinamico(); return; }
-
-      let provs = obtenerProvinciasSeleccionadas();
-      if (provs.includes('España')) provs = ['Madrid', 'Barcelona', 'Valencia', 'Sevilla', 'Vizcaya', 'Zaragoza', 'Málaga', 'A Coruña'];
-
-      const baseQuery = qRaw || (aptitudesCV.length ? aptitudesCV.slice(0, 2).map(a => a.nombre).join(' ') : 'empleo');
-      const areaPrincipal = aptitudesCV.length
-        ? (aptitudesCV[0].categoria === 'Ciberseguridad' ? 'Ciberseguridad'
-          : aptitudesCV[0].categoria === 'Electrónica y Lab' ? 'Electrónica / RF'
-          : aptitudesCV[0].categoria === 'Electricidad / Energía' ? 'Electricidad / Energía'
-          : aptitudesCV[0].categoria === 'Desarrollo y Datos' ? 'Desarrollo / Datos'
-          : 'Sistemas / ASIR')
-        : 'Sistemas / ASIR';
-      const infoArea = CATALOGO_AREAS_BASE[areaPrincipal] || CATALOGO_AREAS_BASE['Sistemas / ASIR'];
-
-      const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
-      const empresasDemo = ['Búsqueda abierta (LinkedIn)', 'Búsqueda abierta (InfoJobs)', 'Búsqueda abierta (Indeed)', 'Búsqueda abierta (Tecnoempleo)', 'Búsqueda abierta (Trabajos.com)', 'Búsqueda abierta (Jobatus)'];
-
-      for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
-        if (tipoOferta(OFERTAS_RADAR[i]) === 'sugerencia') {
-          existentes.delete(OFERTAS_RADAR[i].id);
-          OFERTAS_RADAR.splice(i, 1);
-        }
-      }
-
-      provs.slice(0, 8).forEach((prov, idx) => {
-        const provNorm = normalizarProvincia(prov);
-        const id1 = `cv-sug-${provNorm.toLowerCase().replace(/\s+/g, '-')}-1`;
-        const id2 = `cv-sug-${provNorm.toLowerCase().replace(/\s+/g, '-')}-2`;
-        const qEnc = encodeURIComponent(baseQuery);
-        const lEnc = encodeURIComponent(provNorm);
-        if (!existentes.has(id1)) {
-          OFERTAS_RADAR.push({
-            id: id1, tipo: 'sugerencia', empresa: empresasDemo[idx % empresasDemo.length],
-            titulo: `Ofertas de ${baseQuery} en ${provNorm}`, ubicacion: provNorm, area: areaPrincipal,
-            nivel: 'FP / Técnico', afinidad: Math.max(82, 95 - idx * 2), salIni: infoArea.inicial,
-            salSen: infoArea.senior, ia: infoArea.iaNivel,
-            url: `https://www.linkedin.com/jobs/search/?keywords=${qEnc}&location=${lEnc}`
-          });
-          existentes.add(id1);
-        }
-        if (!existentes.has(id2)) {
-          OFERTAS_RADAR.push({
-            id: id2, tipo: 'sugerencia', empresa: empresasDemo[(idx + 1) % empresasDemo.length],
-            titulo: `${baseQuery} · Todas las empresas (${provNorm})`, ubicacion: provNorm, area: areaPrincipal,
-            nivel: idx % 2 === 0 ? 'FP / Técnico' : 'Ingeniería', afinidad: Math.max(76, 88 - idx * 2),
-            salIni: infoArea.inicial + 1500, salSen: infoArea.senior + 2000, ia: infoArea.iaNivel,
-            url: `https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${qEnc}&province=${lEnc}`
-          });
-          existentes.add(id2);
+        const area = o.area || 'General';
+        if (!PROYECCION_POR_AREA[area]) {
+          PROYECCION_POR_AREA[area] = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General'];
         }
       });
-      reconstruirContextoDinamico();
+      const sel = document.getElementById('proj-area-filter');
+      if (sel) {
+        const prev = sel.value;
+        sel.innerHTML = '<option value="">Todas las áreas</option>' + Object.keys(PROYECCION_POR_AREA).map(a => `<option value="${escapeHTML(a)}">${escapeHTML(a)}</option>`).join('');
+        sel.value = prev;
+      }
+    }
+
+    function generarOfertasDesdeCVYProvincias() {}
+
+    function actualizarKPIs() {
+      const total = OFERTAS_RADAR.length;
+      const emp = new Set(OFERTAS_RADAR.map(o => o.empresa)).size;
+      const fp = OFERTAS_RADAR.filter(o => o.nivel === 'FP / Técnico').length;
+      const maxA = total ? Math.max(...OFERTAS_RADAR.map(o => Number(o.afinidad || 0))) : 0;
+      const avgA = total ? Math.round(OFERTAS_RADAR.reduce((a, b) => a + Number(b.afinidad || 0), 0) / total) : 0;
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('kpi-total', total);
+      set('nav-offers-count', total);
+      set('offers-count', total);
+      set('kpi-empresas', emp);
+      set('kpi-fp', fp);
+      set('kpi-max-encaje', total ? maxA + '%' : '-');
+      set('kpi-avg-encaje', total ? avgA + '%' : '-');
     }
 
     function renderAptitudes() {
-      const cats = ['Todas', ...Array.from(new Set(aptitudesCV.map(a => a.categoria)))];
-      const filtersEl = document.getElementById('skills-category-filters');
-      if (filtersEl) {
-        filtersEl.innerHTML = cats.map(c => `<button type="button" onclick="filtroAptitud='${escapeJS(c)}';renderAptitudes()" class="rounded-lg px-2.5 py-1 border font-semibold ${filtroAptitud === c ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(c)}</button>`).join('');
-      }
       const grid = document.getElementById('skills-grid');
       if (!grid) return;
-      if (!aptitudesCV.length) {
-        grid.innerHTML = `<div class="sm:col-span-2 lg:col-span-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Sin CV cargado. Sube un CV para ver tus aptitudes aquí.</div>`;
-        return;
-      }
-      const list = filtroAptitud === 'Todas' ? aptitudesCV : aptitudesCV.filter(a => a.categoria === filtroAptitud);
-      grid.innerHTML = list.map(a => {
-        const label = formatearTerminoConSignificado(a.nombre);
-        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5"><div class="flex justify-between text-xs font-extrabold gap-2"><span class="truncate" title="${escapeHTML(label)}">${escapeHTML(label)}</span><span class="text-[10px] text-radar-navy shrink-0">${escapeHTML(a.categoria)}</span></div><div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-radar-cyan h-1.5 rounded-full" style="width:${a.nivel}%"></div></div></div>`;
-      }).join('');
+      grid.innerHTML = aptitudesCV.length
+        ? aptitudesCV.map(a => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5"><div class="flex justify-between text-xs font-extrabold"><span>${escapeHTML(a.nombre)}</span><span class="text-radar-navy">${a.nivel}%</span></div><div class="w-full h-1.5 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-radar-cyan rounded-full" style="width:${a.nivel}%"></div></div></div>`).join('')
+        : '<div class="sm:col-span-2 lg:col-span-3 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Sin CV cargado. Sube un CV para ver tus aptitudes aquí.</div>';
     }
 
-    function cambiarTabTrayectoria(tab) {
-      tabTrayectoria = tab;
-      const bExp = document.getElementById('tab-exp');
-      const bEdu = document.getElementById('tab-edu');
-      if (bExp) bExp.className = tab === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
-      if (bEdu) bEdu.className = tab === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+    let tabTrayectoria = 'exp';
+    function cambiarTabTrayectoria(t) {
+      tabTrayectoria = t;
+      const be = document.getElementById('tab-exp'), bd = document.getElementById('tab-edu');
+      if (be) be.className = t === 'exp' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+      if (bd) bd.className = t === 'edu' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
       renderTrayectoria();
     }
-
     function renderTrayectoria() {
       const box = document.getElementById('trajectory-content');
       if (!box) return;
-      const items = trayectoriaCV[tabTrayectoria] || [];
-      if (!items.length) {
-        box.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Sin datos de ${tabTrayectoria === 'exp' ? 'experiencia' : 'formación'} cargados.</div>`;
-        return;
-      }
-      box.innerHTML = items.map(it => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 border-l-4 ${tabTrayectoria === 'exp' ? 'border-l-radar-cyan' : 'border-l-emerald-500'}"><p class="font-semibold text-slate-800">${escapeHTML(it)}</p></div>`).join('');
-    }
-
-    function actualizarKPIs() {
-      const reales = OFERTAS_RADAR.filter(o => tipoOferta(o) === 'real');
-      const base = reales.length ? reales : OFERTAS_RADAR;
-      const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
-      setTxt('kpi-total', OFERTAS_RADAR.length);
-      setTxt('nav-offers-count', OFERTAS_RADAR.length);
-      setTxt('kpi-empresas', new Set(base.map(o => o.empresa)).size);
-      setTxt('kpi-max-encaje', base.length ? Math.max(...base.map(o => o.afinidad)) + '%' : '-');
-      setTxt('kpi-avg-encaje', base.length ? Math.round(base.reduce((s, o) => s + o.afinidad, 0) / base.length) + '%' : '-');
-      setTxt('kpi-fp', base.filter(o => o.nivel === 'FP / Técnico').length);
-    }
-
-    function toggleValorArray(arr, val) { const i = arr.indexOf(val); if (i >= 0) arr.splice(i, 1); else arr.push(val); }
-    function toggleFiltroEmpresa(e) { toggleValorArray(filtroEmpresas, e); aplicarFiltrosYRender(); }
-    function toggleFiltroArea(a) { toggleValorArray(filtroAreas, a); aplicarFiltrosYRender(); }
-    function toggleFiltroUbicacion(u) { toggleValorArray(filtroUbicaciones, u); aplicarFiltrosYRender(); }
-    function toggleFiltroNivel(n) { toggleValorArray(filtroNiveles, n); aplicarFiltrosYRender(); }
-    function resetFiltrosOfertas() {
-      filtroEmpresas = []; filtroAreas = []; filtroUbicaciones = []; filtroNiveles = [];
-      const s = document.getElementById('offer-search'); if (s) s.value = '';
-      const ms = document.getElementById('offer-min-salary'); if (ms) ms.value = '0';
-      const ia = document.getElementById('offer-ia-filter'); if (ia) ia.value = '';
-      const orig = document.getElementById('offer-origin-filter'); if (orig) orig.value = 'todas';
-      const ot = document.getElementById('only-tracked'); if (ot) ot.checked = false;
-      aplicarFiltrosYRender();
-    }
-    function debouncedSearch() { clearTimeout(debounceTimer); debounceTimer = setTimeout(aplicarFiltrosYRender, 150); }
-
-    function obtenerOfertasFiltradas(opts) {
-      opts = opts || {};
-      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').toLowerCase().trim();
-      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
-      const iaFil = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
-      const origFil = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
-      const onlyTrk = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
-      return OFERTAS_RADAR.filter(o => {
-        if (!opts.ignorarEmpresa && filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
-        if (!opts.ignorarArea && filtroAreas.length && !filtroAreas.includes(o.area)) return false;
-        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(o.ubicacion)) return false;
-        if (!opts.ignorarNivel && filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
-        if (origFil !== 'todas' && tipoOferta(o) !== origFil) return false;
-        if (minSal > 0 && o.salIni < minSal) return false;
-        if (iaFil && o.ia !== iaFil) return false;
-        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
-        if (onlyTrk && st === 'Sin aplicar') return false;
-        if (q && ![o.empresa, o.titulo, o.ubicacion, o.area].join(' ').toLowerCase().includes(q)) return false;
-        return true;
-      });
+      const items = tabTrayectoria === 'edu' ? trayectoriaCV.edu : trayectoriaCV.exp;
+      box.innerHTML = items.length
+        ? items.map(it => `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 font-semibold text-slate-700">${escapeHTML(it)}</div>`).join('')
+        : '<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center text-slate-500">Sin extractos detectados aún.</div>';
     }
 
     function renderFiltros() {
-      const empresas = Array.from(new Set(OFERTAS_RADAR.map(o => o.empresa))).sort();
-      document.getElementById('filter-companies').innerHTML = empresas.map(e => `<button type="button" onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroEmpresas.includes(e) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(e)}</button>`).join('');
-      const areas = Object.keys(PROYECCION_POR_AREA);
-      document.getElementById('filter-areas').innerHTML = areas.map(a => `<button type="button" onclick="toggleFiltroArea('${escapeJS(a)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroAreas.includes(a) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(a)}</button>`).join('');
-      const locs = Array.from(new Set(OFERTAS_RADAR.map(o => o.ubicacion).filter(Boolean)));
-      document.getElementById('filter-locations').innerHTML = locs.map(l => `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(l)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroUbicaciones.includes(l) ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(l)}</button>`).join('');
-      const niveles = Array.from(new Set(OFERTAS_RADAR.map(o => o.nivel).filter(Boolean)));
-      document.getElementById('filter-levels').innerHTML = niveles.map(n => `<button type="button" onclick="toggleFiltroNivel('${escapeJS(n)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroNiveles.includes(n) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(n)}</button>`).join('');
-      document.getElementById('active-filter-chips').innerHTML = [
-        ...filtroEmpresas.map(x => `<span class="rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroAreas.map(x => `<span class="rounded-full bg-sky-100 text-radar-navy px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroUbicaciones.map(x => `<span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroNiveles.map(x => `<span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`)
-      ].join('');
+      const renderGroup = (id, key, vals) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const uniq = Array.from(new Set(vals)).slice(0, 12);
+        el.innerHTML = uniq.map(v => {
+          const active = filtrosActivos[key] === v;
+          return `<button type="button" onclick="toggleFiltro('${key}','${escapeJS(v)}')" class="rounded-full border px-2 py-0.5 font-semibold ${active ? 'bg-radar-navy text-white border-radar-navy' : 'bg-white text-slate-600 border-slate-200 hover:bg-sky-50'}">${escapeHTML(v)}</button>`;
+        }).join('');
+      };
+      renderGroup('filter-companies', 'empresa', OFERTAS_RADAR.map(o => o.empresa));
+      renderGroup('filter-locations', 'ubicacion', OFERTAS_RADAR.map(o => o.ubicacion));
+      renderGroup('filter-areas', 'area', OFERTAS_RADAR.map(o => o.area));
+      renderGroup('filter-levels', 'nivel', OFERTAS_RADAR.map(o => o.nivel));
+    }
+    function toggleFiltro(k, v) {
+      filtrosActivos[k] = filtrosActivos[k] === v ? '' : v;
+      aplicarFiltrosYRender();
+    }
+    function resetFiltrosOfertas() {
+      filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '' };
+      const s = document.getElementById('offer-search');
+      if (s) s.value = '';
+      aplicarFiltrosYRender();
     }
 
     function renderMapaLocalidades() {
-      const g = document.getElementById('map-markers');
-      const grid50 = document.getElementById('spain-50-map-grid');
-      const emptyEl = document.getElementById('map-empty-state');
-      const activeEl = document.getElementById('map-active-container');
-      const locs = Object.keys(COORDENADAS_SVG);
-      const provinciasCon50 = PROVINCIAS.filter(p => p !== 'España');
-
-      const ofertasBase = obtenerOfertasFiltradas({ ignorarUbicacion: true });
-      const conteoPorProv = {};
-      ofertasBase.forEach(o => { if (o.ubicacion) conteoPorProv[o.ubicacion] = (conteoPorProv[o.ubicacion] || 0) + 1; });
-
-      if (!ofertasBase.length) {
-        if (emptyEl) emptyEl.classList.remove('hidden');
-        if (activeEl) activeEl.classList.add('hidden');
-        if (g) g.innerHTML = '';
-        if (grid50) grid50.innerHTML = '';
+      const empty = document.getElementById('map-empty-state');
+      const wrap = document.getElementById('map-active-container');
+      if (!OFERTAS_RADAR.length) {
+        if (empty) empty.classList.remove('hidden');
+        if (wrap) wrap.classList.add('hidden');
         return;
       }
-
-      if (emptyEl) emptyEl.classList.add('hidden');
-      if (activeEl) activeEl.classList.remove('hidden');
-
-      document.querySelectorAll('#svg-map polygon[data-prov-poly]').forEach(poly => {
-        const prov = poly.getAttribute('data-prov-poly');
-        const cnt = conteoPorProv[prov] || 0;
-        const seleccionada = filtroUbicaciones.includes(prov);
-        poly.style.display = (cnt > 0 || seleccionada) ? '' : 'none';
-        if (seleccionada) { poly.setAttribute('fill', '#bae6fd'); poly.setAttribute('stroke', '#0284c7'); poly.setAttribute('stroke-width', '2'); }
-        else if (cnt > 0) { poly.setAttribute('fill', '#dcfce7'); poly.setAttribute('stroke', '#16a34a'); poly.setAttribute('stroke-width', '1.8'); }
-        else { poly.setAttribute('fill', '#f1f5f9'); poly.setAttribute('stroke', '#cbd5e1'); poly.setAttribute('stroke-width', '1.2'); }
-      });
-
-      document.querySelectorAll('#svg-map text[data-prov-label]').forEach(lbl => {
-        const prov = lbl.getAttribute('data-prov-label');
-        lbl.style.display = ((conteoPorProv[prov] || 0) > 0 || filtroUbicaciones.includes(prov)) ? '' : 'none';
-      });
-
-      if (grid50) {
-        const provsVisibles = provinciasCon50.filter(p => (conteoPorProv[p] || 0) > 0 || filtroUbicaciones.includes(p));
-        grid50.innerHTML = provsVisibles.map(prov => {
-          const cnt = conteoPorProv[prov] || 0;
-          const active = filtroUbicaciones.includes(prov);
-          const cls = active ? 'bg-radar-navy text-white border-radar-navy' : 'bg-emerald-50 text-emerald-900 border-emerald-300 hover:bg-emerald-100';
-          return `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" class="rounded-lg border px-2 py-1.5 font-semibold flex items-center justify-between gap-1 transition ${cls}"><span class="truncate">${escapeHTML(prov)}</span><span class="text-[10px] font-extrabold">${cnt}</span></button>`;
-        }).join('');
+      if (empty) empty.classList.add('hidden');
+      if (wrap) wrap.classList.remove('hidden');
+      const counts = {};
+      OFERTAS_RADAR.forEach(o => { counts[o.ubicacion] = (counts[o.ubicacion] || 0) + 1; });
+      const grid = document.getElementById('spain-50-map-grid');
+      if (grid) {
+        grid.innerHTML = Object.entries(counts).map(([prov, n]) =>
+          `<button type="button" onclick="toggleFiltro('ubicacion','${escapeJS(prov)}')" class="rounded-lg border px-2 py-1 text-left font-bold ${filtrosActivos.ubicacion === prov ? 'bg-radar-navy text-white border-radar-navy' : 'bg-white text-slate-700 border-slate-200 hover:bg-sky-50'}">${escapeHTML(prov)} (${n})</button>`
+        ).join('');
       }
-
-      if (g) {
-        g.innerHTML = locs.filter(loc => (conteoPorProv[loc] || 0) > 0 || filtroUbicaciones.includes(loc)).map(loc => {
-          const [x, y] = COORDENADAS_SVG[loc];
-          const count = conteoPorProv[loc] || 0;
-          const active = filtroUbicaciones.includes(loc);
-          return `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(loc)}')"><circle cx="${x}" cy="${y}" r="10" fill="${active ? '#00A3E0' : '#00425A'}" stroke="#fff" stroke-width="2" /><text x="${x}" y="${y + 3}" text-anchor="middle" font-size="8" fill="#fff" font-weight="800">${count}</text></g>`;
-        }).join('');
-      }
-      const f = obtenerOfertasFiltradas();
-      const summaryEl = document.getElementById('map-zone-summary');
-      if (summaryEl) {
-        summaryEl.innerHTML = `<p class="font-extrabold text-slate-900">Resumen</p><p><strong>${f.length}</strong> ofertas visibles</p><p class="text-[11px] text-slate-500">${escapeHTML(Object.keys(conteoPorProv).join(', '))}</p>`;
-      }
-    }
-
-    function actualizarBarraSeleccion() {
-      const bar = document.getElementById('bulk-selection-bar');
-      const cnt = document.getElementById('selected-offers-count');
-      if (cnt) cnt.textContent = String(ofertasSeleccionadas.size);
-      if (bar) bar.classList.toggle('hidden', ofertasSeleccionadas.size === 0);
+      const sum = document.getElementById('map-zone-summary');
+      if (sum) sum.innerHTML = `<p class="font-extrabold text-slate-900">Provincias activas (${Object.keys(counts).length})</p>` + Object.entries(counts).slice(0, 8).map(([p, n]) => `<div class="flex justify-between"><span>${escapeHTML(p)}</span><strong>${n}</strong></div>`).join('');
     }
 
     function toggleSeleccionOferta(id) {
       if (ofertasSeleccionadas.has(id)) ofertasSeleccionadas.delete(id);
       else ofertasSeleccionadas.add(id);
       actualizarBarraSeleccion();
-      poblarSelectorCarta();
-      renderOfertas();
     }
-
-    function limpiarSeleccionOfertas() {
-      ofertasSeleccionadas.clear();
-      actualizarBarraSeleccion();
-      poblarSelectorCarta();
-      renderOfertas();
+    function actualizarBarraSeleccion() {
+      const bar = document.getElementById('bulk-selection-bar');
+      const cnt = document.getElementById('selected-offers-count');
+      if (cnt) cnt.textContent = String(ofertasSeleccionadas.size);
+      if (bar) bar.classList.toggle('hidden', ofertasSeleccionadas.size === 0);
     }
-
-    function usarSeleccionEnCarta() {
-      const firstId = Array.from(ofertasSeleccionadas)[0];
-      poblarSelectorCarta();
-      const sel = document.getElementById('offer-select');
-      if (sel && firstId) sel.value = firstId;
-      generarCarta();
-      document.getElementById('carta').scrollIntoView({ behavior: 'smooth' });
-      mostrarToast('Carta rellenada con la selección');
-    }
-
+    function limpiarSeleccionOfertas() { ofertasSeleccionadas.clear(); renderOfertas(); }
+    function usarSeleccionEnCarta() { poblarSelectorCarta(); generarCarta(); document.getElementById('carta').scrollIntoView({ behavior: 'smooth' }); }
     function compararSeleccionadas() {
-      const ids = Array.from(ofertasSeleccionadas).slice(0, 3);
-      if (!ids.length) return;
-      ofertasComparar = new Set(ids);
-      try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(ids)); } catch (e) {}
-      const cmpEl = document.getElementById('compare-count');
-      if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
+      Array.from(ofertasSeleccionadas).slice(0, 3).forEach(id => ofertasComparar.add(id));
+      const c = document.getElementById('compare-count'); if (c) c.textContent = String(ofertasComparar.size);
       abrirModalComparador();
     }
-
-    function marcarSeleccionadasEstado(estado) {
-      ofertasSeleccionadas.forEach(id => { trackerState[id] = { ...(trackerState[id] || {}), estado }; });
+    function marcarSeleccionadasEstado(st) {
+      ofertasSeleccionadas.forEach(id => { trackerState[id] = { ...(trackerState[id] || {}), estado: st }; });
       try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
-      actualizarResumenTracker();
-      renderOfertas();
-      mostrarToast(`${ofertasSeleccionadas.size} ofertas marcadas como ${estado}`);
+      actualizarResumenTracker(); renderOfertas();
+    }
+
+    function exportarPerfilJSON() {
+      const blob = new Blob([JSON.stringify({ contacto: contactoCV, aptitudes: aptitudesCV, trayectoria: trayectoriaCV }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'perfil_radar.json'; a.click();
+      URL.revokeObjectURL(url);
+    }
+    function importarPerfilJSON(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      const r = new FileReader();
+      r.onload = e => {
+        try {
+          const d = JSON.parse(e.target.result);
+          const p = d.perfil || d;
+          if (p.contacto) contactoCV = p.contacto;
+          if (Array.isArray(p.aptitudes)) aptitudesCV = p.aptitudes;
+          if (p.trayectoria) trayectoriaCV = p.trayectoria;
+          renderAptitudes(); renderTrayectoria(); rellenarCartaDesdeCV(true);
+        } catch (err) { mostrarToast('JSON de perfil no válido'); }
+      };
+      r.readAsText(file);
+      input.value = '';
+    }
+    async function procesarArchivoCV(input) {
+      const file = input.files && input.files[0];
+      if (!file) return;
+      mostrarToast('Analizando ' + file.name + '...');
+      const txt = file.name.toLowerCase().endsWith('.docx') && window.mammoth
+        ? ((await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() })).value || '')
+        : await file.text();
+      const kw = ['ASIR', 'Linux', 'Windows Server', 'PowerShell', 'Ciberseguridad', 'SQL Server', 'React', 'TypeScript', 'Fotovoltaica', 'ENAE0108'].filter(k => txt.toLowerCase().includes(k.toLowerCase()));
+      aptitudesCV = kw.map((n, i) => ({ nombre: n, categoria: 'CV', nivel: Math.max(65, 96 - i * 3) }));
+      renderAptitudes();
+      rellenarCartaDesdeCV(true);
+      await cargarFeedAutomaticoAsync(true);
     }
 
     function renderOfertas() {
-      const filtradas = obtenerOfertasFiltradas();
-      const sortEl = document.getElementById('offer-sort-select');
-      const sort = sortEl ? sortEl.value : 'afinidad';
-      if (sort === 'afinidad') filtradas.sort((a, b) => b.afinidad - a.afinidad);
-      else if (sort === 'sal_ini') filtradas.sort((a, b) => b.salIni - a.salIni);
-      else if (sort === 'sal_sen') filtradas.sort((a, b) => b.salSen - a.salSen);
-      else if (sort === 'ia_menor') filtradas.sort((a, b) => pesoIA(a.ia) - pesoIA(b.ia));
-
-      document.getElementById('offers-count').textContent = filtradas.length;
       const list = document.getElementById('offers-list');
-      if (!filtradas.length) {
-        list.innerHTML = `<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas cargadas o que coincidan con el filtro. Usa los <strong>17 portales</strong>, sube tu CV o pulsa <strong>Recargar ofertas.json</strong>.</div>`;
+      if (!list) return;
+      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').trim().toLowerCase();
+      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
+      const ia = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
+      const orig = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
+      const onlyTrk = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
+      const sort = (document.getElementById('offer-sort-select') && document.getElementById('offer-sort-select').value) || 'afinidad';
+
+      let items = OFERTAS_RADAR.filter(o => {
+        if (filtrosActivos.empresa && o.empresa !== filtrosActivos.empresa) return false;
+        if (filtrosActivos.ubicacion && o.ubicacion !== filtrosActivos.ubicacion) return false;
+        if (filtrosActivos.area && o.area !== filtrosActivos.area) return false;
+        if (filtrosActivos.nivel && o.nivel !== filtrosActivos.nivel) return false;
+        if (o.salIni < minSal) return false;
+        if (ia && o.ia !== ia) return false;
+        if (orig !== 'todas' && o.tipo !== orig) return false;
+        if (onlyTrk && !(trackerState[o.id] && trackerState[o.id].estado && trackerState[o.id].estado !== 'Sin aplicar')) return false;
+        if (q && ![o.titulo, o.empresa, o.ubicacion, o.area].some(x => String(x || '').toLowerCase().includes(q))) return false;
+        return true;
+      });
+      items.sort((a, b) => sort === 'sal_ini' ? b.salIni - a.salIni : sort === 'sal_sen' ? b.salSen - a.salSen : (b.afinidad || 0) - (a.afinidad || 0));
+
+      if (!items.length) {
+        list.innerHTML = '<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">No hay ofertas que coincidan con el filtro actual.</div>';
+        actualizarBarraSeleccion();
         return;
       }
-      list.innerHTML = filtradas.map(o => {
+
+      list.innerHTML = items.map(o => {
         const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
         const nota = escapeHTML((trackerState[o.id] && trackerState[o.id].nota) || '');
         const isCmp = ofertasComparar.has(o.id);
         const isSel = ofertasSeleccionadas.has(o.id);
-        const esSug = tipoOferta(o) === 'sugerencia';
+        const esSug = o.tipo === 'sugerencia';
         const badgeOrigen = esSug
-          ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
-          : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
+          ? '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">CV</span>'
+          : '<span class="rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold">JSON</span>';
         return `
-          <article class="rounded-2xl bg-white border ${isSel ? 'border-radar-cyan ring-2 ring-sky-100' : 'border-slate-200'} p-4 shadow-sm space-y-3">
+          <article class="rounded-2xl border ${isSel ? 'border-radar-cyan bg-sky-50/30' : 'border-slate-200 bg-white'} p-4 shadow-sm space-y-3">
             <div class="flex items-start justify-between gap-2">
-              <div>
-                <label class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase text-radar-cyan cursor-pointer">
-                  <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSeleccionOferta('${escapeJS(o.id)}')" class="rounded border-slate-300 text-radar-navy" />
+              <div class="min-w-0">
+                <label class="inline-flex items-center gap-1.5 text-[10px] font-bold text-slate-500 uppercase cursor-pointer">
+                  <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSeleccionOferta('${escapeJS(o.id)}')" class="rounded border-slate-300" />
                   <span>${escapeHTML(o.empresa)} · ${escapeHTML(o.ubicacion)}</span>
                 </label>
-                <h3 class="text-sm font-extrabold text-slate-900 mt-0.5">${escapeHTML(o.titulo)}</h3>
-                <p class="text-[11px] text-slate-500">${escapeHTML(o.area)} · ${escapeHTML(o.nivel)} · ${o.afinidad}% encaje</p>
+                <h3 class="text-sm font-extrabold text-slate-900 leading-snug mt-0.5">${escapeHTML(o.titulo)}</h3>
+                <p class="text-[11px] text-slate-500">${escapeHTML(o.area)} · ${escapeHTML(o.nivel)} · ${o.afinidad}% afinidad</p>
               </div>
               <div class="flex flex-wrap gap-1 shrink-0">
                 ${badgeOrigen}
@@ -1821,6 +1237,167 @@
     }
 
     function cargarFeedAutomatico(forzado) { cargarFeedAutomaticoAsync(forzado); }
+
+    const GH_TOKEN_STORAGE = 'radar_github_pat_local';
+    const GH_REPO_OWNER = 'okaruka';
+    const GH_REPO_NAME = 'RadarEmpleos';
+    const GH_WORKFLOW_FILE = 'actualizar_ofertas.yml';
+    const GH_WORKFLOW_REF = 'main';
+
+    function abrirModalGHToken() {
+      const m = document.getElementById('gh-token-modal');
+      const inp = document.getElementById('gh-token-input');
+      if (inp) {
+        try { inp.value = localStorage.getItem(GH_TOKEN_STORAGE) || ''; } catch (e) {}
+      }
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function cerrarModalGHToken() {
+      const m = document.getElementById('gh-token-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function borrarTokenGitHub() {
+      try { localStorage.removeItem(GH_TOKEN_STORAGE); } catch (e) {}
+      const inp = document.getElementById('gh-token-input');
+      if (inp) inp.value = '';
+      mostrarToast('Token local eliminado');
+    }
+
+    function guardarTokenYEjecutar() {
+      const inp = document.getElementById('gh-token-input');
+      const tok = ((inp && inp.value) || '').trim();
+      if (!tok) { mostrarToast('Introduce un token válido'); return; }
+      try { localStorage.setItem(GH_TOKEN_STORAGE, tok); } catch (e) {}
+      cerrarModalGHToken();
+      ejecutarWorkflowGitHub();
+    }
+
+    function mostrarBannerWorkflow(estado, titulo, texto) {
+      const b = document.getElementById('gh-workflow-banner');
+      const ico = document.getElementById('gh-wf-icon');
+      const t = document.getElementById('gh-wf-title');
+      const p = document.getElementById('gh-wf-text');
+      const acts = document.getElementById('gh-wf-actions');
+      if (!b || !ico || !t || !p || !acts) return;
+      t.textContent = titulo;
+      p.textContent = texto;
+      if (estado === 'loading') {
+        ico.className = 'fa-solid fa-spinner fa-spin text-sky-400';
+        acts.classList.add('hidden');
+      } else if (estado === 'ok') {
+        ico.className = 'fa-solid fa-circle-check text-emerald-400';
+        acts.classList.remove('hidden');
+      } else {
+        ico.className = 'fa-solid fa-triangle-exclamation text-amber-400';
+        acts.classList.remove('hidden');
+      }
+      b.classList.remove('hidden');
+    }
+
+    function ocultarBannerWorkflow() {
+      const b = document.getElementById('gh-workflow-banner');
+      if (b) b.classList.add('hidden');
+    }
+
+    async function ejecutarWorkflowGitHub() {
+      let token = '';
+      try { token = (localStorage.getItem(GH_TOKEN_STORAGE) || '').trim(); } catch (e) {}
+      if (!token) {
+        abrirModalGHToken();
+        return;
+      }
+
+      const headers = {
+        'Accept': 'application/vnd.github+json',
+        'Authorization': `Bearer ${token}`,
+        'X-GitHub-Api-Version': '2022-11-28',
+        'Content-Type': 'application/json'
+      };
+
+      const startedAt = Date.now() - 5000;
+      mostrarBannerWorkflow(
+        'loading',
+        'Ejecutando workflow en main…',
+        'Enviando orden a GitHub Actions (sin abrir otra pestaña). Espera unos segundos…'
+      );
+
+      try {
+        const dispatchUrl = `https://api.github.com/repos/${GH_REPO_OWNER}/${GH_REPO_NAME}/actions/workflows/${GH_WORKFLOW_FILE}/dispatches`;
+        const res = await fetch(dispatchUrl, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({ ref: GH_WORKFLOW_REF })
+        });
+
+        if (res.status === 401 || res.status === 403) {
+          mostrarBannerWorkflow(
+            'error',
+            'Token sin permisos o caducado',
+            'Verifica que tu token tenga permiso "Actions: Read and write" en okaruka/RadarEmpleos.'
+          );
+          return;
+        }
+        if (res.status !== 204 && !res.ok) {
+          mostrarBannerWorkflow('error', 'No se pudo lanzar el workflow', `GitHub respondió con HTTP ${res.status}.`);
+          return;
+        }
+
+        // Seguimiento transparente del estado del run recién lanzado (máx. ~90s)
+        const runsUrl = `https://api.github.com/repos/${GH_REPO_OWNER}/${GH_REPO_NAME}/actions/workflows/${GH_WORKFLOW_FILE}/runs?branch=${GH_WORKFLOW_REF}&per_page=5`;
+        let runId = null;
+
+        for (let intento = 0; intento < 18; intento++) {
+          await new Promise(r => setTimeout(r, 5000));
+          const rRes = await fetch(runsUrl, { headers, cache: 'no-store' });
+          if (!rRes.ok) continue;
+          const rData = await rRes.json();
+          const runs = Array.isArray(rData.workflow_runs) ? rData.workflow_runs : [];
+          const candidato = runId
+            ? runs.find(x => x.id === runId)
+            : runs.find(x => new Date(x.created_at).getTime() >= startedAt);
+
+          if (!candidato) {
+            mostrarBannerWorkflow('loading', 'Workflow en cola…', 'GitHub Actions está preparando la ejecución en main.');
+            continue;
+          }
+
+          runId = candidato.id;
+          if (candidato.status !== 'completed') {
+            mostrarBannerWorkflow(
+              'loading',
+              `Actualizando ofertas… (${candidato.status})`,
+              'Consultando Adzuna y actualizando ofertas.json en el repositorio.'
+            );
+            continue;
+          }
+
+          if (candidato.conclusion === 'success') {
+            mostrarBannerWorkflow(
+              'ok',
+              'Workflow completado en main',
+              'Te recomendamos pulsar ahora "Recargar ofertas.json" para cargar los datos actualizados en tu dossier.'
+            );
+          } else {
+            mostrarBannerWorkflow(
+              'error',
+              `Workflow finalizado (${candidato.conclusion || 'error'})`,
+              'Revisa el log de Actions o pulsa "Recargar ofertas.json" para leer el estado actual.'
+            );
+          }
+          return;
+        }
+
+        mostrarBannerWorkflow(
+          'ok',
+          'Workflow lanzado en segundo plano',
+          'Está tardando más de lo habitual. En unos segundos pulsa "Recargar ofertas.json" para actualizar los datos.'
+        );
+      } catch (e) {
+        mostrarBannerWorkflow('error', 'Error de conexión con GitHub', 'No se pudo contactar con la API de GitHub. Inténtalo de nuevo.');
+      }
+    }
 
     function aplicarFiltrosYRender() {
       renderFiltros();
