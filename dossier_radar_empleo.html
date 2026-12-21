@@ -604,7 +604,8 @@
         [
           'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills',
           'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested',
-          'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+          'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+          'radar_empleo_perfil_cv_v1'
         ].forEach(k => {
           try { localStorage.removeItem(k); } catch (e) {}
         });
@@ -626,14 +627,38 @@
       let edu = [];
 
       try {
-        q = (localStorage.getItem('radar_cv_query') || '').trim();
-        prov = (localStorage.getItem('radar_cv_province') || 'España').trim() || 'España';
-        provs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]') || [];
+        // Leer primero el perfil unificado si viene de index.html
+        const perfilRaw = localStorage.getItem('radar_empleo_perfil_cv_v1');
+        if (perfilRaw) {
+          const perfil = JSON.parse(perfilRaw);
+          if (perfil && typeof perfil === 'object') {
+            if (Array.isArray(perfil.aptitudes) && perfil.aptitudes.length) {
+              skills = perfil.aptitudes.map(a => (typeof a === 'string' ? a : (a.nombre || ''))).filter(Boolean);
+            }
+            if (Array.isArray(perfil.experiencia)) exp = perfil.experiencia;
+            if (Array.isArray(perfil.formacion)) edu = perfil.formacion;
+            if (Array.isArray(perfil.provincias) && perfil.provincias.length) provs = perfil.provincias;
+            if (perfil.contacto) {
+              if (perfil.contacto.nombre && document.getElementById('candidate-name')) document.getElementById('candidate-name').value = perfil.contacto.nombre;
+              if (perfil.contacto.email && document.getElementById('candidate-email')) document.getElementById('candidate-email').value = perfil.contacto.email;
+              if (perfil.contacto.telefono && document.getElementById('candidate-phone')) document.getElementById('candidate-phone').value = perfil.contacto.telefono;
+            }
+          }
+        }
+
+        q = (localStorage.getItem('radar_cv_query') || q).trim();
+        prov = (localStorage.getItem('radar_cv_province') || prov || 'España').trim() || 'España';
+        const provsLs = JSON.parse(localStorage.getItem('radar_cv_provinces') || '[]') || [];
+        if (provsLs.length) provs = provsLs;
         suggested = localStorage.getItem('radar_cv_suggested') === '1';
-        filename = localStorage.getItem('radar_cv_filename') || '';
-        skills = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]') || [];
-        exp = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]') || [];
-        edu = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]') || [];
+        filename = localStorage.getItem('radar_cv_filename') || filename;
+        const skillsLs = JSON.parse(localStorage.getItem('radar_cv_skills') || '[]') || [];
+        if (skillsLs.length) skills = skillsLs;
+        const expLs = JSON.parse(localStorage.getItem('radar_cv_exp') || '[]') || [];
+        if (expLs.length) exp = expLs;
+        const eduLs = JSON.parse(localStorage.getItem('radar_cv_edu') || '[]') || [];
+        if (eduLs.length) edu = eduLs;
+
         const cName = localStorage.getItem('radar_cv_candidate_name') || '';
         const cEmail = localStorage.getItem('radar_cv_candidate_email') || '';
         const cPhone = localStorage.getItem('radar_cv_candidate_phone') || '';
@@ -643,15 +668,15 @@
       } catch (e) {}
 
       if (Array.isArray(skills) && skills.length) {
-        aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({
+        aptitudesCV = skills.slice(0, 16).map((sk, idx) => ({
           nombre: sk,
           categoria: categorizarSkill(sk),
-          nivel: Math.max(60, 95 - idx * 3)
+          nivel: Math.max(60, 95 - idx * 2)
         }));
       }
       trayectoriaCV = {
-        exp: Array.isArray(exp) ? exp.slice(0, 6) : [],
-        edu: Array.isArray(edu) ? edu.slice(0, 6) : []
+        exp: Array.isArray(exp) ? exp.slice(0, 8) : [],
+        edu: Array.isArray(edu) ? edu.slice(0, 8) : []
       };
 
       if (urlQ) q = urlQ;
@@ -676,7 +701,7 @@
         const chipsEl = document.getElementById('cv-keywords-chips');
         if (resBox) resBox.classList.remove('hidden');
         if (statusEl) statusEl.textContent = `CV activo${filename ? ': ' + filename : ''} (${aptitudesCV.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)`;
-        if (chipsEl) chipsEl.innerHTML = aptitudesCV.slice(0, 8).map(a => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`).join('');
+        if (chipsEl) chipsEl.innerHTML = aptitudesCV.slice(0, 10).map(a => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(a.nombre)}</span>`).join('');
       }
       seleccionarProvinciasEnLista(Array.isArray(provs) && provs.length ? provs : [prov]);
     }
@@ -813,9 +838,9 @@
         const lower = texto.toLowerCase();
         const skills = DICCIONARIO_SKILLS_CV.filter(sk => lower.includes(sk.toLowerCase()));
         const provs = PROVINCIAS.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
-        const query = skills.length ? skills.slice(0, 4).join(' ') : 'empleo';
+        const query = skills.length ? skills.slice(0, 5).join(' ') : 'empleo';
 
-        aptitudesCV = skills.slice(0, 12).map((sk, idx) => ({ nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 95 - idx * 3) }));
+        aptitudesCV = skills.slice(0, 16).map((sk, idx) => ({ nombre: sk, categoria: categorizarSkill(sk), nivel: Math.max(60, 95 - idx * 2) }));
         filtroAptitud = 'Todas';
         extraerTrayectoriaDesdeTexto(texto);
 
@@ -825,7 +850,7 @@
 
         document.getElementById('cv-analysis-result').classList.remove('hidden');
         document.getElementById('cv-file-status').textContent = `CV activo: ${file.name} (${skills.length} habilidades · ${trayectoriaCV.exp.length} exp. · ${trayectoriaCV.edu.length} form.)`;
-        document.getElementById('cv-keywords-chips').innerHTML = skills.slice(0, 8).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
+        document.getElementById('cv-keywords-chips').innerHTML = skills.slice(0, 10).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
 
         try {
           localStorage.setItem('radar_cv_query', query);
@@ -838,16 +863,17 @@
           localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
         } catch (e) {}
 
+        // Reconstruir todo el estado y la interfaz inmediatamente
         reconstruirContextoDinamico();
         renderAptitudes();
         renderTrayectoria();
         actualizarPortalesDesdeInputs();
         generarOfertasDesdeCVYProvincias();
-        cargarFeedAutomatico(false);
         actualizarKPIs();
         poblarSelectorCarta();
         generarCarta();
         aplicarFiltrosYRender();
+        cargarFeedAutomatico(false);
         mostrarToast('Dossier actualizado con tu CV');
       } catch (err) {
         mostrarToast('Error al leer CV: ' + err.message);
@@ -1448,7 +1474,6 @@
         cargarParametrosDesdeInicio();
         reconstruirContextoDinamico();
         generarOfertasDesdeCVYProvincias();
-        cargarFeedAutomatico(false);
         actualizarKPIs();
         renderAptitudes();
         renderTrayectoria();
@@ -1459,6 +1484,7 @@
         const cmpEl = document.getElementById('compare-count');
         if (cmpEl) cmpEl.textContent = ofertasComparar.size;
         aplicarFiltrosYRender();
+        cargarFeedAutomatico(false);
       } catch (e) {
         console.error('Error al iniciar dossier:', e);
       }
