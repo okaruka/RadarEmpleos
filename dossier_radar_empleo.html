@@ -296,6 +296,8 @@
         <div><span class="font-bold text-slate-500 mr-2">Ubicación:</span><span id="filter-locations" class="inline-flex flex-wrap gap-1.5"></span></div>
         <div><span class="font-bold text-slate-500 mr-2">Área:</span><span id="filter-areas" class="inline-flex flex-wrap gap-1.5"></span></div>
         <div><span class="font-bold text-slate-500 mr-2">Nivel:</span><span id="filter-levels" class="inline-flex flex-wrap gap-1.5"></span></div>
+        <div><span class="font-bold text-slate-500 mr-2">Aptitudes:</span><span id="filter-skills" class="inline-flex flex-wrap gap-1.5"></span></div>
+        <div><span class="font-bold text-slate-500 mr-2">Palabras clave:</span><span id="filter-keywords" class="inline-flex flex-wrap gap-1.5"></span></div>
       </div>
 
       <div id="offers-list" class="grid md:grid-cols-2 gap-4 pt-2"></div>
@@ -475,7 +477,7 @@
     let trayectoriaCV = { exp: [], edu: [] };
     let trackerState = {};
     let ofertasComparar = new Set();
-    let filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '' };
+    let filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '', aptitud: '', keyword: '' };
     let tabTrayectoria = 'exp', tonoCarta = 'formal', modoSinCVActivo = false, svgInicializado = false, searchTimer = null;
 
     try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
@@ -520,13 +522,101 @@
       const match = Object.keys(MAPA_50_PROVINCIAS).find(p => lower.includes(p.toLowerCase()));
       return match || raw;
     }
+    const STOPWORDS_KW = new Set(['para', 'con', 'por', 'del', 'las', 'los', 'una', 'uno', 'que', 'sin', 'sobre', 'entre', 'desde', 'hasta', 'como', 'mas', 'más', 'espana', 'españa', 'area', 'área', 'nivel', 'tecnico', 'técnico', 'tecnica', 'técnica', 'junior', 'senior', 'de', 'la', 'el', 'en', 'y', 'o', 'a']);
+    function obtenerAptitudesDeOferta(o) {
+      const texto = `${o.titulo || ''} ${o.empresa || ''} ${o.area || ''} ${o.nivel || ''}`.toLowerCase();
+      const set = new Set();
+      DICCIONARIO_SKILLS_CV.forEach(sk => {
+        if (texto.includes(sk.toLowerCase())) set.add(sk);
+      });
+      aptitudesCV.forEach(a => {
+        if (a && a.nombre && texto.includes(String(a.nombre).toLowerCase())) set.add(a.nombre);
+      });
+      return Array.from(set);
+    }
+    function obtenerKeywordsDeOferta(o) {
+      const raw = `${o.titulo || ''} ${o.area || ''}`
+        .replace(/[()\/,·\-–]+/g, ' ')
+        .split(/\s+/)
+        .map(w => w.trim())
+        .filter(w => w.length >= 3 && !STOPWORDS_KW.has(w.toLowerCase()));
+      const uniq = new Set();
+      raw.forEach(w => uniq.add(w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()));
+      return Array.from(uniq);
+    }
     function debouncedSearch() {
       clearTimeout(searchTimer);
       searchTimer = setTimeout(aplicarFiltrosYRender, 180);
     }
-    function marcarBusquedaManual() {
-      const b = document.getElementById('cv-query-suggested-badge');
-      if (b) b.classList.add('hidden');
+    function obtenerOfertasFiltradas(omitirTipo) {
+      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').trim().toLowerCase();
+      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
+      const iaFil = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
+      const origenFil = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
+      const onlyTracked = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
+
+      return OFERTAS_RADAR.filter(o => {
+        if (omitirTipo !== 'empresa' && filtrosActivos.empresa && o.empresa !== filtrosActivos.empresa) return false;
+        if (omitirTipo !== 'ubicacion' && filtrosActivos.ubicacion && o.ubicacion !== filtrosActivos.ubicacion) return false;
+        if (omitirTipo !== 'area' && filtrosActivos.area && o.area !== filtrosActivos.area) return false;
+        if (omitirTipo !== 'nivel' && filtrosActivos.nivel && o.nivel !== filtrosActivos.nivel) return false;
+        if (omitirTipo !== 'aptitud' && filtrosActivos.aptitud && !obtenerAptitudesDeOferta(o).includes(filtrosActivos.aptitud)) return false;
+        if (omitirTipo !== 'keyword' && filtrosActivos.keyword && !`${o.titulo} ${o.empresa} ${o.area} ${o.ubicacion}`.toLowerCase().includes(filtrosActivos.keyword.toLowerCase())) return false;
+        if (minSal > 0 && Number(o.salIni || 0) < minSal) return false;
+        if (iaFil && o.ia !== iaFil) return false;
+        const tipo = o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
+        if (origenFil !== 'todas' && tipo !== origenFil) return false;
+        if (onlyTracked && ((trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar') === 'Sin aplicar') return false;
+        if (q && !`${o.titulo} ${o.empresa} ${o.area} ${o.ubicacion}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+    }
+
+    function toggleFiltro(tipo, valor) {
+      filtrosActivos[tipo] = filtrosActivos[tipo] === valor ? '' : valor;
+      aplicarFiltrosYRender();
+    }
+
+    function resetFiltrosOfertas() {
+      filtrosActivos = { empresa: '', ubicacion: '', area: '', nivel: '', aptitud: '', keyword: '' };
+      const s = document.getElementById('offer-search');
+      if (s) s.value = '';
+      aplicarFiltrosYRender();
+    }
+
+    function renderFiltros() {
+      const renderGrupo = (id, tipo, extractor, limite) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const base = obtenerOfertasFiltradas(tipo);
+        const counts = {};
+        base.forEach(o => {
+          const vals = extractor(o);
+          (Array.isArray(vals) ? vals : [vals]).forEach(v => {
+            if (!v) return;
+            counts[v] = (counts[v] || 0) + 1;
+          });
+        });
+        const sorted = Object.entries(counts)
+          .filter(([, n]) => n > 0)
+          .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'))
+          .slice(0, limite || 14);
+        if (filtrosActivos[tipo] && !counts[filtrosActivos[tipo]]) {
+          filtrosActivos[tipo] = '';
+        }
+        el.innerHTML = sorted.length
+          ? sorted.map(([v, n]) => {
+              const active = filtrosActivos[tipo] === v;
+              return `<button type="button" onclick="toggleFiltro('${tipo}','${escapeJS(v)}')" class="rounded-full border px-2 py-0.5 font-semibold ${active ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200 hover:bg-sky-50'}">${escapeHTML(v)} <span class="opacity-70">(${n})</span></button>`;
+            }).join('')
+          : '<span class="text-slate-400 italic">Sin opciones con ofertas para esta selección</span>';
+      };
+      renderGrupo('filter-companies', 'empresa', o => o.empresa, 12);
+      renderGrupo('filter-locations', 'ubicacion', o => o.ubicacion, 14);
+      renderGrupo('filter-areas', 'area', o => o.area, 12);
+      renderGrupo('filter-levels', 'nivel', o => o.nivel, 6);
+      renderGrupo('filter-skills', 'aptitud', o => obtenerAptitudesDeOferta(o), 16);
+      renderGrupo('filter-keywords', 'keyword', o => obtenerKeywordsDeOferta(o), 16);
     }
 
     function construirPortalesPorQuery(query, provincia) {
