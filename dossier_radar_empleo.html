@@ -760,6 +760,143 @@
       } catch (e) {}
     }
 
+    async function extraerTextoLocalCV(file) {
+      const name = (file.name || '').toLowerCase();
+      if (name.endsWith('.txt')) return await file.text();
+      if (name.endsWith('.docx') && window.mammoth) {
+        const res = await mammoth.extractRawText({ arrayBuffer: await file.arrayBuffer() });
+        return res.value || '';
+      }
+      if (name.endsWith('.pdf') && window.pdfjsLib) {
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+        const pdf = await pdfjsLib.getDocument({ data: await file.arrayBuffer() }).promise;
+        let out = '';
+        for (let i = 1; i <= pdf.numPages; i++) {
+          const page = await pdf.getPage(i);
+          const content = await page.getTextContent();
+          out += content.items.map(it => it.str).join(' ') + '\n';
+        }
+        return out;
+      }
+      return await file.text();
+    }
+
+    async function procesarArchivoCV(input) {
+      const file = input && input.files && input.files[0];
+      if (!file) return;
+      mostrarToast('Analizando CV en tu navegador…');
+      try {
+        const texto = await extraerTextoLocalCV(file);
+        const lower = texto.toLowerCase();
+
+        // Contacto básico
+        const emailMatch = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+        const phoneMatch = texto.match(/(?:\+34\s?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
+        const lineas = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const nombreDet = lineas.find(l =>
+          l.length >= 5 && l.length <= 60 && !/@/.test(l) && !/\d{3}/.test(l) &&
+          !/currículum|curriculum|cv|perfil|experiencia|formación|educación|habilidades/i.test(l)
+        ) || '';
+
+        contactoCV = {
+          nombre: nombreDet || contactoCV.nombre || '',
+          email: (emailMatch ? emailMatch[0] : '') || contactoCV.email || '',
+          telefono: (phoneMatch ? phoneMatch[0].replace(/\s+/g, ' ').trim() : '') || contactoCV.telefono || ''
+        };
+
+        // Detección de skills / palabras clave
+        const catalogoSkills = [
+          'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Windows Server', 'PowerShell', 'Bash', 'Active Directory',
+          'Ciberseguridad', 'SOC', 'SIEM', 'SOAR', 'EDR', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'VPN',
+          'DNS', 'DHCP', 'ENS', 'ISO 27001', 'NIS2', 'ITIL', '.NET 8', '.NET', 'C#', 'SQL Server', 'SQL',
+          'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Angular', 'Node.js', 'Docker', 'Kubernetes',
+          'AWS', 'Azure', 'GCP', 'Terraform', 'Ansible', 'Git', 'Fotovoltaica', 'ENAE0108', 'REBT', 'PLC',
+          'Siemens', 'TIA Portal', 'SCADA', 'RF', 'Electrónica', 'IPC-A-610', 'ISO 9001', 'PRL', 'Lean',
+          'Enfermería', 'GMP', 'HPLC', 'PCR', 'Contabilidad', 'IFRS', 'PGC', 'SAP', 'RRHH', 'Logística', 'WMS',
+          'Marketing', 'SEO', 'SEM', 'CRM', 'BIM', 'Revit', 'AutoCAD'
+        ];
+        const detectadas = [];
+        const vistas = new Set();
+        catalogoSkills.forEach(sk => {
+          const low = sk.toLowerCase();
+          if (vistas.has(low)) return;
+          if (lower.includes(low)) {
+            vistas.add(low);
+            detectadas.push(sk);
+          }
+        });
+        const skillsFinales = detectadas.length ? detectadas.slice(0, 20) : ['Empleo'];
+        aptitudesCV = skillsFinales.map((sk, i) => ({
+          nombre: sk,
+          categoria: 'CV',
+          nivel: Math.max(60, 96 - i * 2)
+        }));
+
+        // Trayectoria
+        const lineasLimpias = texto.split(/[\r\n•·]+/).map(l => l.replace(/\s+/g, ' ').trim()).filter(l => l.length >= 14 && l.length <= 240);
+        trayectoriaCV = {
+          exp: lineasLimpias.filter(l => /(técnic|ingenier|administrativ|soporte|mantenimiento|empresa|20\d{2}|prácticas|fct|ciberseguridad|operario|desarrollador|analista)/i.test(l)).slice(0, 8),
+          edu: lineasLimpias.filter(l => /(grado|fp|ciclo|máster|curso|certificado|universidad|asir|dam|daw|smr|enae0108|eso)/i.test(l)).slice(0, 8)
+        };
+
+        // Provincias detectadas
+        const provsDetectadas = PROVINCIAS_ES.filter(p => p !== 'España' && lower.includes(p.toLowerCase()));
+        if (provsDetectadas.length) {
+          document.querySelectorAll('#province-checkbox-list input[type="checkbox"]').forEach(c => {
+            c.checked = provsDetectadas.slice(0, 4).includes(c.value);
+          });
+        }
+
+        // Actualizar buscador y cabecera del análisis
+        const querySugerida = mezclarTerminosEquilibrados(skillsFinales, 10).join(' ');
+        const qInp = document.getElementById('cv-query-input');
+        if (qInp) qInp.value = querySugerida;
+        const badgeSug = document.getElementById('cv-query-suggested-badge');
+        if (badgeSug) badgeSug.classList.remove('hidden');
+
+        const res = document.getElementById('cv-analysis-result');
+        const st = document.getElementById('cv-file-status');
+        const ch = document.getElementById('cv-keywords-chips');
+        if (res) res.classList.remove('hidden');
+        if (st) st.textContent = `CV activo: ${file.name} · ${skillsFinales.length} aptitudes`;
+        if (ch) ch.innerHTML = skillsFinales.slice(0, 12).map(s => `<span class="rounded-full bg-white text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
+
+        const hero = document.getElementById('perfil-candidato-resumen');
+        if (hero) {
+          hero.innerHTML = `Perfil activo: <strong>${escapeHTML(contactoCV.nombre || 'Candidato')}</strong>${contactoCV.email ? ' · ' + escapeHTML(contactoCV.email) : ''}${contactoCV.telefono ? ' · ' + escapeHTML(contactoCV.telefono) : ''}.`;
+        }
+
+        // Persistir en localStorage
+        try {
+          localStorage.setItem('radar_cv_filename', file.name);
+          localStorage.setItem('radar_cv_query', querySugerida);
+          localStorage.setItem('radar_cv_skills', JSON.stringify(skillsFinales));
+          localStorage.setItem('radar_cv_exp', JSON.stringify(trayectoriaCV.exp));
+          localStorage.setItem('radar_cv_edu', JSON.stringify(trayectoriaCV.edu));
+          localStorage.setItem('radar_cv_candidate_name', contactoCV.nombre);
+          localStorage.setItem('radar_cv_candidate_email', contactoCV.email);
+          localStorage.setItem('radar_cv_candidate_phone', contactoCV.telefono);
+          localStorage.setItem('radar_cv_provinces', JSON.stringify(obtenerProvinciasSeleccionadas()));
+          localStorage.setItem('radar_cv_updated_at', new Date().toISOString());
+        } catch (err) {}
+
+        modoSinCVActivo = false;
+        actualizarPortalesDesdeInputs();
+        renderAptitudes();
+        renderTrayectoria();
+        rellenarCartaDesdeCV(false);
+        await cargarFeedAutomaticoAsync(false);
+        actualizarKPIs();
+        aplicarFiltrosYRender();
+        mostrarToast(`CV cargado: ${skillsFinales.length} aptitudes y dossier actualizado`);
+      } catch (e) {
+        console.error('Error al procesar CV:', e);
+        mostrarToast('No se pudo leer el archivo del CV');
+      } finally {
+        input.value = '';
+      }
+    }
+
     function restaurarBusquedaPerfilBase() {
       [
         STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces',
