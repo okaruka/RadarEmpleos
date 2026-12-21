@@ -185,9 +185,9 @@
           <button type="button" onclick="cargarFeedAutomatico(true)" class="rounded-lg bg-radar-navy hover:bg-sky-900 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-solid fa-rotate"></i> Recargar ofertas.json
           </button>
-          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
+          <button type="button" onclick="abrirModalGitHub()" class="rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white px-2.5 py-1 text-[11px] font-bold flex items-center gap-1">
             <i class="fa-brands fa-github"></i> Actualizar en GitHub
-          </a>
+          </button>
         </div>
       </div>
       <div id="global-portals" class="flex flex-wrap gap-2"></div>
@@ -422,38 +422,93 @@
     </div>
   </div>
 
+  <!-- Modal para lanzar el workflow en GitHub usando github_pat_ local -->
+  <div id="github-modal" class="fixed inset-0 z-50 hidden bg-slate-900/60 backdrop-blur-sm p-4 items-center justify-center no-print">
+    <div class="bg-white rounded-2xl max-w-md w-full p-5 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+          <i class="fa-brands fa-github text-indigo-600"></i> Actualizar en GitHub Actions
+        </h3>
+        <button onclick="cerrarModalGitHub()" class="text-slate-400 hover:text-slate-700 text-lg"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-600 leading-relaxed">
+        Introduce tu token personal de GitHub (<code>github_pat_...</code>) con permiso <strong>Actions: Read and write</strong> en <code>okaruka/RadarEmpleos</code>. Se guarda únicamente en tu navegador (<code>localStorage</code>) y nunca se sube al código.
+      </p>
+      <div class="space-y-2">
+        <label for="github-pat-input" class="block text-[10px] font-bold uppercase text-slate-500">GitHub Personal Access Token</label>
+        <input id="github-pat-input" type="password" placeholder="github_pat_..." class="w-full rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-mono" />
+        <p id="github-pat-status" class="text-[11px] font-semibold text-slate-500"></p>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+        <button type="button" onclick="borrarTokenGitHub()" class="rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 text-xs font-bold">
+          Borrar token
+        </button>
+        <div class="flex items-center gap-2">
+          <a href="https://github.com/okaruka/RadarEmpleos/actions/workflows/actualizar_ofertas.yml" target="_blank" rel="noopener noreferrer" class="rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 text-xs font-bold">
+            Abrir Actions
+          </a>
+          <button type="button" id="btn-disparar-github" onclick="dispararWorkflowGitHub()" class="rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 text-xs font-bold flex items-center gap-1.5">
+            <i class="fa-solid fa-play"></i> Lanzar ahora
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <script>
     const STORAGE_PERFIL_CV = 'radar_empleo_perfil_cv_v1';
+    const STORAGE_GITHUB_PAT = 'radar_github_pat';
+    const GITHUB_REPO = 'okaruka/RadarEmpleos';
+    const GITHUB_WORKFLOW = 'actualizar_ofertas.yml';
+
     const PROVINCIAS = [
-      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Asturias', 'Ávila', 'Badajoz',
-      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real',
-      'Córdoba', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva',
-      'Huesca', 'Illes Balears', 'Jaén', 'A Coruña', 'La Rioja', 'Las Palmas', 'León',
-      'Lleida', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra', 'Ourense', 'Palencia',
-      'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife', 'Segovia', 'Sevilla', 'Soria',
-      'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid', 'Vizcaya', 'Zamora',
-      'Zaragoza', 'Ceuta', 'Melilla'
+      'España', 'Álava', 'Albacete', 'Alicante', 'Almería', 'Ávila', 'Badajoz', 'Illes Balears',
+      'Barcelona', 'Burgos', 'Cáceres', 'Cádiz', 'Cantabria', 'Castellón', 'Ciudad Real', 'Córdoba',
+      'A Coruña', 'Cuenca', 'Girona', 'Granada', 'Guadalajara', 'Guipúzcoa', 'Huelva', 'Huesca',
+      'Jaén', 'León', 'Lleida', 'La Rioja', 'Lugo', 'Madrid', 'Málaga', 'Murcia', 'Navarra',
+      'Ourense', 'Palencia', 'Las Palmas', 'Pontevedra', 'Salamanca', 'Santa Cruz de Tenerife',
+      'Segovia', 'Sevilla', 'Soria', 'Tarragona', 'Teruel', 'Toledo', 'Valencia', 'Valladolid',
+      'Vizcaya', 'Zamora', 'Zaragoza', 'Ceuta', 'Melilla'
     ];
 
     const ALIAS_PROVINCIAS = {
-      'valdemoro': 'Madrid', 'tres cantos': 'Madrid', 'getafe': 'Madrid', 'aranjuez': 'Madrid',
-      'alcala de henares': 'Madrid', 'alcalá de henares': 'Madrid', 'torrejon': 'Madrid',
-      'baleares': 'Illes Balears', 'palma de mallorca': 'Illes Balears',
-      'la coruna': 'A Coruña', 'la coruña': 'A Coruña', 'coruna': 'A Coruña',
-      'san sebastian': 'Guipúzcoa', 'san sebastián': 'Guipúzcoa', 'donostia': 'Guipúzcoa',
-      'bilbao': 'Vizcaya', 'vitoria': 'Álava', 'pamplona': 'Navarra',
-      'oviedo': 'Asturias', 'gijon': 'Asturias', 'santander': 'Cantabria', 'logrono': 'La Rioja'
+      'baleares': 'Illes Balears',
+      'palma de mallorca': 'Illes Balears',
+      'la coruña': 'A Coruña',
+      'donostia': 'Guipúzcoa',
+      'san sebastián': 'Guipúzcoa',
+      'gipuzkoa': 'Guipúzcoa',
+      'bizkaia': 'Vizcaya',
+      'bilbao': 'Vizcaya',
+      'araba': 'Álava',
+      'vitoria': 'Álava',
+      'girona': 'Girona',
+      'gerona': 'Girona',
+      'lleida': 'Lleida',
+      'lérida': 'Lleida',
+      'valdemoro': 'Madrid',
+      'getafe': 'Madrid',
+      'alcalá de henares': 'Madrid',
+      'torrejón de ardoz': 'Madrid',
+      'san fernando de henares': 'Madrid',
+      'tres cantos': 'Madrid',
+      'aranjuez': 'Madrid',
+      'asturias': 'Asturias'
     };
 
     const DICCIONARIO_SKILLS_CV = [
-      'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'GNU/Linux', 'Windows Server', 'PowerShell', 'Redes', 'TCP/IP', 'DNS', 'DHCP',
-      'Cisco', 'MikroTik', 'Ciberseguridad', 'SOC', 'SIEM', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'ENS', 'ISO 27001',
-      'Docker', 'Kubernetes', 'Cloud', 'AWS', 'Azure', 'Ansible', 'Terraform', '.NET 8', '.NET', 'SQL Server', 'SQL',
-      'Python', 'Java', 'JavaScript', 'TypeScript', 'React', 'Node.js', 'Git', 'C++', 'Embebido', 'Electrónica', 'RF',
-      'Soldadura', 'PCBA', 'Electricidad', 'Fotovoltaica', 'ENAE0108', 'PLC', 'Autocad', 'BIM', 'Revit', 'Mantenimiento',
-      'Soporte', 'Helpdesk', 'Virtualización', 'VMware', 'Proxmox', 'Marketing', 'SEO', 'Ventas', 'Administración',
-      'Contabilidad', 'Finanzas', 'Auditoría', 'IFRS', 'Enfermería', 'Logística', 'WMS', 'Almacén', 'Ingeniería', 'Calidad',
-      'Chef', 'Cocina', 'Sumiller', 'Restaurante', 'Hostelería', 'Turismo'
+      'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Ubuntu', 'Debian', 'RHEL', 'Windows Server', 'Active Directory',
+      'PowerShell', 'Bash', 'DHCP', 'DNS', 'Nginx', 'Apache', 'VMware', 'Proxmox', 'Hyper-V', 'Docker',
+      'Kubernetes', 'Terraform', 'Ansible', 'AWS', 'Azure', 'GCP', 'ITIL', 'Helpdesk', 'Zabbix', 'Grafana',
+      'SOC', 'SIEM', 'SOAR', 'EDR', 'Wazuh', 'Splunk', 'Firewall', 'Fortinet', 'FortiGate', 'VPN', 'Zero Trust',
+      'ISO 27001', 'ENS', 'NIS2', 'RGPD', 'GDPR', 'Pentesting', 'OWASP',
+      '.NET', '.NET 8', 'C#', 'SQL', 'SQL Server', 'PostgreSQL', 'MySQL', 'Python', 'Java', 'Spring Boot',
+      'JavaScript', 'TypeScript', 'React', 'Next.js', 'Angular', 'Vue', 'Node.js', 'Git', 'C++',
+      'Electrónica', 'RF', 'Soldadura', 'PCBA', 'IPC-A-610', 'Electricidad', 'Fotovoltaica', 'ENAE0108',
+      'PLC', 'Siemens', 'HVAC', 'REBT', 'SCADA', 'Enfermería', 'TCAE', 'GMP', 'HPLC',
+      'Contabilidad', 'Finanzas', 'Auditoría', 'IFRS', 'NIIF', 'PGC', 'SAP', 'RRHH', 'Nóminas', 'Compliance',
+      'Logística', 'WMS', 'SGA', 'Almacén', 'ADR', 'Marketing', 'SEO', 'SEM', 'CRM', 'Salesforce', 'Ventas',
+      'BIM', 'Revit', 'AutoCAD', 'Chef', 'Cocina', 'Sumiller', 'Hostelería', 'Calidad'
     ];
 
     const PORTALES_GLOBALES = [
@@ -1424,66 +1479,92 @@
     }
     function cerrarModalComparador() { const m = document.getElementById('compare-modal'); m.classList.add('hidden'); m.classList.remove('flex'); }
 
-    function renderProyeccion() {
-      const sel = (document.getElementById('proj-area-filter') && document.getElementById('proj-area-filter').value) || '';
-      const sortProj = (document.getElementById('proj-sort') && document.getElementById('proj-sort').value) || 'growth';
-      const areas = Object.keys(PROYECCION_POR_AREA);
-      const bars = document.getElementById('projection-bars');
-      const tbody = document.getElementById('projection-table-body');
-      if (!areas.length) {
-        if (bars) bars.innerHTML = `<div class="sm:col-span-2 lg:col-span-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-6 text-center text-xs text-slate-500">Sin datos de análisis económico hasta cargar un CV u ofertas.</div>`;
-        if (tbody) tbody.innerHTML = '';
+    function abrirModalGitHub() {
+      const m = document.getElementById('github-modal');
+      const input = document.getElementById('github-pat-input');
+      const status = document.getElementById('github-pat-status');
+      if (input) {
+        try { input.value = localStorage.getItem(STORAGE_GITHUB_PAT) || ''; } catch (e) {}
+      }
+      if (status) {
+        status.textContent = input && input.value ? 'Token guardado localmente en este navegador.' : 'Sin token guardado.';
+        status.className = 'text-[11px] font-semibold text-slate-500';
+      }
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    }
+
+    function cerrarModalGitHub() {
+      const m = document.getElementById('github-modal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    }
+
+    function borrarTokenGitHub() {
+      try { localStorage.removeItem(STORAGE_GITHUB_PAT); } catch (e) {}
+      const input = document.getElementById('github-pat-input');
+      const status = document.getElementById('github-pat-status');
+      if (input) input.value = '';
+      if (status) {
+        status.textContent = 'Token eliminado del navegador.';
+        status.className = 'text-[11px] font-semibold text-rose-600';
+      }
+      mostrarToast('Token de GitHub borrado');
+    }
+
+    async function dispararWorkflowGitHub() {
+      const input = document.getElementById('github-pat-input');
+      const status = document.getElementById('github-pat-status');
+      const btn = document.getElementById('btn-disparar-github');
+      const pat = (input && input.value || '').trim();
+
+      if (!pat || !pat.startsWith('github_pat_')) {
+        if (status) {
+          status.textContent = 'Introduce un token válido que empiece por github_pat_.';
+          status.className = 'text-[11px] font-semibold text-rose-600';
+        }
         return;
       }
-      const lista = (sel ? areas.filter(a => a === sel) : areas.slice()).sort((a, b) => {
-        const pa = PROYECCION_POR_AREA[a];
-        const pb = PROYECCION_POR_AREA[b];
-        if (sortProj === 'senior') return pb.senior - pa.senior;
-        if (sortProj === 'initial') return pb.inicial - pa.inicial;
-        const ga = (pa.senior - pa.inicial) / Math.max(1, pa.inicial);
-        const gb = (pb.senior - pb.inicial) / Math.max(1, pb.inicial);
-        return gb - ga;
-      });
-      if (bars) bars.innerHTML = lista.map(a => {
-        const p = PROYECCION_POR_AREA[a]; const pct = Math.min(100, Math.round((p.senior / 50000) * 100));
-        const cre = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
-        return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5"><p class="text-[11px] font-extrabold text-slate-900 truncate">${escapeHTML(a)}</p><p class="text-xs font-bold text-radar-navy">${fmtEuro(p.inicial)} → ${fmtEuro(p.senior)}</p><div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-radar-cyan h-1.5 rounded-full" style="width:${pct}%"></div></div><p class="text-[10px] font-bold text-emerald-700">+${cre}% potencial</p></div>`;
-      }).join('');
-      if (tbody) tbody.innerHTML = lista.map(a => {
-        const p = PROYECCION_POR_AREA[a];
-        const cre = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
-        return `<tr><td class="py-2 pr-3 font-bold">${escapeHTML(a)}</td><td class="py-2 pr-3">${fmtEuro(p.inicial)}</td><td class="py-2 pr-3">${fmtEuro(p.medio)}</td><td class="py-2 pr-3 font-bold text-radar-navy">${fmtEuro(p.senior)}</td><td class="py-2 pr-3 font-bold text-emerald-700">+${cre}%</td><td class="py-2 pr-3">${escapeHTML(p.vector)}</td><td class="py-2 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${escapeHTML(p.iaNivel)}</span></td><td class="py-2 pr-3 text-[11px]">${escapeHTML(p.cert)} · ${escapeHTML(p.estudios)}</td></tr>`;
-      }).join('');
-    }
 
-    function poblarSelectorCarta() {
-      const sel = document.getElementById('offer-select'); if (!sel) return;
-      sel.innerHTML = OFERTAS_RADAR.length
-        ? OFERTAS_RADAR.map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.empresa)} — ${escapeHTML(o.titulo)}</option>`).join('')
-        : `<option value="">Sin ofertas cargadas (borrador general)</option>`;
-    }
-    function cambiarTonoCarta(t) {
-      tonoCarta = t;
-      document.getElementById('tone-formal').className = t === 'formal' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
-      document.getElementById('tone-directo').className = t === 'directo' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
-      generarCarta();
-    }
-    function prepararCartaOferta(id) { document.getElementById('offer-select').value = id; generarCarta(); document.getElementById('carta').scrollIntoView({ behavior: 'smooth' }); }
-    function generarCarta() {
-      const id = (document.getElementById('offer-select') && document.getElementById('offer-select').value) || '';
-      const o = OFERTAS_RADAR.find(x => x.id === id) || { empresa: 'la empresa', titulo: 'el puesto ofertado', ubicacion: 'España' };
-      const nombre = (document.getElementById('candidate-name') && document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre y Apellidos]';
-      const email = (document.getElementById('candidate-email') && document.getElementById('candidate-email').value || '').trim();
-      const tel = (document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value || '').trim();
-      const contacto = [email, tel].filter(Boolean).join(' · ');
-      const skillsTxt = aptitudesCV.length ? aptitudesCV.slice(0, 6).map(a => a.nombre).join(', ') : 'las competencias clave del puesto';
-      const txtEl = document.getElementById('cover-letter-text');
-      if (!txtEl) return;
+      try { localStorage.setItem(STORAGE_GITHUB_PAT, pat); } catch (e) {}
+      if (btn) { btn.disabled = true; btn.classList.add('opacity-60'); }
+      if (status) {
+        status.textContent = 'Lanzando workflow en GitHub Actions...';
+        status.className = 'text-[11px] font-semibold text-indigo-600';
+      }
 
-      if (tonoCarta === 'directo') {
-        txtEl.value = `Hola equipo de ${o.empresa},\n\nMe interesa la oportunidad de "${o.titulo}" en ${o.ubicacion}. Cuento con experiencia y base práctica en ${skillsTxt}, y puedo aportar resultados desde el primer día.\n\nQuedo disponible para una breve entrevista.\n\nUn saludo,\n${nombre}${contacto ? '\n' + contacto : ''}`;
-      } else {
-        txtEl.value = `Estimado equipo de selección de ${o.empresa},\n\nPor la presente les traslado mi interés en la posición de "${o.titulo}" (${o.ubicacion}). Mi perfil se apoya en competencias como ${skillsTxt}, alineadas con los retos técnicos y operativos de su organización.\n\nAgradezco de antemano su tiempo y quedo a su disposición para ampliar cualquier información en una entrevista.\n\nAtentamente,\n${nombre}${contacto ? '\n' + contacto : ''}`;
+      try {
+        const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/actions/workflows/${GITHUB_WORKFLOW}/dispatches`, {
+          method: 'POST',
+          headers: {
+            'Accept': 'application/vnd.github+json',
+            'Authorization': `Bearer ${pat}`,
+            'X-GitHub-Api-Version': '2022-11-28',
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ ref: 'main' })
+        });
+
+        if (res.status === 204) {
+          if (status) {
+            status.textContent = '¡Workflow lanzado! Espera ~30-60s y pulsa "Recargar ofertas.json".';
+            status.className = 'text-[11px] font-semibold text-emerald-700';
+          }
+          mostrarToast('Workflow actualizar_ofertas.yml lanzado en GitHub');
+        } else {
+          const errText = await res.text();
+          if (status) {
+            status.textContent = `Error HTTP ${res.status}: revisa permisos del token (Actions: Read and write).`;
+            status.className = 'text-[11px] font-semibold text-rose-600';
+          }
+          console.error('Error GitHub API:', res.status, errText);
+        }
+      } catch (err) {
+        if (status) {
+          status.textContent = 'Error de red al conectar con api.github.com.';
+          status.className = 'text-[11px] font-semibold text-rose-600';
+        }
+        console.error(err);
+      } finally {
+        if (btn) { btn.disabled = false; btn.classList.remove('opacity-60'); }
       }
     }
 
@@ -1644,6 +1725,93 @@
       }
       const activeSum = document.getElementById('provinces-active-summary');
       if (activeSum) activeSum.textContent = 'Seleccionado: ' + obtenerProvinciasSeleccionadas().join(', ');
+    }
+
+    function renderProyeccion() {
+      const bars = document.getElementById('projection-bars');
+      const tbody = document.getElementById('projection-table-body');
+      const sel = (document.getElementById('proj-area-filter') && document.getElementById('proj-area-filter').value) || '';
+      const sortProj = (document.getElementById('proj-sort') && document.getElementById('proj-sort').value) || 'growth';
+      const areas = Object.keys(PROYECCION_POR_AREA);
+      const lista = (sel ? areas.filter(a => a === sel) : areas.slice()).sort((a, b) => {
+        const pa = PROYECCION_POR_AREA[a];
+        const pb = PROYECCION_POR_AREA[b];
+        if (sortProj === 'senior') return pb.senior - pa.senior;
+        if (sortProj === 'initial') return pb.inicial - pa.inicial;
+        const ga = (pa.senior - pa.inicial) / Math.max(1, pa.inicial);
+        const gb = (pb.senior - pb.inicial) / Math.max(1, pb.inicial);
+        return gb - ga;
+      });
+
+      if (!lista.length) {
+        if (bars) bars.innerHTML = `<div class="sm:col-span-2 lg:col-span-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Sin datos de proyección todavía. Sube un CV o recarga <code>ofertas.json</code>.</div>`;
+        if (tbody) tbody.innerHTML = '';
+        return;
+      }
+
+      if (bars) {
+        bars.innerHTML = lista.slice(0, 5).map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          const pct = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
+          return `<div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5"><p class="text-[11px] font-extrabold text-radar-navy truncate">${escapeHTML(a)}</p><p class="text-xs font-bold text-slate-700">${fmtEuro(p.inicial)} → ${fmtEuro(p.senior)}</p><div class="w-full bg-slate-200 rounded-full h-1.5"><div class="bg-emerald-500 h-1.5 rounded-full" style="width:${Math.min(100, pct)}%"></div></div><p class="text-[10px] font-bold text-emerald-700">+${pct}% recorrido</p></div>`;
+        }).join('');
+      }
+
+      if (tbody) {
+        tbody.innerHTML = lista.map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          const pct = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
+          return `<tr class="hover:bg-slate-50"><td class="py-2 pr-3 font-bold text-slate-900">${escapeHTML(a)}</td><td class="py-2 pr-3">${fmtEuro(p.inicial)}</td><td class="py-2 pr-3">${fmtEuro(p.medio)}</td><td class="py-2 pr-3 font-bold text-radar-navy">${fmtEuro(p.senior)}</td><td class="py-2 pr-3 font-bold text-emerald-700">+${pct}%</td><td class="py-2 pr-3 text-slate-600">${escapeHTML(p.vector)}</td><td class="py-2 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${escapeHTML(p.iaNivel)}</span></td><td class="py-2 pr-3 text-slate-600">${escapeHTML(p.estudios)} · ${escapeHTML(p.cert)}</td></tr>`;
+        }).join('');
+      }
+    }
+
+    function poblarSelectorCarta() {
+      const sel = document.getElementById('offer-select');
+      if (!sel) return;
+      if (!OFERTAS_RADAR.length) {
+        sel.innerHTML = '<option value="">Carta general (sin oferta seleccionada)</option>';
+        return;
+      }
+      sel.innerHTML = '<option value="">Carta general (sin oferta seleccionada)</option>' +
+        OFERTAS_RADAR.map(o => `<option value="${escapeHTML(o.id)}">${escapeHTML(o.empresa)} — ${escapeHTML(o.titulo)} (${escapeHTML(o.ubicacion)})</option>`).join('');
+    }
+
+    function cambiarTonoCarta(tono) {
+      tonoCarta = tono === 'directo' ? 'directo' : 'formal';
+      const bF = document.getElementById('tone-formal');
+      const bD = document.getElementById('tone-directo');
+      if (bF) bF.className = tonoCarta === 'formal' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+      if (bD) bD.className = tonoCarta === 'directo' ? 'rounded-lg bg-white text-radar-navy shadow px-3 py-1' : 'rounded-lg text-slate-600 px-3 py-1';
+      generarCarta();
+    }
+
+    function prepararCartaOferta(id) {
+      const sel = document.getElementById('offer-select');
+      if (sel) sel.value = id;
+      generarCarta();
+      const el = document.getElementById('carta');
+      if (el) el.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function generarCarta() {
+      const ta = document.getElementById('cover-letter-text');
+      if (!ta) return;
+      const nombre = ((document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '').trim() || '[Tu Nombre]';
+      const email = ((document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '').trim();
+      const tel = ((document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || '').trim();
+      const selId = (document.getElementById('offer-select') && document.getElementById('offer-select').value) || '';
+      const oferta = OFERTAS_RADAR.find(o => o.id === selId);
+      const skillsTxt = aptitudesCV.length ? aptitudesCV.slice(0, 5).map(a => a.nombre).join(', ') : 'las competencias clave del puesto';
+      const puestoTxt = oferta ? oferta.titulo : ((document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value) || 'el puesto ofertado');
+      const empresaTxt = oferta ? oferta.empresa : 'su empresa';
+      const firma = [nombre, email, tel].filter(Boolean).join(' · ');
+
+      if (tonoCarta === 'directo') {
+        ta.value = `Hola equipo de ${empresaTxt},\n\nMe interesa la oportunidad de ${puestoTxt}. Tengo experiencia y conocimientos en ${skillsTxt}, y creo que puedo aportar valor desde el primer día.\n\nSi os encaja mi perfil, estaré encantado/a de comentarlo en una breve llamada.\n\nUn saludo,\n${firma}`;
+      } else {
+        ta.value = `Estimado/a responsable de selección de ${empresaTxt},\n\nLes escribo con gran interés para presentar mi candidatura al puesto de ${puestoTxt}. Mi perfil destaca por mi formación y experiencia en ${skillsTxt}, lo que me permite adaptarme con rapidez a entornos exigentes y orientados a resultados.\n\nAgradezco de antemano su tiempo y quedo a su entera disposición para ampliar cualquier detalle en una entrevista.\n\nAtentamente,\n${firma}`;
+      }
     }
 
     function initDossier() {
