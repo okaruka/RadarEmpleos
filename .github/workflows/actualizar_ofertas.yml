@@ -6,7 +6,7 @@ on:
 
   schedule:
 
-    - cron: '0 7 * * *'
+    - cron: '0 7,19 * * *'
 
   workflow_dispatch:
 
@@ -92,6 +92,14 @@ jobs:
 
 
 
+            // Páginas por área (50 resultados máx. por página en Adzuna)
+
+            const PAGINAS_POR_AREA = 3;
+
+            const RESULTADOS_POR_PAGINA = 50;
+
+
+
             function inferirIA(area) {
 
               if (
@@ -166,53 +174,63 @@ jobs:
 
               for (const c of CONSULTAS) {
 
-                const url = `https://api.adzuna.com/v1/api/jobs/es/search/1?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&results_per_page=10&what=${encodeURIComponent(c.q)}&where=${encodeURIComponent(c.where)}`;
+                for (let page = 1; page <= PAGINAS_POR_AREA; page++) {
 
-                const res = await fetch(url);
+                  const url = `https://api.adzuna.com/v1/api/jobs/es/search/${page}?app_id=${encodeURIComponent(appId)}&app_key=${encodeURIComponent(appKey)}&results_per_page=${RESULTADOS_POR_PAGINA}&what=${encodeURIComponent(c.q)}&where=${encodeURIComponent(c.where)}`;
 
-                if (!res.ok) continue;
+                  const res = await fetch(url);
 
-                const data = await res.json();
+                  if (!res.ok) break;
 
-                for (const r of (data.results || [])) {
+                  const data = await res.json();
 
-                  const id = "adzuna-" + r.id;
+                  const results = data.results || [];
 
-                  if (vistas.has(id)) continue;
+                  if (!results.length) break;
 
-                  vistas.add(id);
 
-                  const salIni = Math.round(r.salary_min || 21500);
 
-                  const salSen = Math.max(salIni, Math.round(r.salary_max || 38000));
+                  for (const r of results) {
 
-                  ofertas.push({
+                    const id = "adzuna-" + r.id;
 
-                    id,
+                    if (vistas.has(id)) continue;
 
-                    tipo: "real",
+                    vistas.add(id);
 
-                    empresa: (r.company && r.company.display_name) || "Empresa en España",
+                    const salIni = Math.round(r.salary_min || 21500);
 
-                    titulo: r.title,
+                    const salSen = Math.max(salIni, Math.round(r.salary_max || 38000));
 
-                    ubicacion: (r.location && r.location.display_name) || "España",
+                    ofertas.push({
 
-                    area: c.area,
+                      id,
 
-                    nivel: "FP / Técnico",
+                      tipo: "real",
 
-                    afinidad: 82,
+                      empresa: (r.company && r.company.display_name) || "Empresa en España",
 
-                    salIni,
+                      titulo: r.title,
 
-                    salSen,
+                      ubicacion: (r.location && r.location.display_name) || "España",
 
-                    ia: inferirIA(c.area),
+                      area: c.area,
 
-                    url: r.redirect_url || ""
+                      nivel: "FP / Técnico",
 
-                  });
+                      afinidad: 82,
+
+                      salIni,
+
+                      salSen,
+
+                      ia: inferirIA(c.area),
+
+                      url: r.redirect_url || ""
+
+                    });
+
+                  }
 
                 }
 
