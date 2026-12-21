@@ -1200,12 +1200,29 @@
       }
       if (forzado) mostrarToast('Recargando ofertas.json...');
       const controller = new AbortController();
-      const timer = setTimeout(() => controller.abort(), 6000);
+      const timer = setTimeout(() => controller.abort(), 12000);
       try {
-        const res = await fetch('ofertas.json?t=' + Date.now(), { cache: 'no-store', signal: controller.signal });
+        const ts = Date.now();
+        let res = null;
+        try {
+          res = await fetch(`ofertas.json?t=${ts}`, { cache: 'no-store', signal: controller.signal });
+        } catch (err1) {
+          res = await fetch(`./ofertas.json?t=${ts}`, { cache: 'no-store', signal: controller.signal });
+        }
         clearTimeout(timer);
-        if (!res.ok) { if (forzado) mostrarToast('No se pudo leer ofertas.json'); return; }
-        const data = await res.json();
+        if (!res.ok) {
+          if (forzado) mostrarToast(`No se pudo leer ofertas.json (HTTP ${res.status})`);
+          return;
+        }
+        const rawText = await res.text();
+        let data;
+        try {
+          data = JSON.parse(rawText);
+        } catch (jsonErr) {
+          console.error('JSON inválido en ofertas.json:', jsonErr);
+          if (forzado) mostrarToast('Error de formato en ofertas.json (revisa corchetes/comas)');
+          return;
+        }
         if (!data || !Array.isArray(data.ofertas)) { if (forzado) mostrarToast('ofertas.json sin listado válido'); return; }
         const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
         let nuevas = 0;
@@ -1238,7 +1255,13 @@
         if (forzado) mostrarToast(nuevas > 0 ? `Se han cargado ${nuevas} ofertas nuevas` : 'Catálogo al día');
       } catch (e) {
         clearTimeout(timer);
-        if (forzado) mostrarToast('Error de red al recargar ofertas.json');
+        console.error('Error al recargar ofertas.json:', e);
+        if (forzado) {
+          const msg = (e && e.name === 'AbortError')
+            ? 'Tiempo de espera agotado al cargar ofertas.json'
+            : `Error al recargar ofertas.json: ${(e && e.message) || 'sin conexión'}`;
+          mostrarToast(msg);
+        }
       }
     }
 
@@ -1255,222 +1278,228 @@
       const cnt = document.getElementById('auto-refresh-countdown');
       if (btn) {
         btn.textContent = autoRefreshActivo ? 'Detener' : 'Activar';
-        btn.className = autoRefreshActivo
-          ? 'rounded bg-rose-600 hover:bg-rose-700 text-white px-2 py-0.5 font-bold'
-          : 'rounded bg-emerald-600 hover:bg-emerald-700 text-white px-2 py-0.5 font-bold';
       }
       if (cnt) {
         cnt.textContent = autoRefreshActivo ? formatearCuentaAtras(autoRefreshSegundosRestantes) : '--:--';
-        cnt.className = autoRefreshActivo
-          ? 'font-mono text-[10px] font-bold text-emerald-700 min-w-[36px] text-right'
-          : 'font-mono text-[10px] font-bold text-slate-500 min-w-[36px] text-right';
       }
     }
 
-    function detenerAutoRefresh(silencioso) {
-      if (autoRefreshTimer) {
-        clearInterval(autoRefreshTimer);
-        autoRefreshTimer = null;
-      }
-      autoRefreshActivo = false;
-      autoRefreshSegundosRestantes = 0;
-      actualizarUIAutoRefresh();
-      if (!silencioso) mostrarToast('Temporizador de actualización detenido');
-    }
+    function obtenerOfertasFiltradas() {
+      const q = ((document.getElementById('offer-search') && document.getElementById('offer-search').value) || '').trim().toLowerCase();
+      const minSal = Number((document.getElementById('offer-min-salary') && document.getElementById('offer-min-salary').value) || 0);
+      const iaFil = (document.getElementById('offer-ia-filter') && document.getElementById('offer-ia-filter').value) || '';
+      const origenFil = (document.getElementById('offer-origin-filter') && document.getElementById('offer-origin-filter').value) || 'todas';
+      const onlyTracked = !!(document.getElementById('only-tracked') && document.getElementById('only-tracked').checked);
 
-    function iniciarAutoRefresh() {
-      const sel = document.getElementById('auto-refresh-interval');
-      const intervalo = Math.max(30, Number((sel && sel.value) || 300));
-      if (autoRefreshTimer) clearInterval(autoRefreshTimer);
-      autoRefreshActivo = true;
-      autoRefreshSegundosRestantes = intervalo;
-      actualizarUIAutoRefresh();
-      cargarFeedAutomaticoAsync(true);
-      autoRefreshTimer = setInterval(async () => {
-        if (!autoRefreshActivo) return;
-        autoRefreshSegundosRestantes -= 1;
-        if (autoRefreshSegundosRestantes <= 0) {
-          autoRefreshSegundosRestantes = intervalo;
-          actualizarUIAutoRefresh();
-          await cargarFeedAutomaticoAsync(true);
-        } else {
-          actualizarUIAutoRefresh();
+      return OFERTAS_RADAR.filter(o => {
+        if (filtrosActivos.empresa && o.empresa !== filtrosActivos.empresa) return false;
+        if (filtrosActivos.ubicacion && normalizarProvincia(o.ubicacion) !== normalizarProvincia(filtrosActivos.ubicacion)) return false;
+        if (filtrosActivos.area && o.area !== filtrosActivos.area) return false;
+        if (filtrosActivos.nivel && o.nivel !== filtrosActivos.nivel) return false;
+        if (minSal > 0 && Number(o.salIni || 0) < minSal) return false;
+        if (iaFil && o.ia !== iaFil) return false;
+        const tipoOferta = o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
+        if (origenFil !== 'todas' && tipoOferta !== origenFil) return false;
+        if (onlyTracked) {
+          const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
+          if (st === 'Sin aplicar') return false;
         }
-      }, 1000);
-      mostrarToast(`Actualización automática activa cada ${Math.round(intervalo / 60)} min`);
+        if (q) {
+          const hay = `${o.titulo || ''} ${o.empresa || ''} ${o.area || ''} ${o.ubicacion || ''} ${o.nivel || ''}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
     }
 
-    function toggleAutoRefresh() {
-      if (autoRefreshActivo) detenerAutoRefresh(false);
-      else iniciarAutoRefresh();
-    }
-
-    function cambiarIntervaloAutoRefresh() {
-      if (autoRefreshActivo) {
-        iniciarAutoRefresh();
-      } else {
-        actualizarUIAutoRefresh();
+    function actualizarBarraSeleccionMasiva() {
+      const bar = document.getElementById('bulk-selection-bar');
+      const cnt = document.getElementById('selected-offers-count');
+      if (cnt) cnt.textContent = String(ofertasSeleccionadas.size);
+      if (bar) {
+        if (ofertasSeleccionadas.size > 0) bar.classList.remove('hidden');
+        else bar.classList.add('hidden');
       }
     }
 
-    const GH_TOKEN_STORAGE = 'radar_github_pat_local';
-    const GH_REPO_OWNER = 'okaruka';
-    const GH_REPO_NAME = 'RadarEmpleos';
-    const GH_WORKFLOW_FILE = 'actualizar_ofertas.yml';
-    const GH_WORKFLOW_REF = 'main';
+    function toggleSeleccionOferta(id) {
+      if (ofertasSeleccionadas.has(id)) ofertasSeleccionadas.delete(id);
+      else ofertasSeleccionadas.add(id);
+      actualizarBarraSeleccionMasiva();
+      renderOfertas();
+    }
 
-    function abrirModalGHToken() {
-      const m = document.getElementById('gh-token-modal');
-      const inp = document.getElementById('gh-token-input');
-      if (inp) {
-        try { inp.value = localStorage.getItem(GH_TOKEN_STORAGE) || ''; } catch (e) {}
+    function limpiarSeleccionOfertas() {
+      ofertasSeleccionadas.clear();
+      actualizarBarraSeleccionMasiva();
+      renderOfertas();
+    }
+
+    function usarSeleccionEnCarta() {
+      poblarSelectorCarta();
+      generarCarta();
+      const carta = document.getElementById('carta');
+      if (carta) carta.scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function compararSeleccionadas() {
+      const ids = Array.from(ofertasSeleccionadas).slice(0, 3);
+      if (!ids.length) return;
+      ofertasComparar = new Set(ids);
+      try { localStorage.setItem('radar_empleo_comparar', JSON.stringify(ids)); } catch (e) {}
+      const cmpEl = document.getElementById('compare-count');
+      if (cmpEl) cmpEl.textContent = String(ofertasComparar.size);
+      abrirModalComparador();
+    }
+
+    function marcarSeleccionadasEstado(estado) {
+      ofertasSeleccionadas.forEach(id => {
+        trackerState[id] = { ...(trackerState[id] || {}), estado };
+      });
+      try { localStorage.setItem('radar_empleo_tracker', JSON.stringify(trackerState)); } catch (e) {}
+      actualizarResumenTracker();
+      aplicarFiltrosYRender();
+      mostrarToast(`Marcadas ${ofertasSeleccionadas.size} ofertas como ${estado}`);
+    }
+
+    function renderOfertas() {
+      const list = document.getElementById('offers-list');
+      if (!list) return;
+
+      const chipsBox = document.getElementById('active-filter-chips');
+      if (chipsBox) {
+        const chips = Object.entries(filtrosActivos).filter(([, v]) => !!v);
+        chipsBox.innerHTML = chips.map(([k, v]) =>
+          `<button type="button" onclick="toggleFiltro('${k}','${escapeJS(v)}')" class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(k)}: ${escapeHTML(v)} ×</button>`
+        ).join('');
       }
-      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
-    }
 
-    function cerrarModalGHToken() {
-      const m = document.getElementById('gh-token-modal');
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
-    }
+      const sortVal = (document.getElementById('offer-sort-select') && document.getElementById('offer-sort-select').value) || 'afinidad';
+      const iaRank = { 'Bajo': 1, 'Medio': 2, 'Alto': 3 };
+      const filtradas = obtenerOfertasFiltradas().sort((a, b) => {
+        if (sortVal === 'sal_ini') return Number(b.salIni || 0) - Number(a.salIni || 0);
+        if (sortVal === 'sal_sen') return Number(b.salSen || 0) - Number(a.salSen || 0);
+        if (sortVal === 'ia_menor') return (iaRank[a.ia] || 2) - (iaRank[b.ia] || 2);
+        return Number(b.afinidad || 0) - Number(a.afinidad || 0);
+      });
 
-    function borrarTokenGitHub() {
-      try { localStorage.removeItem(GH_TOKEN_STORAGE); } catch (e) {}
-      const inp = document.getElementById('gh-token-input');
-      if (inp) inp.value = '';
-      mostrarToast('Token local eliminado');
-    }
+      const cntEl = document.getElementById('offers-count');
+      if (cntEl) cntEl.textContent = String(filtradas.length);
 
-    function guardarTokenYEjecutar() {
-      const inp = document.getElementById('gh-token-input');
-      const tok = ((inp && inp.value) || '').trim();
-      if (!tok) { mostrarToast('Introduce un token válido'); return; }
-      try { localStorage.setItem(GH_TOKEN_STORAGE, tok); } catch (e) {}
-      cerrarModalGHToken();
-      ejecutarWorkflowGitHub();
-    }
-
-    function mostrarBannerWorkflow(estado, titulo, texto) {
-      const b = document.getElementById('gh-workflow-banner');
-      const ico = document.getElementById('gh-wf-icon');
-      const t = document.getElementById('gh-wf-title');
-      const p = document.getElementById('gh-wf-text');
-      const acts = document.getElementById('gh-wf-actions');
-      if (!b || !ico || !t || !p || !acts) return;
-      t.textContent = titulo;
-      p.textContent = texto;
-      if (estado === 'loading') {
-        ico.className = 'fa-solid fa-spinner fa-spin text-sky-400';
-        acts.classList.add('hidden');
-      } else if (estado === 'ok') {
-        ico.className = 'fa-solid fa-circle-check text-emerald-400';
-        acts.classList.remove('hidden');
-      } else {
-        ico.className = 'fa-solid fa-triangle-exclamation text-amber-400';
-        acts.classList.remove('hidden');
-      }
-      b.classList.remove('hidden');
-    }
-
-    function ocultarBannerWorkflow() {
-      const b = document.getElementById('gh-workflow-banner');
-      if (b) b.classList.add('hidden');
-    }
-
-    async function ejecutarWorkflowGitHub() {
-      let token = '';
-      try { token = (localStorage.getItem(GH_TOKEN_STORAGE) || '').trim(); } catch (e) {}
-      if (!token) {
-        abrirModalGHToken();
+      if (!filtradas.length) {
+        list.innerHTML = '<div class="md:col-span-2 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-8 text-center text-xs text-slate-500">Sin ofertas que coincidan con los filtros actuales. Pulsa <strong>Recargar ofertas.json</strong> o ajusta los filtros.</div>';
         return;
       }
 
-      const headers = {
-        'Accept': 'application/vnd.github+json',
-        'Authorization': `Bearer ${token}`,
-        'X-GitHub-Api-Version': '2022-11-28',
-        'Content-Type': 'application/json'
-      };
+      list.innerHTML = filtradas.map(o => {
+        const stObj = trackerState[o.id] || { estado: 'Sin aplicar', nota: '' };
+        const isCmp = ofertasComparar.has(o.id);
+        const isSel = ofertasSeleccionadas.has(o.id);
+        const esSug = (o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real')) === 'sugerencia';
+        const badgeOrigen = esSug
+          ? '<span class="rounded-full bg-slate-100 text-slate-600 border border-slate-200 px-2 py-0.5 text-[10px] font-bold">Acceso abierto</span>'
+          : '<span class="rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 px-2 py-0.5 text-[10px] font-bold">Oferta JSON</span>';
 
-      const startedAt = Date.now() - 5000;
-      mostrarBannerWorkflow(
-        'loading',
-        'Ejecutando workflow en main…',
-        'Enviando orden a GitHub Actions (sin abrir otra pestaña). Espera unos segundos…'
-      );
+        return `
+          <article class="rounded-2xl border ${isSel ? 'border-radar-cyan bg-sky-50/40' : 'border-slate-200 bg-white'} p-4 shadow-sm space-y-3 flex flex-col justify-between">
+            <div class="space-y-2">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="text-[11px] font-bold text-radar-cyan truncate">${escapeHTML(o.empresa)}</p>
+                  <h3 class="text-sm font-extrabold text-slate-900 leading-snug">${escapeHTML(o.titulo)}</h3>
+                </div>
+                <span class="shrink-0 rounded-xl bg-radar-navy text-white px-2.5 py-1 text-xs font-extrabold">${Number(o.afinidad || 0)}%</span>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[10px] font-bold">
+                <span class="rounded-full bg-slate-100 text-slate-700 px-2 py-0.5"><i class="fa-solid fa-location-dot mr-1"></i>${escapeHTML(o.ubicacion)}</span>
+                <span class="rounded-full bg-sky-50 text-radar-navy border border-sky-200 px-2 py-0.5">${escapeHTML(o.area)}</span>
+                <span class="rounded-full border px-2 py-0.5 ${badgeIA(o.ia)}">IA: ${escapeHTML(o.ia || 'Medio')}</span>
+                ${badgeOrigen}
+              </div>
+              <p class="text-xs font-bold text-slate-700">${fmtEuro(o.salIni)} <span class="text-slate-400 font-normal">→</span> ${fmtEuro(o.salSen)} <span class="text-[10px] text-slate-400 font-normal">/año</span></p>
+            </div>
+            <div class="pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <label class="inline-flex items-center gap-1.5 font-semibold text-slate-600 cursor-pointer">
+                  <input type="checkbox" ${isSel ? 'checked' : ''} onchange="toggleSeleccionOferta('${escapeJS(o.id)}')" class="rounded border-slate-300" />
+                  Seleccionar
+                </label>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="toggleCompararOferta('${escapeJS(o.id)}')" class="rounded-lg border px-2 py-1 font-bold ${isCmp ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-sky-50'}">
+                    ${isCmp ? 'En comparador' : 'Comparar'}
+                  </button>
+                  <button type="button" onclick="usarOfertaEnCarta('${escapeJS(o.id)}')" class="rounded-lg bg-sky-50 hover:bg-sky-100 text-radar-navy border border-sky-200 px-2 py-1 font-bold">Carta</button>
+                  ${esURLSegura(o.url) ? `<a target="_blank" rel="noopener noreferrer" href="${escapeHTML(o.url)}" class="rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 px-2 py-1 font-bold">${esSug ? 'Buscar' : 'Abrir'}</a>` : ''}
+                </div>
+              </div>
+              <div class="flex flex-col sm:flex-row gap-2">
+                <select onchange="actualizarEstadoOferta('${escapeJS(o.id)}', this.value)" class="rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] font-semibold">
+                  ${['Sin aplicar', 'Guardada', 'Enviada', 'Entrevista', 'Descartada'].map(s => `<option value="${s}" ${stObj.estado === s ? 'selected' : ''}>${s}</option>`).join('')}
+                </select>
+                <input type="text" value="${escapeHTML(stObj.nota || '')}" oninput="actualizarNotaOferta('${escapeJS(o.id)}', this.value)" placeholder="Nota privada..." class="flex-1 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px]" />
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
 
-      try {
-        const dispatchUrl = `https://api.github.com/repos/${GH_REPO_OWNER}/${GH_REPO_NAME}/actions/workflows/${GH_WORKFLOW_FILE}/dispatches`;
-        const res = await fetch(dispatchUrl, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify({ ref: GH_WORKFLOW_REF })
-        });
+    function renderProyeccion() {
+      const bars = document.getElementById('projection-bars');
+      const tbody = document.getElementById('projection-table-body');
+      const selArea = (document.getElementById('proj-area-filter') && document.getElementById('proj-area-filter').value) || '';
+      const sortProj = (document.getElementById('proj-sort') && document.getElementById('proj-sort').value) || 'growth';
+      const areas = Object.keys(PROYECCION_POR_AREA || {});
 
-        if (res.status === 401 || res.status === 403) {
-          mostrarBannerWorkflow(
-            'error',
-            'Token sin permisos o caducado',
-            'Verifica que tu token tenga permiso "Actions: Read and write" en okaruka/RadarEmpleos.'
-          );
-          return;
-        }
-        if (res.status !== 204 && !res.ok) {
-          mostrarBannerWorkflow('error', 'No se pudo lanzar el workflow', `GitHub respondió con HTTP ${res.status}.`);
-          return;
-        }
+      if (!areas.length) {
+        if (bars) bars.innerHTML = '<div class="sm:col-span-2 lg:col-span-5 rounded-xl bg-slate-50 border border-dashed border-slate-300 p-5 text-center text-xs text-slate-500">Sin áreas activas todavía. Carga tu CV o recarga <code>ofertas.json</code> para ver la proyección salarial.</div>';
+        if (tbody) tbody.innerHTML = '';
+        return;
+      }
 
-        // Seguimiento transparente del estado del run recién lanzado (máx. ~90s)
-        const runsUrl = `https://api.github.com/repos/${GH_REPO_OWNER}/${GH_REPO_NAME}/actions/workflows/${GH_WORKFLOW_FILE}/runs?branch=${GH_WORKFLOW_REF}&per_page=5`;
-        let runId = null;
+      const lista = (selArea ? areas.filter(a => a === selArea) : areas.slice()).sort((a, b) => {
+        const pa = PROYECCION_POR_AREA[a];
+        const pb = PROYECCION_POR_AREA[b];
+        if (sortProj === 'senior') return Number(pb.senior || 0) - Number(pa.senior || 0);
+        if (sortProj === 'initial') return Number(pb.inicial || 0) - Number(pa.inicial || 0);
+        const ga = (pa.senior - pa.inicial) / Math.max(1, pa.inicial);
+        const gb = (pb.senior - pb.inicial) / Math.max(1, pb.inicial);
+        return gb - ga;
+      });
 
-        for (let intento = 0; intento < 18; intento++) {
-          await new Promise(r => setTimeout(r, 5000));
-          const rRes = await fetch(runsUrl, { headers, cache: 'no-store' });
-          if (!rRes.ok) continue;
-          const rData = await rRes.json();
-          const runs = Array.isArray(rData.workflow_runs) ? rData.workflow_runs : [];
-          const candidato = runId
-            ? runs.find(x => x.id === runId)
-            : runs.find(x => new Date(x.created_at).getTime() >= startedAt);
+      const maxSen = Math.max(...lista.map(a => Number(PROYECCION_POR_AREA[a].senior || 0)), 1);
 
-          if (!candidato) {
-            mostrarBannerWorkflow('loading', 'Workflow en cola…', 'GitHub Actions está preparando la ejecución en main.');
-            continue;
-          }
+      if (bars) {
+        bars.innerHTML = lista.slice(0, 5).map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          const pct = Math.max(12, Math.round((Number(p.senior || 0) / maxSen) * 100));
+          const growth = Math.round(((p.senior - p.inicial) / Math.max(1, p.inicial)) * 100);
+          return `
+            <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 space-y-1.5">
+              <p class="text-[11px] font-extrabold text-slate-800 truncate" title="${escapeHTML(a)}">${escapeHTML(a)}</p>
+              <p class="text-sm font-extrabold text-radar-navy">${fmtEuro(p.senior)}</p>
+              <div class="w-full h-2 rounded-full bg-slate-200 overflow-hidden"><div class="h-full bg-gradient-to-r from-radar-navy to-radar-cyan rounded-full" style="width:${pct}%"></div></div>
+              <p class="text-[10px] font-bold text-emerald-700">+${growth}% potencial</p>
+            </div>
+          `;
+        }).join('');
+      }
 
-          runId = candidato.id;
-          if (candidato.status !== 'completed') {
-            mostrarBannerWorkflow(
-              'loading',
-              `Actualizando ofertas… (${candidato.status})`,
-              'Consultando Adzuna y actualizando ofertas.json en el repositorio.'
-            );
-            continue;
-          }
-
-          if (candidato.conclusion === 'success') {
-            mostrarBannerWorkflow(
-              'ok',
-              'Workflow completado en main',
-              'Te recomendamos pulsar ahora "Recargar ofertas.json" para cargar los datos actualizados en tu dossier.'
-            );
-          } else {
-            mostrarBannerWorkflow(
-              'error',
-              `Workflow finalizado (${candidato.conclusion || 'error'})`,
-              'Revisa el log de Actions o pulsa "Recargar ofertas.json" para leer el estado actual.'
-            );
-          }
-          return;
-        }
-
-        mostrarBannerWorkflow(
-          'ok',
-          'Workflow lanzado en segundo plano',
-          'Está tardando más de lo habitual. En unos segundos pulsa "Recargar ofertas.json" para actualizar los datos.'
-        );
-      } catch (e) {
-        mostrarBannerWorkflow('error', 'Error de conexión con GitHub', 'No se pudo contactar con la API de GitHub. Inténtalo de nuevo.');
+      if (tbody) {
+        tbody.innerHTML = lista.map(a => {
+          const p = PROYECCION_POR_AREA[a];
+          return `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 pr-3 font-extrabold text-slate-800">${escapeHTML(a)}</td>
+              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.inicial)}</td>
+              <td class="py-2 pr-3 font-semibold">${fmtEuro(p.medio)}</td>
+              <td class="py-2 pr-3 font-extrabold text-radar-navy">${fmtEuro(p.senior)}</td>
+              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.vector || '')}</td>
+              <td class="py-2 pr-3"><span class="rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeIA(p.iaNivel)}">${escapeHTML(p.iaNivel || 'Medio')}</span></td>
+              <td class="py-2 pr-3 text-slate-600">${escapeHTML(p.estudios || '')}${p.cert ? ' · ' + escapeHTML(p.cert) : ''}</td>
+            </tr>
+          `;
+        }).join('');
       }
     }
 
