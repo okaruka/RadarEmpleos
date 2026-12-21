@@ -113,6 +113,7 @@
             <span class="rounded-full bg-sky-400/20 text-sky-200 border border-sky-300/30 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wide">
               <i class="fa-solid fa-id-card-clip mr-1"></i> Perfil Técnico del Candidato
             </span>
+            <span id="tp-name-badge" class="hidden rounded-full bg-white/15 text-white border border-white/25 px-2.5 py-0.5 text-[10px] font-bold"></span>
             <span id="tp-role-badge" class="rounded-full bg-emerald-400/20 text-emerald-200 border border-emerald-300/30 px-2.5 py-0.5 text-[10px] font-bold"></span>
           </div>
           <span id="tp-level-badge" class="text-[11px] font-semibold text-sky-200"></span>
@@ -500,6 +501,7 @@
     let perfilTecnicoCV = null;
     let PROYECCION_POR_AREA = {}, COORDENADAS_SVG = {};
     let dossierIniciado = false, modoSinCVActivo = false;
+    let feedOfertasCache = [], feedMetaCache = { origen: 'ofertas.json', ultima_actualizacion: '' };
     const OFERTAS_RADAR = [];
 
     let trackerState = {};
@@ -633,6 +635,12 @@
         return;
       }
       card.classList.remove('hidden');
+      const nameEl = document.getElementById('tp-name-badge');
+      const cName = ((document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '').trim();
+      if (nameEl) {
+        if (cName) { nameEl.textContent = cName; nameEl.classList.remove('hidden'); }
+        else { nameEl.textContent = ''; nameEl.classList.add('hidden'); }
+      }
       const roleEl = document.getElementById('tp-role-badge');
       const lvlEl = document.getElementById('tp-level-badge');
       const sumEl = document.getElementById('tp-summary');
@@ -896,8 +904,13 @@
         extraerTrayectoriaDesdeTexto(texto);
         perfilTecnicoCV = construirPerfilTecnico(skills, trayectoriaCV.exp, trayectoriaCV.edu, provs.length ? provs : ['España']);
 
+        const lineasCV = texto.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        const nameMatch = lineasCV.find(l => l.length >= 5 && l.length <= 60 && !/@/.test(l) && !/\d{3}/.test(l) && !/currículum|curriculum|cv|perfil|experiencia|formación|educación|habilidades/i.test(l)) || '';
         const emailMatch = texto.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
         const phoneMatch = texto.match(/(?:\+34\s?)?(?:6|7|8|9)\d{2}[\s.-]?\d{3}[\s.-]?\d{3}/);
+        if (nameMatch && document.getElementById('candidate-name') && !document.getElementById('candidate-name').value) {
+          document.getElementById('candidate-name').value = nameMatch;
+        }
         if (emailMatch && document.getElementById('candidate-email') && !document.getElementById('candidate-email').value) {
           document.getElementById('candidate-email').value = emailMatch[0];
         }
@@ -1459,14 +1472,87 @@
     function generarCarta() {
       const id = (document.getElementById('offer-select') && document.getElementById('offer-select').value) || '';
       const o = OFERTAS_RADAR.find(x => x.id === id) || { empresa: 'la empresa', titulo: 'el puesto ofertado', ubicacion: 'España' };
-      const nombre = (document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre]';
-      const email = (document.getElementById('candidate-email').value || '').trim() || '[Tu Correo]';
-      const tel = (document.getElementById('candidate-phone').value || '').trim() || '[Tu Teléfono]';
-      const skillsTxt = aptitudesCV.length ? aptitudesCV.slice(0, 5).map(a => a.nombre).join(', ') : 'las competencias clave del puesto';
-      const expTxt = trayectoriaCV.exp.length ? `\n\nEn mi trayectoria destaco: ${trayectoriaCV.exp[0]}.` : '';
-      document.getElementById('cover-letter-text').value = tonoCarta === 'directo'
-        ? `Hola equipo de ${o.empresa},\n\nMe interesa la posición de ${o.titulo} (${o.ubicacion}). Aporto conocimientos en ${skillsTxt} y capacidad de adaptación rápida.${expTxt}\n\nQuedo disponible para una entrevista breve.\n\nUn saludo,\n${nombre}\n${email} · ${tel}`
-        : `Estimado equipo de selección de ${o.empresa},\n\nLes escribo para presentar mi candidatura al puesto de ${o.titulo} en ${o.ubicacion}. Cuento con perfil en ${skillsTxt} y orientación al aprendizaje continuo.${expTxt}\n\nAgradezco de antemano su tiempo y quedo a su disposición para ampliar información.\n\nAtentamente,\n${nombre}\n${email} | ${tel}`;
+      const nombre = (document.getElementById('candidate-name') && document.getElementById('candidate-name').value || '').trim() || '[Tu Nombre y Apellidos]';
+      const email = (document.getElementById('candidate-email') && document.getElementById('candidate-email').value || '').trim();
+      const tel = (document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value || '').trim();
+      const contacto = [email, tel].filter(Boolean).join(' · ');
+      const skillsTxt = aptitudesCV.length ? aptitudesCV.slice(0, 6).map(a => a.nombre).join(', ') : 'las competencias clave del puesto';
+      const txtEl = document.getElementById('cover-letter-text');
+      if (!txtEl) return;
+
+      if (tonoCarta === 'directo') {
+        txtEl.value = `Hola equipo de ${o.empresa},\n\nMe interesa la oportunidad de "${o.titulo}" en ${o.ubicacion}. Cuento con experiencia y base práctica en ${skillsTxt}, y puedo aportar resultados desde el primer día.\n\nQuedo disponible para una breve entrevista.\n\nUn saludo,\n${nombre}${contacto ? '\n' + contacto : ''}`;
+      } else {
+        txtEl.value = `Estimado equipo de selección de ${o.empresa},\n\nPor la presente les traslado mi interés en la posición de "${o.titulo}" (${o.ubicacion}). Mi perfil se apoya en competencias como ${skillsTxt}, alineadas con los retos técnicos y operativos de su organización.\n\nAgradezco de antemano su tiempo y quedo a su disposición para ampliar cualquier información en una entrevista.\n\nAtentamente,\n${nombre}${contacto ? '\n' + contacto : ''}`;
+      }
+    }
+
+    function aplicarFiltroFeedDesdeCache(forzado) {
+      if (!feedOfertasCache.length) return;
+      const qVal = (document.getElementById('cv-query-input') && document.getElementById('cv-query-input').value || '').trim();
+      const provsSel = obtenerProvinciasSeleccionadas();
+      const filtrarPorProv = !provsSel.includes('España');
+      const tokens = qVal
+        ? qVal.toLowerCase().split(/[\s,;+/]+/).map(t => t.trim()).filter(t => t.length >= 2 && t !== 'empleo')
+        : [];
+      const filtrarPorTexto = tokens.length > 0;
+
+      for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
+        if (tipoOferta(OFERTAS_RADAR[i]) === 'real') OFERTAS_RADAR.splice(i, 1);
+      }
+
+      const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
+      let nuevas = 0;
+      let descartadas = 0;
+      feedOfertasCache.forEach((raw, idx) => {
+        const id = raw.id || ('auto-' + idx);
+        if (existentes.has(id)) return;
+        const area = raw.area || 'Sistemas / ASIR';
+        const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General'];
+        const ubicNorm = normalizarProvincia(raw.ubicacion || 'Madrid');
+
+        if (filtrarPorProv && !provsSel.includes(ubicNorm)) {
+          descartadas++;
+          return;
+        }
+        if (filtrarPorTexto) {
+          const pajar = [raw.titulo, raw.empresa, raw.area, raw.ubicacion, raw.nivel].join(' ').toLowerCase();
+          const coincide = tokens.some(tok => pajar.includes(tok));
+          if (!coincide) {
+            descartadas++;
+            return;
+          }
+        }
+
+        OFERTAS_RADAR.unshift({
+          id, tipo: 'real',
+          empresa: raw.empresa || 'Empresa por confirmar',
+          titulo: raw.titulo || 'Oferta automática',
+          ubicacion: raw.ubicacion || 'Madrid',
+          area, nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
+          afinidad: Number(raw.afinidad || 82),
+          salIni: Number(raw.salIni || raw.salarioInicial || info.inicial),
+          salSen: Number(raw.salSen || raw.salarioSenior || info.senior),
+          ia: raw.ia || info.iaNivel,
+          url: esURLSegura(raw.url) ? raw.url : ''
+        });
+        existentes.add(id); nuevas++;
+      });
+
+      reconstruirContextoDinamico();
+      const srcLbl = document.getElementById('offers-source-label');
+      if (srcLbl) {
+        const filtroTxt = (filtrarPorTexto || filtrarPorProv)
+          ? ` (filtradas por ${filtrarPorTexto ? `"${qVal}"` : 'todas las palabras'} · ${filtrarPorProv ? provsSel.join(', ') : 'España'}; ${descartadas} ocultas)`
+          : '';
+        srcLbl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${feedMetaCache.origen || 'ofertas.json'}${filtroTxt}${feedMetaCache.ultima_actualizacion ? ' · Act.: ' + String(feedMetaCache.ultima_actualizacion).slice(0, 16).replace('T', ' ') : ''}.`;
+      }
+      actualizarKPIs(); poblarSelectorCarta(); generarCarta(); renderProyeccion(); aplicarFiltrosYRender();
+      if (forzado) {
+        mostrarToast(nuevas > 0
+          ? `Cargadas ${nuevas} ofertas coincidentes con tu filtro`
+          : 'Ninguna oferta de ofertas.json coincide con el filtro del CV');
+      }
     }
 
     function cargarFeedAutomatico(forzado) {
@@ -1482,70 +1568,12 @@
             if (forzado) mostrarToast('No se pudo leer ofertas.json');
             return;
           }
-          // Filtro principal del CV (palabras clave + provincias marcadas)
-          const provsSel = obtenerProvinciasSeleccionadas();
-          const filtrarPorProv = !provsSel.includes('España');
-          const tokens = qVal
-            ? qVal.toLowerCase().split(/[\s,;+/]+/).map(t => t.trim()).filter(t => t.length >= 2 && t !== 'empleo')
-            : [];
-          const filtrarPorTexto = tokens.length > 0;
-
-          // Si el usuario tiene filtro principal activo, limpiar ofertas reales previas para mostrar solo las que coinciden
-          for (let i = OFERTAS_RADAR.length - 1; i >= 0; i--) {
-            if (tipoOferta(OFERTAS_RADAR[i]) === 'real') OFERTAS_RADAR.splice(i, 1);
-          }
-
-          const existentes = new Set(OFERTAS_RADAR.map(o => o.id));
-          let nuevas = 0;
-          let descartadas = 0;
-          data.ofertas.forEach((raw, idx) => {
-            const id = raw.id || ('auto-' + idx);
-            if (existentes.has(id)) return;
-            const area = raw.area || 'Sistemas / ASIR';
-            const info = CATALOGO_AREAS_BASE[area] || CATALOGO_AREAS_BASE['General'];
-            const ubicNorm = normalizarProvincia(raw.ubicacion || 'Madrid');
-
-            if (filtrarPorProv && !provsSel.includes(ubicNorm)) {
-              descartadas++;
-              return;
-            }
-            if (filtrarPorTexto) {
-              const pajar = [raw.titulo, raw.empresa, raw.area, raw.ubicacion, raw.nivel].join(' ').toLowerCase();
-              const coincide = tokens.some(tok => pajar.includes(tok));
-              if (!coincide) {
-                descartadas++;
-                return;
-              }
-            }
-
-            OFERTAS_RADAR.unshift({
-              id, tipo: 'real',
-              empresa: raw.empresa || 'Empresa por confirmar',
-              titulo: raw.titulo || 'Oferta automática',
-              ubicacion: raw.ubicacion || 'Madrid',
-              area, nivel: raw.nivel === 'Ingeniería' ? 'Ingeniería' : 'FP / Técnico',
-              afinidad: Number(raw.afinidad || 82),
-              salIni: Number(raw.salIni || raw.salarioInicial || info.inicial),
-              salSen: Number(raw.salSen || raw.salarioSenior || info.senior),
-              ia: raw.ia || info.iaNivel,
-              url: esURLSegura(raw.url) ? raw.url : ''
-            });
-            existentes.add(id); nuevas++;
-          });
-          reconstruirContextoDinamico();
-          const srcLbl = document.getElementById('offers-source-label');
-          if (srcLbl) {
-            const filtroTxt = (filtrarPorTexto || filtrarPorProv)
-              ? ` (filtradas por ${filtrarPorTexto ? `"${qVal}"` : 'todas las palabras'} · ${filtrarPorProv ? provsSel.join(', ') : 'España'}; ${descartadas} ocultas)`
-              : '';
-            srcLbl.textContent = `Feed automático activo: ${nuevas} ofertas cargadas desde ${data.origen || 'ofertas.json'}${filtroTxt}${data.ultima_actualizacion ? ' · Act.: ' + String(data.ultima_actualizacion).slice(0, 16).replace('T', ' ') : ''}.`;
-          }
-          actualizarKPIs(); poblarSelectorCarta(); generarCarta(); renderProyeccion(); aplicarFiltrosYRender();
-          if (forzado) {
-            mostrarToast(nuevas > 0
-              ? `Cargadas ${nuevas} ofertas coincidentes con tu filtro`
-              : 'Ninguna oferta de ofertas.json coincide con el filtro del CV');
-          }
+          feedOfertasCache = data.ofertas;
+          feedMetaCache = {
+            origen: data.origen || 'ofertas.json',
+            ultima_actualizacion: data.ultima_actualizacion || ''
+          };
+          aplicarFiltroFeedDesdeCache(forzado);
         })
         .catch(() => {
           if (forzado) mostrarToast('Error de red al recargar ofertas.json');
@@ -1580,8 +1608,11 @@
         const esp = checkboxes.find(c => c.value === 'España');
         if (esp) esp.checked = true;
       }
+      filtroUbicaciones = [];
       actualizarPortalesDesdeInputs();
       generarOfertasDesdeCVYProvincias();
+      if (feedOfertasCache.length) aplicarFiltroFeedDesdeCache(false);
+      else cargarFeedAutomatico(false);
       actualizarKPIs();
       aplicarFiltrosYRender();
     }
