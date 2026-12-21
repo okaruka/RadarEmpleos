@@ -145,6 +145,9 @@
               <i class="fa-solid fa-upload"></i> Cambiar / Subir CV
               <input id="cv-file-input" type="file" accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain" onchange="procesarArchivoCV(this)" class="hidden" />
             </label>
+            <button type="button" onclick="restaurarBusquedaPerfilBase()" class="inline-flex items-center justify-center gap-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-2 text-xs font-bold">
+              <i class="fa-solid fa-trash-can"></i> Limpiar CV y datos
+            </button>
           </div>
         </div>
 
@@ -1184,37 +1187,75 @@
     }
 
     function restaurarBusquedaPerfilBase() {
-      [STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu', 'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at', 'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone'].forEach(k => {
-        try { localStorage.removeItem(k); } catch (e) {}
-      });
+      const clavesBorrar = [
+        STORAGE_PERFIL_CV, 'radar_cv_query', 'radar_cv_province', 'radar_cv_provinces',
+        'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp', 'radar_cv_edu',
+        'radar_cv_filename', 'radar_cv_suggested', 'radar_cv_updated_at',
+        'radar_cv_candidate_name', 'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_empleo_tracker', 'radar_empleo_comparar'
+      ];
+      clavesBorrar.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+
       modoSinCVActivo = true;
       aptitudesCV = [];
       trayectoriaCV = { exp: [], edu: [] };
       contactoCV = { nombre: '', email: '', telefono: '' };
-      filtroAptitud = 'Todas'; filtroEmpresas = []; filtroAreas = []; filtroUbicaciones = []; filtroNiveles = [];
+      trackerState = {};
+      ofertasComparar.clear();
+      filtroAptitud = 'Todas';
+      filtroEmpresas = [];
+      filtroAreas = [];
+      filtroUbicaciones = [];
+      filtroNiveles = [];
       OFERTAS_RADAR.length = 0;
       ofertasSeleccionadas.clear();
 
+      // Limpiar inputs, contacto de la carta, buscador y estado visual del CV
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('cv-query-input', '');
+      setVal('offer-search', '');
+      setVal('candidate-name', '');
+      setVal('candidate-email', '');
+      setVal('candidate-phone', '');
+      setVal('cv-file-input', '');
+      setVal('dossier-catalog-filter', '');
+      setVal('cover-letter-text', '');
+
       const resBox = document.getElementById('cv-analysis-result');
       if (resBox) resBox.classList.add('hidden');
-      const qInput = document.getElementById('cv-query-input');
-      if (qInput) qInput.value = '';
+      const statusEl = document.getElementById('cv-file-status');
+      if (statusEl) statusEl.textContent = '';
+      const chipsEl = document.getElementById('cv-keywords-chips');
+      if (chipsEl) chipsEl.innerHTML = '';
       const qBadge = document.getElementById('cv-query-suggested-badge');
       if (qBadge) qBadge.classList.add('hidden');
+      const resumenHero = document.getElementById('perfil-candidato-resumen');
+      if (resumenHero) {
+        resumenHero.innerHTML = 'Personalizado automáticamente con el CV subido en tu navegador. Edita el puesto o la provincia en cualquier momento y lanza búsquedas en <strong>17 portales de empleo</strong>.';
+      }
+      const cmpEl = document.getElementById('compare-count');
+      if (cmpEl) cmpEl.textContent = '0';
+
       seleccionarProvinciasEnLista(['España']);
       const srcLbl = document.getElementById('offers-source-label');
       if (srcLbl) srcLbl.innerHTML = 'Se alimenta de <code>ofertas.json</code> y permite seguimiento local.';
+
+      // Limpiar parámetros ?q=...&provincia=... de la URL sin recargar
+      try {
+        window.history.replaceState(null, '', window.location.pathname + '?sin_cv=1');
+      } catch (e) {}
 
       reconstruirContextoDinamico();
       renderAptitudes();
       renderTrayectoria();
       actualizarPortalesDesdeInputs();
       actualizarKPIs();
+      actualizarResumenTracker();
       poblarSelectorCarta();
       generarCarta();
       actualizarBarraSeleccion();
       aplicarFiltrosYRender();
-      mostrarToast('Datos del CV borrados del navegador');
+      mostrarToast('CV y todos los datos almacenados eliminados');
     }
 
     function generarOfertasDesdeCVYProvincias() {
