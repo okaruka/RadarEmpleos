@@ -832,6 +832,14 @@
       const file = input.files && input.files[0];
       if (!file) return;
       modoSinCVActivo = false;
+      // Quitar ?sin_cv=1 de la URL para que al recargar no se pierda el CV recién subido
+      try {
+        const u = new URL(window.location.href);
+        if (u.searchParams.has('sin_cv')) {
+          u.searchParams.delete('sin_cv');
+          window.history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + u.hash);
+        }
+      } catch (e) {}
       mostrarToast('Analizando CV en local...');
       try {
         const texto = await extraerTextoDeArchivo(file);
@@ -853,6 +861,18 @@
         document.getElementById('cv-keywords-chips').innerHTML = skills.slice(0, 10).map(s => `<span class="rounded-full bg-sky-100 text-radar-navy border border-sky-200 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(s)}</span>`).join('');
 
         try {
+          const perfil = {
+            contacto: {
+              nombre: (document.getElementById('candidate-name') && document.getElementById('candidate-name').value) || '',
+              email: (document.getElementById('candidate-email') && document.getElementById('candidate-email').value) || '',
+              telefono: (document.getElementById('candidate-phone') && document.getElementById('candidate-phone').value) || ''
+            },
+            aptitudes: aptitudesCV,
+            experiencia: trayectoriaCV.exp,
+            formacion: trayectoriaCV.edu,
+            provincias: provs.length ? provs : ['España']
+          };
+          localStorage.setItem('radar_empleo_perfil_cv_v1', JSON.stringify(perfil));
           localStorage.setItem('radar_cv_query', query);
           localStorage.setItem('radar_cv_province', provs.length ? provs[0] : 'España');
           localStorage.setItem('radar_cv_provinces', JSON.stringify(provs.length ? provs : ['España']));
