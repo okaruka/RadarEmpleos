@@ -1,7 +1,7 @@
 {
-  "ultima_actualizacion": "2026-12-20T22:21:38.884Z",
+  "ultima_actualizacion": "2026-12-21T10:45:25.018Z",
   "origen": "Adzuna API España (cualquier empresa y ubicación)",
-  "total_ofertas": 29,
+  "total_ofertas": 31,
   "ofertas": [
     {
       "id": "adzuna-6001267838",
@@ -15,7 +15,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267838?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=2CA155E263B17A23A61BB36A86B41867D9D9A1F2"
+      "url": "https://www.adzuna.es/land/ad/6001267838?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=2CA155E263B17A23A61BB36A86B41867D9D9A1F2"
     },
     {
       "id": "adzuna-5952624099",
@@ -43,7 +43,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5967765073?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=D74E6B79384CDE26BB350F9F39ED8CEB5280DE7E"
+      "url": "https://www.adzuna.es/land/ad/5967765073?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=D74E6B79384CDE26BB350F9F39ED8CEB5280DE7E"
     },
     {
       "id": "adzuna-5992392272",
@@ -57,7 +57,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5992392272?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=60F70DBCD8CFB6FFE68463652572BBB11ABBED94"
+      "url": "https://www.adzuna.es/land/ad/5992392272?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=60F70DBCD8CFB6FFE68463652572BBB11ABBED94"
     },
     {
       "id": "adzuna-5942197537",
@@ -71,7 +71,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5942197537?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=6C955E7E7481D8549F03F2DBDBEF52A49007D8A8"
+      "url": "https://www.adzuna.es/land/ad/5942197537?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=6C955E7E7481D8549F03F2DBDBEF52A49007D8A8"
     },
     {
       "id": "adzuna-6001267763",
@@ -85,7 +85,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267763?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=DCBAEDE4BC63C4C0A069AD4348A9BFFF14CA401A"
+      "url": "https://www.adzuna.es/land/ad/6001267763?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=DCBAEDE4BC63C4C0A069AD4348A9BFFF14CA401A"
     },
     {
       "id": "adzuna-5932156923",
@@ -99,7 +99,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5932156923?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=106EEC799A71F1DC20F3D27DCD21A313D11BF4BC"
+      "url": "https://www.adzuna.es/land/ad/5932156923?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=106EEC799A71F1DC20F3D27DCD21A313D11BF4BC"
     },
     {
       "id": "adzuna-5969036937",
@@ -113,7 +113,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5969036937?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=A6899C243265DF6984AEA33854459A8EA406347A"
+      "url": "https://www.adzuna.es/land/ad/5969036937?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=A6899C243265DF6984AEA33854459A8EA406347A"
     },
     {
       "id": "adzuna-5951648495",
@@ -127,7 +127,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5951648495?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=F5A45547D13A92D2911780BCD04DA978FC6F734A"
+      "url": "https://www.adzuna.es/land/ad/5951648495?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=F5A45547D13A92D2911780BCD04DA978FC6F734A"
     },
     {
       "id": "adzuna-5941440322",
@@ -141,7 +141,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5941440322?se=yjU5uMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=273A0523396F0600D5590C12620401FC6713959D"
+      "url": "https://www.adzuna.es/land/ad/5941440322?se=NkqRnyv98RGyXvd8pZbabg&utm_medium=api&utm_source=458cc782&v=273A0523396F0600D5590C12620401FC6713959D"
     },
     {
       "id": "adzuna-5821477327",
@@ -183,7 +183,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5963135184?se=PgSXuMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=C5208E4366D2466A8F5EE258FB77808376DA1710"
+      "url": "https://www.adzuna.es/land/ad/5963135184?se=TJvtnyv98RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=C5208E4366D2466A8F5EE258FB77808376DA1710"
     },
     {
       "id": "adzuna-5988868549",
@@ -267,7 +267,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5901541601?se=PgSXuMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=C048812399C2F25611385B4DE88CA5089209F32B"
+      "url": "https://www.adzuna.es/land/ad/5901541601?se=TJvtnyv98RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=C048812399C2F25611385B4DE88CA5089209F32B"
     },
     {
       "id": "adzuna-5960551352",
@@ -309,7 +309,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5924209762?se=PgSXuMP88RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=8C64BC44FDEEA03F8082E31994382F26AB8CAA4B"
+      "url": "https://www.adzuna.es/land/ad/5924209762?se=TJvtnyv98RGDYYfaVJH30w&utm_medium=api&utm_source=458cc782&v=8C64BC44FDEEA03F8082E31994382F26AB8CAA4B"
     },
     {
       "id": "adzuna-5868523711",
@@ -393,7 +393,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Alto",
-      "url": "https://www.adzuna.es/land/ad/5937906618?se=eHkUucP88RGBz9BhcQU1ig&utm_medium=api&utm_source=458cc782&v=59D935E9CE5252A5CAF694E27DFD54B0A964DCEC"
+      "url": "https://www.adzuna.es/land/ad/5937906618?se=uKpOoCv98RGr7aH-TtAteQ&utm_medium=api&utm_source=458cc782&v=59D935E9CE5252A5CAF694E27DFD54B0A964DCEC"
     },
     {
       "id": "adzuna-5977152571",
@@ -407,7 +407,35 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Alto",
-      "url": "https://www.adzuna.es/land/ad/5977152571?se=eHkUucP88RGBz9BhcQU1ig&utm_medium=api&utm_source=458cc782&v=208410DF3448EF2356137DE45E9F08560950D77B"
+      "url": "https://www.adzuna.es/land/ad/5977152571?se=uKpOoCv98RGr7aH-TtAteQ&utm_medium=api&utm_source=458cc782&v=208410DF3448EF2356137DE45E9F08560950D77B"
+    },
+    {
+      "id": "adzuna-6014471223",
+      "tipo": "real",
+      "empresa": "Interurbana de Autobuses S.A.",
+      "titulo": "Analista Funcional Microsoft Dynamics 365 F&Scm | Cliente Final",
+      "ubicacion": "Madrid",
+      "area": "Finanzas / Legal / RRHH",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Alto",
+      "url": "https://www.adzuna.es/details/6014471223?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-6014470206",
+      "tipo": "real",
+      "empresa": "Interurbana de Autobuses S.A.",
+      "titulo": "Analista Funcional Microsoft Dynamics 365 F&Scm | Cliente Final",
+      "ubicacion": "San Sebastián de los Reyes, Madrid",
+      "area": "Finanzas / Legal / RRHH",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Alto",
+      "url": "https://www.adzuna.es/details/6014470206?utm_medium=api&utm_source=458cc782"
     }
   ]
 }
