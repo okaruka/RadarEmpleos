@@ -788,18 +788,41 @@
         STORAGE_PERFIL_CV, 'radar_cv_filename', 'radar_cv_query', 'radar_cv_provinces',
         'radar_cv_suggested', 'radar_cv_skills', 'radar_cv_nomenclaturas_map', 'radar_cv_exp',
         'radar_cv_edu', 'radar_cv_updated_at', 'radar_cv_candidate_name',
-        'radar_cv_candidate_email', 'radar_cv_candidate_phone'
+        'radar_cv_candidate_email', 'radar_cv_candidate_phone',
+        'radar_empleo_tracker', 'radar_empleo_comparar'
       ].forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
       ultimoNombreArchivo = '';
       ultimasSkills = [];
       ultimaTrayectoria = { exp: [], edu: [] };
       ultimoContacto = { nombre: '', email: '', telefono: '' };
+      busquedaSugerida = false;
+
+      const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+      setVal('cv-input', '');
+      setVal('query-input', '');
+      setVal('candidate-name-input', '');
+      setVal('candidate-email-input', '');
+      setVal('candidate-phone-input', '');
+
+      const sel = document.getElementById('province-select');
+      if (sel) {
+        Array.from(sel.options).forEach((opt, i) => { opt.selected = i === 0; });
+        actualizarResumenProvincias();
+      }
+      const badge = document.getElementById('query-suggested-badge');
+      if (badge) badge.classList.add('hidden');
       const pill = document.getElementById('dropzone-file-pill');
       if (pill) pill.classList.add('hidden');
+      const pillName = document.getElementById('dropzone-file-name');
+      if (pillName) pillName.textContent = '';
       const box = document.getElementById('result-box');
       if (box) box.classList.add('hidden');
-      const qInput = document.getElementById('query-input');
-      if (qInput) qInput.value = '';
+      const chips = document.getElementById('result-chips');
+      if (chips) chips.innerHTML = '';
+      const contact = document.getElementById('result-contact');
+      if (contact) contact.textContent = '';
+      const title = document.getElementById('result-title');
+      if (title) title.textContent = '';
     }
 
     function limpiarStorageAntesDeIrSinCV() {
