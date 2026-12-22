@@ -11,6 +11,8 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js"></script>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <script src="https://unpkg.com/topojson-client@3"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -513,6 +515,23 @@
       'Melilla': '356,410 365,406 375,406 385,408 390,413 386,418 373,418 361,417'
     };
 
+    const MAPA_50_PROVINCIAS = Object.fromEntries(
+      PROVINCIAS.filter(p => p !== 'España').map(prov => {
+        const raw = POLIGONOS_PROVINCIAS_REAL[prov];
+        const pts = typeof raw === 'string' ? raw : ((raw && raw.pts) || '300,200 330,200 330,225 300,225');
+        const coords = pts.split(/\s+/).map(pair => pair.split(',').map(Number)).filter(xy => xy.length === 2 && Number.isFinite(xy[0]) && Number.isFinite(xy[1]));
+        const center = (raw && Array.isArray(raw.center))
+          ? raw.center
+          : (coords.length
+              ? [
+                  Number((coords.reduce((s, c) => s + c[0], 0) / coords.length).toFixed(1)),
+                  Number((coords.reduce((s, c) => s + c[1], 0) / coords.length).toFixed(1))
+                ]
+              : [315, 212]);
+        return [prov, { label: prov.toUpperCase(), pts, center }];
+      })
+    );
+
     const DICCIONARIO_SKILLS_CV = [
       'ASIR', 'DAM', 'DAW', 'SMR', 'Linux', 'Ubuntu', 'Debian', 'RHEL', 'Windows Server', 'Active Directory',
       'PowerShell', 'Bash', 'DHCP', 'DNS', 'Nginx', 'Apache', 'VMware', 'Proxmox', 'Hyper-V', 'Docker',
@@ -559,22 +578,22 @@
     };
 
     const COORDENADAS_BASE = {
-      'Tres Cantos': [322, 185], 'Madrid': [325, 206], 'San Fernando de Henares': [342, 206],
-      'Torrejón de Ardoz': [352, 200], 'Alcalá de Henares': [362, 196], 'Getafe': [320, 222],
-      'Aranjuez': [326, 240], 'Guadalajara': [405, 184], 'Toledo': [295, 275],
-      'Cuenca': [490, 260], 'Ciudad Real': [308, 352], 'Albacete': [468, 345],
-      'Valladolid': [218, 152], 'León': [180, 72], 'Burgos': [328, 82], 'Salamanca': [125, 195],
-      'Teruel': [455, 210],
-      'A Coruña': [75, 58], 'Lugo': [125, 62], 'Ourense': [115, 108], 'Pontevedra': [75, 105],
-      'Asturias': [195, 42], 'Cantabria': [270, 42], 'Vizcaya': [332, 42], 'Guipúzcoa': [378, 42],
-      'Álava': [348, 68], 'Navarra': [408, 65], 'La Rioja': [365, 95], 'Huesca': [468, 88],
-      'Zaragoza': [435, 138], 'Lleida': [525, 102], 'Girona': [588, 92], 'Barcelona': [558, 135],
-      'Tarragona': [515, 162], 'Castellón': [485, 218], 'Valencia': [465, 262], 'Alicante': [475, 312],
-      'Murcia': [442, 348], 'Palencia': [232, 95], 'Zamora': [165, 145], 'Soria': [355, 138],
-      'Segovia': [262, 168], 'Ávila': [222, 198], 'Cáceres': [165, 262], 'Badajoz': [155, 318],
-      'Huelva': [135, 368], 'Sevilla': [195, 368], 'Cádiz': [185, 405], 'Córdoba': [262, 348],
-      'Jaén': [325, 355], 'Málaga': [255, 402], 'Granada': [325, 392], 'Almería': [392, 392],
-      'Illes Balears': [585, 232], 'Las Palmas': [560, 385], 'Santa Cruz de Tenerife': [505, 392],
+      'Tres Cantos': [322, 185], 'Madrid': [318, 208], 'San Fernando de Henares': [336, 208],
+      'Torrejón de Ardoz': [344, 204], 'Alcalá de Henares': [350, 201], 'Getafe': [316, 222],
+      'Aranjuez': [322, 232], 'Guadalajara': [386, 192], 'Toledo': [292, 260],
+      'Cuenca': [402, 262], 'Ciudad Real': [295, 328], 'Albacete': [412, 330],
+      'Valladolid': [224, 152], 'León': [194, 100], 'Burgos': [310, 104], 'Salamanca': [144, 204],
+      'Teruel': [458, 210],
+      'A Coruña': [80, 64], 'Lugo': [136, 66], 'Ourense': [126, 116], 'Pontevedra': [72, 108],
+      'Asturias': [200, 52], 'Cantabria': [270, 50], 'Vizcaya': [328, 49], 'Guipúzcoa': [376, 48],
+      'Álava': [342, 82], 'Navarra': [406, 74], 'La Rioja': [364, 108], 'Huesca': [468, 84],
+      'Zaragoza': [450, 148], 'Lleida': [528, 100], 'Girona': [586, 98], 'Barcelona': [558, 146],
+      'Tarragona': [504, 172], 'Castellón': [496, 216], 'Valencia': [464, 266], 'Alicante': [478, 325],
+      'Murcia': [436, 360], 'Palencia': [252, 96], 'Zamora': [152, 154], 'Soria': [378, 142],
+      'Segovia': [284, 168], 'Ávila': [228, 202], 'Cáceres': [164, 268], 'Badajoz': [160, 336],
+      'Huelva': [132, 370], 'Sevilla': [192, 368], 'Cádiz': [174, 402], 'Córdoba': [266, 360],
+      'Jaén': [350, 360], 'Málaga': [246, 398], 'Granada': [324, 392], 'Almería': [388, 394],
+      'Illes Balears': [588, 234], 'Las Palmas': [570, 390], 'Santa Cruz de Tenerife': [502, 392],
       'Ceuta': [205, 412], 'Melilla': [372, 412]
     };
 
@@ -585,72 +604,128 @@
     let PROYECCION_POR_AREA = {}, COORDENADAS_SVG = {};
     let dossierIniciado = false, modoSinCVActivo = false;
     let feedOfertasCache = [], feedMetaCache = { origen: 'ofertas.json', ultima_actualizacion: '' };
+    let espanaGeoFeatures = null;
     const OFERTAS_RADAR = [];
 
     let trackerState = {};
     try { trackerState = JSON.parse(localStorage.getItem('radar_empleo_tracker') || '{}') || {}; } catch (e) {}
+
     let ofertasComparar = new Set();
     try {
-      const cmp = JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]');
-      if (Array.isArray(cmp)) ofertasComparar = new Set(cmp.slice(0, 3));
+      const savedCmp = JSON.parse(localStorage.getItem('radar_empleo_comparar') || '[]');
+      if (Array.isArray(savedCmp)) ofertasComparar = new Set(savedCmp.slice(0, 3));
     } catch (e) {}
 
     function escapeHTML(str) {
-      return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
     }
+
     function escapeJS(str) {
-      return String(str || '').replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+      return String(str || '')
+        .replace(/\\/g, '\\\\')
+        .replace(/'/g, "\\'")
+        .replace(/"/g, '\\"')
+        .replace(/\n/g, '\\n')
+        .replace(/\r/g, '\\r');
     }
-    function esURLSegura(url) {
-      try { const u = new URL(url); return u.protocol === 'https:' || u.protocol === 'http:'; } catch (e) { return false; }
-    }
-    function fmtEuro(n) { return Number(n || 0).toLocaleString('es-ES') + ' €'; }
-    function pesoIA(n) { return n === 'Bajo' ? 1 : (n === 'Medio' ? 2 : 3); }
-    function badgeIA(n) {
-      return n === 'Bajo' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : (n === 'Medio' ? 'bg-sky-50 text-sky-700 border-sky-200' : 'bg-amber-50 text-amber-800 border-amber-200');
-    }
-    function tipoOferta(o) {
-      return o.tipo || (String(o.id || '').startsWith('cv-sug-') ? 'sugerencia' : 'real');
-    }
-    function normalizarProvincia(valor) {
-      const raw = String(valor || '').trim();
+
+    function normalizarProvincia(ubic) {
+      const raw = String(ubic || '').trim();
       if (!raw) return 'España';
       const low = raw.toLowerCase();
       if (ALIAS_PROVINCIAS[low]) return ALIAS_PROVINCIAS[low];
+      if (low.includes('valdemoro') || low.includes('madrid')) return 'Madrid';
+      if (low.includes('barcelona')) return 'Barcelona';
+      if (low.includes('valencia') || low.includes('valència')) return 'Valencia';
+      if (low.includes('sevilla')) return 'Sevilla';
+      if (low.includes('bilbao') || low.includes('vizcaya') || low.includes('bizkaia')) return 'Vizcaya';
+      if (low.includes('gipuzkoa') || low.includes('guipúzcoa') || low.includes('san sebastián')) return 'Guipúzcoa';
+      if (low.includes('araba') || low.includes('álava')) return 'Álava';
+      if (low.includes('coruña') || low.includes('coruna')) return 'A Coruña';
+      if (low.includes('ourense') || low.includes('orense')) return 'Ourense';
+      if (low.includes('girona') || low.includes('gerona')) return 'Girona';
+      if (low.includes('lleida') || low.includes('lérida')) return 'Lleida';
+      if (low.includes('castellón') || low.includes('castelló')) return 'Castellón';
+      if (low.includes('alicante') || low.includes('alacant')) return 'Alicante';
+      if (low.includes('balears') || low.includes('baleares') || low.includes('mallorca')) return 'Illes Balears';
+      if (low.includes('tenerife')) return 'Santa Cruz de Tenerife';
+      if (low.includes('las palmas') || low.includes('gran canaria')) return 'Las Palmas';
       const exacta = PROVINCIAS.find(p => p.toLowerCase() === low);
       if (exacta) return exacta;
       const parcial = PROVINCIAS.find(p => p !== 'España' && low.includes(p.toLowerCase()));
       return parcial || raw;
     }
+
+    function tipoOferta(o) {
+      if (!o) return 'real';
+      if (o.tipo === 'sugerencia' || String(o.id || '').startsWith('cv-sug-')) return 'sugerencia';
+      return 'real';
+    }
+
+    function esURLSegura(url) {
+      const u = String(url || '').trim();
+      return /^https?:\/\//i.test(u);
+    }
+
+    function fmtEuro(val) {
+      const n = Number(val || 0);
+      return Number.isFinite(n) ? n.toLocaleString('es-ES') + ' €' : '0 €';
+    }
+
+    function badgeIA(ia) {
+      if (ia === 'Bajo') return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+      if (ia === 'Alto') return 'bg-amber-50 text-amber-800 border-amber-200';
+      return 'bg-sky-50 text-sky-700 border-sky-200';
+    }
+
+    function pesoIA(ia) {
+      if (ia === 'Bajo') return 1;
+      if (ia === 'Medio') return 2;
+      if (ia === 'Alto') return 3;
+      return 4;
+    }
+
     function mostrarToast(msg) {
       const el = document.getElementById('toast');
       if (!el) return;
-      el.textContent = msg; el.classList.remove('hidden');
-      clearTimeout(el._t); el._t = setTimeout(() => el.classList.add('hidden'), 2600);
+      el.textContent = String(msg || '');
+      el.classList.remove('hidden');
+      clearTimeout(mostrarToast._t);
+      mostrarToast._t = setTimeout(() => el.classList.add('hidden'), 2800);
     }
+
     async function copiarTexto(texto, msg) {
+      const val = String(texto || '');
       try {
         if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(texto);
+          await navigator.clipboard.writeText(val);
           mostrarToast(msg || 'Copiado');
           return;
         }
       } catch (e) {}
       const ta = document.createElement('textarea');
-      ta.value = texto; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
+      ta.value = val;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
       try { document.execCommand('copy'); } catch (e) {}
       document.body.removeChild(ta);
       mostrarToast(msg || 'Copiado');
     }
 
-    function generarPoligonoProvincia(cx, cy, rx, ry, seed, numPuntos = 26) {
+    function generarPoligonoProvincia(cx, cy, rx, ry, seed, numPuntos = 50) {
       const pts = [];
-      for (let i = 0; i < numPuntos; i++) {
-        const angle = (i / numPuntos) * Math.PI * 2;
-        const factor = 1 + Math.sin(angle * 3 + seed) * 0.14 + Math.cos(angle * 5 - seed * 1.7) * 0.08 + Math.sin(angle * 7 + seed * 0.6) * 0.05;
-        const x = Math.max(8, Math.min(632, cx + Math.cos(angle) * rx * factor));
-        const y = Math.max(8, Math.min(412, cy + Math.sin(angle) * ry * factor));
+      const steps = Math.max(8, Math.min(24, numPuntos));
+      for (let i = 0; i < steps; i++) {
+        const angle = (i / steps) * Math.PI * 2;
+        const x = Math.max(8, Math.min(632, cx + Math.cos(angle) * rx));
+        const y = Math.max(8, Math.min(412, cy + Math.sin(angle) * ry));
         pts.push(`${x.toFixed(1)},${y.toFixed(1)}`);
       }
       return pts.join(' ');
@@ -658,12 +733,44 @@
 
     function obtenerPoligonoProvincia(prov) {
       const pNorm = normalizarProvincia(prov);
-      if (POLIGONOS_PROVINCIAS_REAL[pNorm]) return POLIGONOS_PROVINCIAS_REAL[pNorm];
+      if (POLIGONOS_PROVINCIAS_REAL[pNorm]) {
+        return POLIGONOS_PROVINCIAS_REAL[pNorm];
+      }
+      const entradaMapa = MAPA_50_PROVINCIAS[pNorm];
+      if (entradaMapa && entradaMapa.pts) {
+        return entradaMapa.pts;
+      }
       const coord = COORDENADAS_BASE[pNorm] || [325, 206];
       let hash = 0;
       for (let i = 0; i < pNorm.length; i++) hash = ((hash << 5) - hash) + pNorm.charCodeAt(i);
       const seed = Math.abs(hash % 100) / 10;
-      return generarPoligonoProvincia(coord[0], coord[1], 28, 22, seed, 26);
+      return generarPoligonoProvincia(coord[0], coord[1], 18, 14, seed, 8);
+    }
+
+    function suavizarPuntosAPath(ptsStr) {
+      const coords = String(ptsStr || '').trim().split(/\s+/)
+        .map(pair => pair.split(',').map(Number))
+        .filter(xy => xy.length === 2 && Number.isFinite(xy[0]) && Number.isFinite(xy[1]));
+      if (coords.length < 3) return '';
+      const n = coords.length;
+      const mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      let m = mid(coords[n - 1], coords[0]);
+      let d = `M ${m[0].toFixed(1)} ${m[1].toFixed(1)}`;
+      for (let i = 0; i < n; i++) {
+        const p = coords[i];
+        const next = coords[(i + 1) % n];
+        const mNext = mid(p, next);
+        d += ` Q ${p[0].toFixed(1)} ${p[1].toFixed(1)}, ${mNext[0].toFixed(1)} ${mNext[1].toFixed(1)}`;
+      }
+      return d + ' Z';
+    }
+
+    function obtenerContornoProvinciaSVG(prov) {
+      const pts = obtenerPoligonoProvincia(prov);
+      return {
+        tag: 'polygon',
+        attr: `points="${escapeHTML(pts)}"`
+      };
     }
 
     function guardarContactoCarta() {
@@ -952,7 +1059,7 @@
     }
 
     async function procesarArchivoCV(input) {
-      const file = input.files && input.files[0];
+      const file = input && input.files && input.files[0];
       if (!file) return;
       modoSinCVActivo = false;
       mostrarToast('Analizando CV en local...');
@@ -1011,8 +1118,10 @@
       } catch (err) {
         mostrarToast('Error al leer CV: ' + err.message);
       }
-      input.value = '';
+      if (input) input.value = '';
     }
+
+    window.procesarArchivoCV = procesarArchivoCV;
 
     function restaurarBusquedaPerfilBase() {
       [
@@ -1129,17 +1238,28 @@
       provs.slice(0, 8).forEach((prov, idx) => {
         const provNorm = normalizarProvincia(prov);
         const id1 = `cv-sug-${provNorm.toLowerCase().replace(/\s+/g, '-')}-1`;
-        const id2 = `cv-sug-${provNorm.toLowerCase().replace(/\s+/g, '-')}-2`;
-        const qEnc = encodeURIComponent(baseQuery);
-        const lEnc = encodeURIComponent(provNorm);
-        if (!existentes.has(id1)) {
-          OFERTAS_RADAR.push({ id: id1, tipo: 'sugerencia', empresa: empresasDemo[idx % empresasDemo.length], titulo: `Ofertas de ${baseQuery} en ${provNorm}`, ubicacion: provNorm, area: areaPrincipal, nivel: 'FP / Técnico', afinidad: Math.max(82, 95 - idx * 2), salIni: infoArea.inicial, salSen: infoArea.senior, ia: infoArea.iaNivel, url: `https://www.linkedin.com/jobs/search/?keywords=${qEnc}&location=${lEnc}` });
-          existentes.add(id1);
-        }
-        if (!existentes.has(id2)) {
-          OFERTAS_RADAR.push({ id: id2, tipo: 'sugerencia', empresa: empresasDemo[(idx + 1) % empresasDemo.length], titulo: `${baseQuery} · Todas las empresas (${provNorm})`, ubicacion: provNorm, area: areaPrincipal, nivel: idx % 2 === 0 ? 'FP / Técnico' : 'Ingeniería', afinidad: Math.max(76, 88 - idx * 2), salIni: infoArea.inicial + 1500, salSen: infoArea.senior + 2000, ia: infoArea.iaNivel, url: `https://www.infojobs.net/jobsearch/search-results/list.xhtml?keyword=${qEnc}&province=${lEnc}` });
-          existentes.add(id2);
-        }
+        if (existentes.has(id1)) return;
+        const coord = COORDENADAS_BASE[provNorm] || [325, 206];
+        COORDENADAS_SVG[provNorm] = coord;
+        const emp = empresasDemo[idx % empresasDemo.length];
+        const portalUrls = construirPortalesPorQuery(baseQuery, provNorm);
+        const urlPortal = (portalUrls[idx % portalUrls.length] && portalUrls[idx % portalUrls.length].url) || 'https://www.infojobs.net/';
+        OFERTAS_RADAR.push({
+          id: id1,
+          tipo: 'sugerencia',
+          origenLabel: 'Búsqueda abierta',
+          empresa: emp,
+          titulo: `${baseQuery} (${provNorm})`,
+          ubicacion: provNorm,
+          area: areaPrincipal,
+          nivel: 'FP / Técnico',
+          afinidad: Math.max(70, 90 - idx * 2),
+          salIni: infoArea.inicial,
+          salSen: infoArea.senior,
+          ia: infoArea.iaNivel,
+          url: urlPortal
+        });
+        existentes.add(id1);
       });
       reconstruirContextoDinamico();
     }
@@ -1226,39 +1346,66 @@
       const iaFil = document.getElementById('offer-ia-filter').value || '';
       const origFil = document.getElementById('offer-origin-filter').value || 'todas';
       const onlyTrk = !!document.getElementById('only-tracked').checked;
+
       return OFERTAS_RADAR.filter(o => {
-        if (!opts.ignorarEmpresa && filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
-        if (!opts.ignorarArea && filtroAreas.length && !filtroAreas.includes(o.area)) return false;
-        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(normalizarProvincia(o.ubicacion))) return false;
-        if (!opts.ignorarNivel && filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
         if (origFil !== 'todas' && tipoOferta(o) !== origFil) return false;
-        if (minSal > 0 && o.salIni < minSal) return false;
+        if (onlyTrk) {
+          const st = trackerState[o.id];
+          if (!st || !st.estado || st.estado === 'Sin aplicar') return false;
+        }
+        if (minSal > 0 && Number(o.salIni || 0) < minSal) return false;
         if (iaFil && o.ia !== iaFil) return false;
-        const st = (trackerState[o.id] && trackerState[o.id].estado) || 'Sin aplicar';
-        if (onlyTrk && st === 'Sin aplicar') return false;
-        if (q && ![o.empresa, o.titulo, o.ubicacion, o.area].join(' ').toLowerCase().includes(q)) return false;
+        if (filtroEmpresas.length && !filtroEmpresas.includes(o.empresa)) return false;
+        if (filtroAreas.length && !filtroAreas.includes(o.area)) return false;
+        if (!opts.ignorarUbicacion && filtroUbicaciones.length && !filtroUbicaciones.includes(normalizarProvincia(o.ubicacion))) return false;
+        if (filtroNiveles.length && !filtroNiveles.includes(o.nivel)) return false;
+        if (q) {
+          const pajar = [o.titulo, o.empresa, o.area, o.ubicacion, o.nivel].join(' ').toLowerCase();
+          if (!pajar.includes(q)) return false;
+        }
         return true;
       });
     }
 
-    function renderFiltros() {
-      const empresas = Array.from(new Set(OFERTAS_RADAR.map(o => o.empresa))).sort();
-      document.getElementById('filter-companies').innerHTML = empresas.slice(0, 20).map(e => `<button onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroEmpresas.includes(e) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(e)}</button>`).join('');
-      const areas = Object.keys(PROYECCION_POR_AREA);
-      document.getElementById('filter-areas').innerHTML = areas.map(a => `<button onclick="toggleFiltroArea('${escapeJS(a)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroAreas.includes(a) ? 'bg-radar-navy text-white border-radar-navy' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(a)}</button>`).join('');
-      const locs = Array.from(new Set(OFERTAS_RADAR.map(o => normalizarProvincia(o.ubicacion)).filter(Boolean)));
-      document.getElementById('filter-locations').innerHTML = locs.slice(0, 25).map(l => `<button onclick="toggleFiltroUbicacion('${escapeJS(l)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroUbicaciones.includes(l) ? 'bg-radar-cyan text-white border-radar-cyan' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(l)}</button>`).join('');
-      const niveles = Array.from(new Set(OFERTAS_RADAR.map(o => o.nivel).filter(Boolean)));
-      document.getElementById('filter-levels').innerHTML = niveles.map(n => `<button onclick="toggleFiltroNivel('${escapeJS(n)}')" class="rounded-lg px-2 py-0.5 border font-semibold ${filtroNiveles.includes(n) ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-slate-50 text-slate-600 border-slate-200'}">${escapeHTML(n)}</button>`).join('');
-      document.getElementById('active-filter-chips').innerHTML = [
-        ...filtroEmpresas.map(x => `<span class="rounded-full bg-indigo-100 text-indigo-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroAreas.map(x => `<span class="rounded-full bg-sky-100 text-radar-navy px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroUbicaciones.map(x => `<span class="rounded-full bg-emerald-100 text-emerald-800 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`),
-        ...filtroNiveles.map(x => `<span class="rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-[10px] font-bold">${escapeHTML(x)}</span>`)
-      ].join('');
+    async function cargarGeoEspana() {
+      if (espanaGeoFeatures) return espanaGeoFeatures;
+      const fuentes = [
+        {
+          url: 'https://raw.githubusercontent.com/codeforamerica/click_that_hood/master/public/data/spain-provinces.geojson',
+          tipo: 'geojson'
+        },
+        {
+          url: 'https://cdn.jsdelivr.net/gh/codeforamerica/click_that_hood@master/public/data/spain-provinces.geojson',
+          tipo: 'geojson'
+        },
+        {
+          url: 'https://cdn.jsdelivr.net/npm/es-atlas@0.5.0/provinces.json',
+          tipo: 'topojson'
+        }
+      ];
+      for (const fuente of fuentes) {
+        try {
+          const res = await fetch(fuente.url);
+          if (!res.ok) continue;
+          const data = await res.json();
+          if (fuente.tipo === 'geojson' && data && Array.isArray(data.features) && data.features.length) {
+            espanaGeoFeatures = data.features;
+            return espanaGeoFeatures;
+          }
+          if (fuente.tipo === 'topojson' && data && data.objects && window.topojson) {
+            const objKey = data.objects.provinces ? 'provinces' : Object.keys(data.objects)[0];
+            const fc = topojson.feature(data, data.objects[objKey]);
+            if (fc && Array.isArray(fc.features) && fc.features.length) {
+              espanaGeoFeatures = fc.features;
+              return espanaGeoFeatures;
+            }
+          }
+        } catch (e) {}
+      }
+      return null;
     }
 
-    function renderMapaLocalidades() {
+    async function renderMapaLocalidades() {
       const polyGroup = document.getElementById('map-polygons');
       const g = document.getElementById('map-markers');
       const grid50 = document.getElementById('spain-50-map-grid');
@@ -1277,20 +1424,110 @@
       }
       emptyEl.classList.add('hidden'); activeEl.classList.remove('hidden');
 
-      const provinciasActivas = Array.from(new Set([...Object.keys(conteoPorProv), ...filtroUbicaciones.map(normalizarProvincia)])).filter(p => p && p !== 'España');
-      polyGroup.innerHTML = provinciasActivas.map(prov => {
-        const cnt = conteoPorProv[prov] || 0;
-        const sel = filtroUbicaciones.includes(prov);
-        return `<polygon class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" points="${obtenerPoligonoProvincia(prov)}" fill="${sel ? '#bae6fd' : (cnt > 0 ? '#e0f2fe' : '#f1f5f9')}" stroke="${sel ? '#00425A' : (cnt > 0 ? '#00A3E0' : '#cbd5e1')}" stroke-width="${sel ? '2.4' : '1.6'}" stroke-linejoin="round" fill-opacity="0.88"><title>${escapeHTML(prov)} (${cnt})</title></polygon>`;
-      }).join('');
+      const features = await cargarGeoEspana();
+      if (features && features.length && window.d3) {
+        const width = 640, height = 420;
+        const esCanarias = prov => prov === 'Las Palmas' || prov === 'Santa Cruz de Tenerife';
+        const penFeatures = features.filter(f => {
+          const rawName = (f.properties && (f.properties.name || f.properties.NAME_2 || f.properties.provincia)) || '';
+          return !esCanarias(normalizarProvincia(rawName));
+        });
+        const canFeatures = features.filter(f => {
+          const rawName = (f.properties && (f.properties.name || f.properties.NAME_2 || f.properties.provincia)) || '';
+          return esCanarias(normalizarProvincia(rawName));
+        });
 
-      const locs = Object.keys(COORDENADAS_SVG);
-      g.innerHTML = locs.filter(loc => (conteoPorProv[loc] || 0) > 0 || filtroUbicaciones.includes(loc)).map(loc => {
-        const [cx, cy] = COORDENADAS_SVG[loc];
-        const cnt = conteoPorProv[loc] || 0;
-        const active = filtroUbicaciones.includes(loc);
-        return `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(loc)}')"><circle cx="${cx}" cy="${cy}" r="${active ? 10 : 7}" fill="${active ? '#00425A' : '#00A3E0'}" stroke="#ffffff" stroke-width="2" /><text x="${cx + 12}" y="${cy + 4}" font-size="10" font-weight="800" fill="${active ? '#00425A' : '#334155'}">${escapeHTML(loc)} (${cnt})</text></g>`;
-      }).join('');
+        // Proyección enfocada en la Península/Baleares para aprovechar el espacio
+        const projPen = d3.geoMercator().fitExtent([[24, 14], [width - 24, height - 30]], { type: 'FeatureCollection', features: penFeatures.length ? penFeatures : features });
+        const pathPen = d3.geoPath().projection(projPen);
+
+        // Proyección compacta para Canarias acercándolas debajo de Andalucía/suroeste
+        const projCan = canFeatures.length
+          ? d3.geoMercator().fitExtent([[width - 175, height - 92], [width - 24, height - 12]], { type: 'FeatureCollection', features: canFeatures })
+          : projPen;
+        const pathCan = d3.geoPath().projection(projCan);
+
+        const pathsHtml = [];
+        const markersHtml = [];
+        const etiquetasColocadas = [];
+
+        features.forEach(f => {
+          const rawName = (f.properties && (f.properties.name || f.properties.NAME_2 || f.properties.provincia)) || '';
+          const prov = normalizarProvincia(rawName);
+          const cnt = conteoPorProv[prov] || 0;
+          const sel = filtroUbicaciones.includes(prov);
+
+          // Solo dibujar provincias que tengan ofertas activas o estén seleccionadas
+          if (cnt === 0 && !sel) return;
+
+          const pathGen = esCanarias(prov) ? pathCan : pathPen;
+          const d = pathGen(f) || '';
+          if (!d) return;
+
+          const fill = sel ? '#0284c7' : '#0ea5e9';
+          const stroke = sel ? '#00425A' : '#ffffff';
+          const sw = sel ? '1.8' : '1.4';
+
+          pathsHtml.push(
+            `<path class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"><title>${escapeHTML(prov)} (${cnt})</title></path>`
+          );
+
+          const c = pathGen.centroid(f);
+          if (Array.isArray(c) && Number.isFinite(c[0]) && Number.isFinite(c[1])) {
+            const cx = c[0], cy = c[1];
+            let tx = cx + 10, ty = cy + 3;
+            const anchor = cx > 500 ? 'end' : 'start';
+            if (cx > 500) tx = cx - 10;
+            while (etiquetasColocadas.some(p => Math.abs(p.x - tx) < 68 && Math.abs(p.y - ty) < 13)) {
+              ty += 13;
+            }
+            etiquetasColocadas.push({ x: tx, y: ty });
+            markersHtml.push(
+              `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${sel ? 6 : 4.5}" fill="${sel ? '#00425A' : '#0284c7'}" stroke="#ffffff" stroke-width="1.8" /><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3">${escapeHTML(prov)} (${cnt})</text></g>`
+            );
+          }
+        });
+
+        polyGroup.innerHTML = pathsHtml.join('');
+        g.innerHTML = markersHtml.join('');
+      } else {
+        const pathsHtml = [];
+        const markersHtml = [];
+        const etiquetasColocadas = [];
+
+        provinciasCon50.forEach(prov => {
+          const cnt = conteoPorProv[prov] || 0;
+          const sel = filtroUbicaciones.includes(prov);
+
+          // Solo dibujar provincias que tengan ofertas activas o estén seleccionadas
+          if (cnt === 0 && !sel) return;
+
+          const contorno = obtenerContornoProvinciaSVG(prov);
+          const fill = sel ? '#0284c7' : '#0ea5e9';
+          const stroke = sel ? '#00425A' : '#ffffff';
+          const sw = sel ? '1.8' : '1.4';
+
+          pathsHtml.push(
+            `<${contorno.tag} class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')" ${contorno.attr} fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round"><title>${escapeHTML(prov)} (${cnt})</title></${contorno.tag}>`
+          );
+
+          const c = (MAPA_50_PROVINCIAS[prov] && MAPA_50_PROVINCIAS[prov].center) || COORDENADAS_BASE[prov] || [315, 212];
+          const cx = c[0], cy = c[1];
+          let tx = cx + 10, ty = cy + 3;
+          const anchor = cx > 500 ? 'end' : 'start';
+          if (cx > 500) tx = cx - 10;
+          while (etiquetasColocadas.some(p => Math.abs(p.x - tx) < 68 && Math.abs(p.y - ty) < 13)) {
+            ty += 13;
+          }
+          etiquetasColocadas.push({ x: tx, y: ty });
+          markersHtml.push(
+            `<g class="map-marker" onclick="toggleFiltroUbicacion('${escapeJS(prov)}')"><circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${sel ? 6 : 4.5}" fill="${sel ? '#00425A' : '#0284c7'}" stroke="#ffffff" stroke-width="1.8" /><text x="${tx.toFixed(1)}" y="${ty.toFixed(1)}" text-anchor="${anchor}" font-size="9.5" font-weight="800" fill="#0f172a" paint-order="stroke" stroke="#ffffff" stroke-width="3">${escapeHTML(prov)} (${cnt})</text></g>`
+          );
+        });
+
+        polyGroup.innerHTML = pathsHtml.join('');
+        g.innerHTML = markersHtml.join('');
+      }
 
       const activas50 = provinciasCon50.filter(prov => (conteoPorProv[prov] || 0) > 0 || filtroUbicaciones.includes(prov));
       grid50.innerHTML = activas50.map(prov => {
@@ -1525,6 +1762,48 @@
     }
 
     function aplicarFiltrosYRender() { renderFiltros(); renderMapaLocalidades(); renderOfertas(); }
+
+    function renderFiltros() {
+      const compEl = document.getElementById('filter-companies');
+      const locEl = document.getElementById('filter-locations');
+      const areaEl = document.getElementById('filter-areas');
+      const lvlEl = document.getElementById('filter-levels');
+      const chipsEl = document.getElementById('active-filter-chips');
+
+      const empresas = Array.from(new Set(OFERTAS_RADAR.map(o => o.empresa).filter(Boolean))).sort();
+      const ubicaciones = Array.from(new Set(OFERTAS_RADAR.map(o => normalizarProvincia(o.ubicacion)).filter(Boolean))).sort();
+      const areas = Array.from(new Set(OFERTAS_RADAR.map(o => o.area).filter(Boolean))).sort();
+      const niveles = Array.from(new Set(OFERTAS_RADAR.map(o => o.nivel).filter(Boolean))).sort();
+
+      const btnClass = active => active
+        ? 'rounded-full bg-radar-navy text-white border border-radar-navy px-2.5 py-0.5 font-bold'
+        : 'rounded-full bg-slate-100 text-slate-700 border border-slate-200 hover:bg-sky-50 px-2.5 py-0.5 font-semibold';
+
+      if (compEl) compEl.innerHTML = empresas.map(e =>
+        `<button type="button" onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="${btnClass(filtroEmpresas.includes(e))}">${escapeHTML(e)}</button>`
+      ).join('') || '<span class="text-slate-400">—</span>';
+
+      if (locEl) locEl.innerHTML = ubicaciones.map(u =>
+        `<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(u)}')" class="${btnClass(filtroUbicaciones.includes(u))}">${escapeHTML(u)}</button>`
+      ).join('') || '<span class="text-slate-400">—</span>';
+
+      if (areaEl) areaEl.innerHTML = areas.map(a =>
+        `<button type="button" onclick="toggleFiltroArea('${escapeJS(a)}')" class="${btnClass(filtroAreas.includes(a))}">${escapeHTML(a)}</button>`
+      ).join('') || '<span class="text-slate-400">—</span>';
+
+      if (lvlEl) lvlEl.innerHTML = niveles.map(n =>
+        `<button type="button" onclick="toggleFiltroNivel('${escapeJS(n)}')" class="${btnClass(filtroNiveles.includes(n))}">${escapeHTML(n)}</button>`
+      ).join('') || '<span class="text-slate-400">—</span>';
+
+      if (chipsEl) {
+        const chips = [];
+        filtroEmpresas.forEach(e => chips.push(`<button type="button" onclick="toggleFiltroEmpresa('${escapeJS(e)}')" class="rounded-full bg-sky-100 text-radar-navy px-2 py-0.5 text-[10px] font-bold">${escapeHTML(e)} ×</button>`));
+        filtroUbicaciones.forEach(u => chips.push(`<button type="button" onclick="toggleFiltroUbicacion('${escapeJS(u)}')" class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5 text-[10px] font-bold">${escapeHTML(u)} ×</button>`));
+        filtroAreas.forEach(a => chips.push(`<button type="button" onclick="toggleFiltroArea('${escapeJS(a)}')" class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5 text-[10px] font-bold">${escapeHTML(a)} ×</button>`));
+        filtroNiveles.forEach(n => chips.push(`<button type="button" onclick="toggleFiltroNivel('${escapeJS(n)}')" class="rounded-full bg-purple-100 text-purple-800 px-2 py-0.5 text-[10px] font-bold">${escapeHTML(n)} ×</button>`));
+        chipsEl.innerHTML = chips.join('');
+      }
+    }
 
     function poblarProvincias() {
       const cont = document.getElementById('province-checkbox-list');
