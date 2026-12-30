@@ -1,5 +1,5 @@
 {
-  "ultima_actualizacion": "2026-12-30T00:16:12.646Z",
+  "ultima_actualizacion": "2026-12-30T14:56:24.846Z",
   "origen": "Adzuna API España (cualquier empresa y ubicación)",
   "total_ofertas": 310,
   "ofertas": [
@@ -15,7 +15,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267838?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=2CA155E263B17A23A61BB36A86B41867D9D9A1F2"
+      "url": "https://www.adzuna.es/land/ad/6001267838?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=2CA155E263B17A23A61BB36A86B41867D9D9A1F2"
     },
     {
       "id": "adzuna-5952624099",
@@ -43,7 +43,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5967765073?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=D74E6B79384CDE26BB350F9F39ED8CEB5280DE7E"
+      "url": "https://www.adzuna.es/land/ad/5967765073?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=D74E6B79384CDE26BB350F9F39ED8CEB5280DE7E"
     },
     {
       "id": "adzuna-5992392272",
@@ -57,7 +57,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5992392272?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=60F70DBCD8CFB6FFE68463652572BBB11ABBED94"
+      "url": "https://www.adzuna.es/land/ad/5992392272?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=60F70DBCD8CFB6FFE68463652572BBB11ABBED94"
     },
     {
       "id": "adzuna-5942197537",
@@ -71,7 +71,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5942197537?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=6C955E7E7481D8549F03F2DBDBEF52A49007D8A8"
+      "url": "https://www.adzuna.es/land/ad/5942197537?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=6C955E7E7481D8549F03F2DBDBEF52A49007D8A8"
     },
     {
       "id": "adzuna-6024537170",
@@ -85,7 +85,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6024537170?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=104EA4E1AF9EB4296B4EB80A591E4452EB0A0B5D"
+      "url": "https://www.adzuna.es/land/ad/6024537170?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=104EA4E1AF9EB4296B4EB80A591E4452EB0A0B5D"
     },
     {
       "id": "adzuna-6001267763",
@@ -99,91 +99,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267763?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=DCBAEDE4BC63C4C0A069AD4348A9BFFF14CA401A"
-    },
-    {
-      "id": "adzuna-5959170503",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleada hogar",
-      "ubicacion": "Santiago de Compostela, A Coruña",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5959170503?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=607C02D0A81DEF5E758F51DB9E081C1B6E3ADAF4"
-    },
-    {
-      "id": "adzuna-6018402833",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleados administrativos",
-      "ubicacion": "Badajoz",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6018402833?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=E5DA05F710BF7DA6A8E9664413F8D5981BDEB63F"
-    },
-    {
-      "id": "adzuna-5988010165",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleada doméstica",
-      "ubicacion": "Madrid",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5988010165?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=61658FF3E147A985076075EE525F2312FED00FF7"
-    },
-    {
-      "id": "adzuna-5951648495",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleados administrativos.",
-      "ubicacion": "Teruel",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5951648495?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=F5A45547D13A92D2911780BCD04DA978FC6F734A"
-    },
-    {
-      "id": "adzuna-5941440322",
-      "tipo": "real",
-      "empresa": "Domestiko.Com",
-      "titulo": "Empleo hogar",
-      "ubicacion": "Madrid",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5941440322?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=273A0523396F0600D5590C12620401FC6713959D"
-    },
-    {
-      "id": "adzuna-5969036937",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleados domesticos",
-      "ubicacion": "Madrid",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5969036937?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=A6899C243265DF6984AEA33854459A8EA406347A"
+      "url": "https://www.adzuna.es/land/ad/6001267763?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=DCBAEDE4BC63C4C0A069AD4348A9BFFF14CA401A"
     },
     {
       "id": "adzuna-5932156923",
@@ -197,7 +113,91 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5932156923?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=106EEC799A71F1DC20F3D27DCD21A313D11BF4BC"
+      "url": "https://www.adzuna.es/land/ad/5932156923?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=106EEC799A71F1DC20F3D27DCD21A313D11BF4BC"
+    },
+    {
+      "id": "adzuna-5959170503",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleada hogar",
+      "ubicacion": "Santiago de Compostela, A Coruña",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5959170503?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=607C02D0A81DEF5E758F51DB9E081C1B6E3ADAF4"
+    },
+    {
+      "id": "adzuna-5988010165",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleada doméstica",
+      "ubicacion": "Madrid",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5988010165?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=61658FF3E147A985076075EE525F2312FED00FF7"
+    },
+    {
+      "id": "adzuna-6018402833",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleados administrativos",
+      "ubicacion": "Badajoz",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/6018402833?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=E5DA05F710BF7DA6A8E9664413F8D5981BDEB63F"
+    },
+    {
+      "id": "adzuna-5941440322",
+      "tipo": "real",
+      "empresa": "Domestiko.Com",
+      "titulo": "Empleo hogar",
+      "ubicacion": "Madrid",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5941440322?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=273A0523396F0600D5590C12620401FC6713959D"
+    },
+    {
+      "id": "adzuna-5951648495",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleados administrativos.",
+      "ubicacion": "Teruel",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5951648495?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=F5A45547D13A92D2911780BCD04DA978FC6F734A"
+    },
+    {
+      "id": "adzuna-5969036937",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleados domesticos",
+      "ubicacion": "Madrid",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5969036937?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=A6899C243265DF6984AEA33854459A8EA406347A"
     },
     {
       "id": "adzuna-5505843104",
@@ -253,7 +253,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5951648772?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=E372CAD7D9F5379AF5043DC043BA43D3750D9A83"
+      "url": "https://www.adzuna.es/land/ad/5951648772?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=E372CAD7D9F5379AF5043DC043BA43D3750D9A83"
     },
     {
       "id": "adzuna-5947970521",
@@ -267,7 +267,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5947970521?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=22F5B406A164076108447BCB059E6576000752A7"
+      "url": "https://www.adzuna.es/land/ad/5947970521?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=22F5B406A164076108447BCB059E6576000752A7"
     },
     {
       "id": "adzuna-5996043725",
@@ -281,7 +281,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5996043725?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=090045CECC83A9C0174988DAD2A5A969B192ABFC"
+      "url": "https://www.adzuna.es/land/ad/5996043725?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=090045CECC83A9C0174988DAD2A5A969B192ABFC"
     },
     {
       "id": "adzuna-5969036926",
@@ -295,7 +295,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5969036926?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=BF051295C6F27A4B6BEC2F24C765862A9D12D40C"
+      "url": "https://www.adzuna.es/land/ad/5969036926?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=BF051295C6F27A4B6BEC2F24C765862A9D12D40C"
     },
     {
       "id": "adzuna-5986289490",
@@ -309,7 +309,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5986289490?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=1188780FA5BB98FE369AC9D308903DD7B79378EA"
+      "url": "https://www.adzuna.es/land/ad/5986289490?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=1188780FA5BB98FE369AC9D308903DD7B79378EA"
     },
     {
       "id": "adzuna-5932156579",
@@ -323,7 +323,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5932156579?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=6AC2392773F9FDABC9C16EE1D94F23811880CE9D"
+      "url": "https://www.adzuna.es/land/ad/5932156579?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=6AC2392773F9FDABC9C16EE1D94F23811880CE9D"
     },
     {
       "id": "adzuna-6006456993",
@@ -337,7 +337,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6006456993?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=14F3C37B2161164A5D35EC68E2FCF2A575491634"
+      "url": "https://www.adzuna.es/land/ad/6006456993?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=14F3C37B2161164A5D35EC68E2FCF2A575491634"
     },
     {
       "id": "adzuna-6023640310",
@@ -351,7 +351,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6023640310?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=8EF526BF44ABAA944EAA2999CC03A597A8347EFC"
+      "url": "https://www.adzuna.es/land/ad/6023640310?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=8EF526BF44ABAA944EAA2999CC03A597A8347EFC"
     },
     {
       "id": "adzuna-6006456996",
@@ -365,7 +365,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6006456996?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=5717FE3162BE0360B25471A887252662D412F183"
+      "url": "https://www.adzuna.es/land/ad/6006456996?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=5717FE3162BE0360B25471A887252662D412F183"
     },
     {
       "id": "adzuna-6006457277",
@@ -379,7 +379,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6006457277?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=FB048F2693CE7B9D0B244D1613BB07C8A63E06A7"
+      "url": "https://www.adzuna.es/land/ad/6006457277?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=FB048F2693CE7B9D0B244D1613BB07C8A63E06A7"
     },
     {
       "id": "adzuna-5979658283",
@@ -393,7 +393,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5979658283?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=BE76FDCDD750A69F4467255CE40EE1A62E3ABD3C"
+      "url": "https://www.adzuna.es/land/ad/5979658283?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=BE76FDCDD750A69F4467255CE40EE1A62E3ABD3C"
     },
     {
       "id": "adzuna-6009739484",
@@ -407,7 +407,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6009739484?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=0BD7A8F3B1FB8C8DB481B94C258B7B7C230D5614"
+      "url": "https://www.adzuna.es/land/ad/6009739484?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=0BD7A8F3B1FB8C8DB481B94C258B7B7C230D5614"
     },
     {
       "id": "adzuna-5944514268",
@@ -421,7 +421,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5944514268?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=28FECC609D8D0B9D3A6B009378EE1CF929BC312A"
+      "url": "https://www.adzuna.es/land/ad/5944514268?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=28FECC609D8D0B9D3A6B009378EE1CF929BC312A"
     },
     {
       "id": "adzuna-5912471502",
@@ -435,7 +435,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5912471502?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=77CFAEC69A7543FB337B17A4581ED3BE625C11DB"
+      "url": "https://www.adzuna.es/land/ad/5912471502?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=77CFAEC69A7543FB337B17A4581ED3BE625C11DB"
     },
     {
       "id": "adzuna-5937906730",
@@ -449,7 +449,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5937906730?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=92904A424A1A1528A1F821E84715637C02BC8434"
+      "url": "https://www.adzuna.es/land/ad/5937906730?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=92904A424A1A1528A1F821E84715637C02BC8434"
     },
     {
       "id": "adzuna-6021899560",
@@ -463,7 +463,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6021899560?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=D032B60DC7A64A1D458ED9C6F5B5D48157CC7744"
+      "url": "https://www.adzuna.es/land/ad/6021899560?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=D032B60DC7A64A1D458ED9C6F5B5D48157CC7744"
     },
     {
       "id": "adzuna-5943404137",
@@ -477,7 +477,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5943404137?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=9FC09A81D86204E0579A924084732A4D3B89E563"
+      "url": "https://www.adzuna.es/land/ad/5943404137?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=9FC09A81D86204E0579A924084732A4D3B89E563"
     },
     {
       "id": "adzuna-5920555830",
@@ -491,7 +491,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5920555830?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=FAF412E818E7C79064B702420E52BA08BC043C0F"
+      "url": "https://www.adzuna.es/land/ad/5920555830?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=FAF412E818E7C79064B702420E52BA08BC043C0F"
     },
     {
       "id": "adzuna-5933315521",
@@ -505,7 +505,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5933315521?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=A58F1E928A92DABC4F451E2EC61D4D61C5F8919D"
+      "url": "https://www.adzuna.es/land/ad/5933315521?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=A58F1E928A92DABC4F451E2EC61D4D61C5F8919D"
     },
     {
       "id": "adzuna-5967765027",
@@ -519,91 +519,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5967765027?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=ACEC5BA06B946780967F0920E0B3889000EF1394"
-    },
-    {
-      "id": "adzuna-6003780347",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Ordenanza (empleo público)",
-      "ubicacion": "Sariñena, Huesca",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6003780347?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=D94C96671AB81C7B4194EC923812D36DADADF0E5"
-    },
-    {
-      "id": "adzuna-5988009900",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Conserje (empleo público)",
-      "ubicacion": "España",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5988009900?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=2C2D1FA77098564CE85BF8CC855EE24B6B37A5CF"
-    },
-    {
-      "id": "adzuna-6001267695",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleada de hogar",
-      "ubicacion": "Collado Mediano, Madrid",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267695?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=CD155598797D44E4EAF1DC4C1C8AF46255DB00E8"
-    },
-    {
-      "id": "adzuna-5969036597",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "EMPLEADA DEL HOGAR",
-      "ubicacion": "Montgat, Barcelona",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5969036597?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=9144DF1525100229FA6791011EA547FE5628B943"
-    },
-    {
-      "id": "adzuna-6003780395",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Matarifes (empleo público)",
-      "ubicacion": "Sabiñánigo, Huesca",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6003780395?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=51497D6B650CE5FE37975CEFA9A56B83FA23876F"
-    },
-    {
-      "id": "adzuna-5922122643",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleada de hogar",
-      "ubicacion": "Jaén",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5922122643?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=BF4D776393C0D44F672385AFE95D35B007137798"
+      "url": "https://www.adzuna.es/land/ad/5967765027?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=ACEC5BA06B946780967F0920E0B3889000EF1394"
     },
     {
       "id": "adzuna-5933315606",
@@ -617,21 +533,77 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5933315606?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=D9C3411E7BB728661C420DA80298DED985D470D5"
+      "url": "https://www.adzuna.es/land/ad/5933315606?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=D9C3411E7BB728661C420DA80298DED985D470D5"
     },
     {
-      "id": "adzuna-5930598507",
+      "id": "adzuna-5988009900",
       "tipo": "real",
       "empresa": "domestiko.com",
-      "titulo": "Empleada de hogar",
-      "ubicacion": "Rincón de la Victoria, Málaga",
+      "titulo": "Conserje (empleo público)",
+      "ubicacion": "España",
       "area": "General",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5930598507?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=24DE08FAD6AEAC890847AA495883FE0359C5F218"
+      "url": "https://www.adzuna.es/land/ad/5988009900?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=2C2D1FA77098564CE85BF8CC855EE24B6B37A5CF"
+    },
+    {
+      "id": "adzuna-5969036597",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "EMPLEADA DEL HOGAR",
+      "ubicacion": "Montgat, Barcelona",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5969036597?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=9144DF1525100229FA6791011EA547FE5628B943"
+    },
+    {
+      "id": "adzuna-6003780347",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Ordenanza (empleo público)",
+      "ubicacion": "Sariñena, Huesca",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/6003780347?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=D94C96671AB81C7B4194EC923812D36DADADF0E5"
+    },
+    {
+      "id": "adzuna-6001267695",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleada de hogar",
+      "ubicacion": "Collado Mediano, Madrid",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/6001267695?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=CD155598797D44E4EAF1DC4C1C8AF46255DB00E8"
+    },
+    {
+      "id": "adzuna-6003780395",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Matarifes (empleo público)",
+      "ubicacion": "Sabiñánigo, Huesca",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/6003780395?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=51497D6B650CE5FE37975CEFA9A56B83FA23876F"
     },
     {
       "id": "adzuna-5920555908",
@@ -645,21 +617,35 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5920555908?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=4BF86FA8A16DB3676493463E43EE93D6BF8C1246"
+      "url": "https://www.adzuna.es/land/ad/5920555908?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=4BF86FA8A16DB3676493463E43EE93D6BF8C1246"
     },
     {
-      "id": "adzuna-5912471904",
+      "id": "adzuna-5930598507",
       "tipo": "real",
       "empresa": "domestiko.com",
-      "titulo": "Conserjes (empleo público)",
-      "ubicacion": "Barbastro, Huesca",
+      "titulo": "Empleada de hogar",
+      "ubicacion": "Rincón de la Victoria, Málaga",
       "area": "General",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5912471904?se=_sJtNOYD8hGtC6UNAWAzHA&utm_medium=api&utm_source=458cc782&v=970892F0A338CF7FBF944CA10967A47A94EBE330"
+      "url": "https://www.adzuna.es/land/ad/5930598507?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=24DE08FAD6AEAC890847AA495883FE0359C5F218"
+    },
+    {
+      "id": "adzuna-5922122643",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleada de hogar",
+      "ubicacion": "Jaén",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5922122643?se=BJIEKmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=BF4D776393C0D44F672385AFE95D35B007137798"
     },
     {
       "id": "adzuna-5929636534",
@@ -900,20 +886,6 @@
       "url": "https://www.adzuna.es/details/4800599586?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5785859479",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Oferta empleada hogar",
-      "ubicacion": "A Coruña",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/details/5785859479?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-5708488337",
       "tipo": "real",
       "empresa": "domestiko.com",
@@ -926,6 +898,20 @@
       "salSen": 38000,
       "ia": "Medio",
       "url": "https://www.adzuna.es/details/5708488337?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5785859479",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Oferta empleada hogar",
+      "ubicacion": "A Coruña",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/details/5785859479?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-4800605358",
@@ -1096,18 +1082,18 @@
       "url": "https://www.adzuna.es/details/5701900525?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5991151025",
+      "id": "adzuna-6020287584",
       "tipo": "real",
-      "empresa": "Restaurantes McDonalds",
-      "titulo": "Oferta de Empleo",
-      "ubicacion": "Barcelona",
+      "empresa": "Domestiko",
+      "titulo": "Empleado administrativo comercial",
+      "ubicacion": "Zaragoza",
       "area": "General",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/details/5991151025?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/6020287584?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-6011235148",
@@ -1124,18 +1110,18 @@
       "url": "https://www.adzuna.es/details/6011235148?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-6020287584",
+      "id": "adzuna-5991151025",
       "tipo": "real",
-      "empresa": "Domestiko",
-      "titulo": "Empleado administrativo comercial",
-      "ubicacion": "Zaragoza",
+      "empresa": "Restaurantes McDonalds",
+      "titulo": "Oferta de Empleo",
+      "ubicacion": "Barcelona",
       "area": "General",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/details/6020287584?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/5991151025?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5060383289",
@@ -1782,34 +1768,6 @@
       "url": "https://www.adzuna.es/details/5520454114?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5972378346",
-      "tipo": "real",
-      "empresa": "Columbia Sportswear",
-      "titulo": "Empleado De Ventas",
-      "ubicacion": "Barakaldo, Vizcaya",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/details/5972378346?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-5972395969",
-      "tipo": "real",
-      "empresa": "Recreativos Codymo Sociedad Limitada.",
-      "titulo": "Empleado de sala",
-      "ubicacion": "España",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/details/5972395969?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-5741432387",
       "tipo": "real",
       "empresa": "domestiko.com",
@@ -1836,6 +1794,34 @@
       "salSen": 38000,
       "ia": "Medio",
       "url": "https://www.adzuna.es/details/5929636531?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5972395969",
+      "tipo": "real",
+      "empresa": "Recreativos Codymo Sociedad Limitada.",
+      "titulo": "Empleado de sala",
+      "ubicacion": "España",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/details/5972395969?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5972378346",
+      "tipo": "real",
+      "empresa": "Columbia Sportswear",
+      "titulo": "Empleado De Ventas",
+      "ubicacion": "Barakaldo, Vizcaya",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/details/5972378346?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5876166999",
@@ -1919,7 +1905,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5961628727?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=16E7E85FEEA671D7F54059C77DA4C61B0955C8F9"
+      "url": "https://www.adzuna.es/land/ad/5961628727?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=16E7E85FEEA671D7F54059C77DA4C61B0955C8F9"
     },
     {
       "id": "adzuna-5977152315",
@@ -1933,7 +1919,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5977152315?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=59AECF4B93780F4F5BA104A6DC80855F0D425E77"
+      "url": "https://www.adzuna.es/land/ad/5977152315?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=59AECF4B93780F4F5BA104A6DC80855F0D425E77"
     },
     {
       "id": "adzuna-6009738928",
@@ -1947,7 +1933,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6009738928?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=8790FD512BED52F577AE1C93D95D57135B1FA94A"
+      "url": "https://www.adzuna.es/land/ad/6009738928?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=8790FD512BED52F577AE1C93D95D57135B1FA94A"
     },
     {
       "id": "adzuna-5955692357",
@@ -1961,7 +1947,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5955692357?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=2D51606E7DDEED962399A2DF66543085F237D625"
+      "url": "https://www.adzuna.es/land/ad/5955692357?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=2D51606E7DDEED962399A2DF66543085F237D625"
     },
     {
       "id": "adzuna-5951648354",
@@ -1975,21 +1961,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5951648354?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=D870A0BF69AB719B72AB46675DCFEAF7A14CF287"
-    },
-    {
-      "id": "adzuna-5963135024",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Empleado de finca urbana",
-      "ubicacion": "Madrid",
-      "area": "General",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5963135024?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=29103519FA9214D4223254765E9ABBF21E1DC7CB"
+      "url": "https://www.adzuna.es/land/ad/5951648354?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=D870A0BF69AB719B72AB46675DCFEAF7A14CF287"
     },
     {
       "id": "adzuna-5950524270",
@@ -2003,7 +1975,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5950524270?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=31A5FE7E1FF893C0EA168498E53FF5EB6FEC11C7"
+      "url": "https://www.adzuna.es/land/ad/5950524270?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=31A5FE7E1FF893C0EA168498E53FF5EB6FEC11C7"
     },
     {
       "id": "adzuna-5924209681",
@@ -2017,7 +1989,21 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5924209681?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=CE2CC5424E67AC2923CEBFF63DEDBB644D2E2EF8"
+      "url": "https://www.adzuna.es/land/ad/5924209681?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=CE2CC5424E67AC2923CEBFF63DEDBB644D2E2EF8"
+    },
+    {
+      "id": "adzuna-5963135024",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Empleado de finca urbana",
+      "ubicacion": "Madrid",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5963135024?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=29103519FA9214D4223254765E9ABBF21E1DC7CB"
     },
     {
       "id": "adzuna-5928998515",
@@ -2031,7 +2017,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5928998515?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=7CCF676EAFA402CFE6030528476E79E6467CB6A3"
+      "url": "https://www.adzuna.es/land/ad/5928998515?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=7CCF676EAFA402CFE6030528476E79E6467CB6A3"
     },
     {
       "id": "adzuna-6005094107",
@@ -2045,7 +2031,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6005094107?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=B0F1D74EE1F3322B99617ADD2B1EFEE3D8262627"
+      "url": "https://www.adzuna.es/land/ad/6005094107?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=B0F1D74EE1F3322B99617ADD2B1EFEE3D8262627"
     },
     {
       "id": "adzuna-5922122635",
@@ -2059,7 +2045,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5922122635?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=1E7BB048F5441359C432289432F89109F73CEE5A"
+      "url": "https://www.adzuna.es/land/ad/5922122635?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=1E7BB048F5441359C432289432F89109F73CEE5A"
     },
     {
       "id": "adzuna-6001267661",
@@ -2073,7 +2059,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/6001267661?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=4BA6E365E9AF8E701054BDE7218C0A9254C5FB11"
+      "url": "https://www.adzuna.es/land/ad/6001267661?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=4BA6E365E9AF8E701054BDE7218C0A9254C5FB11"
     },
     {
       "id": "adzuna-5927469368",
@@ -2087,7 +2073,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5927469368?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=0B6EB0F44DCDA003E4CBD8EFE145961CC56B7C56"
+      "url": "https://www.adzuna.es/land/ad/5927469368?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=0B6EB0F44DCDA003E4CBD8EFE145961CC56B7C56"
     },
     {
       "id": "adzuna-5943404316",
@@ -2101,7 +2087,21 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Medio",
-      "url": "https://www.adzuna.es/land/ad/5943404316?se=En-DNeYD8hG4AqEyVdjtdQ&utm_medium=api&utm_source=458cc782&v=A2704AC02D723BD08527AA5FB3D77DF96B70F0B8"
+      "url": "https://www.adzuna.es/land/ad/5943404316?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=A2704AC02D723BD08527AA5FB3D77DF96B70F0B8"
+    },
+    {
+      "id": "adzuna-5965922391",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Limpiador/a (empleo publico)",
+      "ubicacion": "Escucha, Teruel",
+      "area": "General",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Medio",
+      "url": "https://www.adzuna.es/land/ad/5965922391?se=9sFPK2EE8hGRdehcR2n-aA&utm_medium=api&utm_source=458cc782&v=E3C4AAB80061D6F4634B53E929C7618F9CB3CC4F"
     },
     {
       "id": "adzuna-5821477327",
@@ -2143,7 +2143,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5963135184?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=C5208E4366D2466A8F5EE258FB77808376DA1710"
+      "url": "https://www.adzuna.es/land/ad/5963135184?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=C5208E4366D2466A8F5EE258FB77808376DA1710"
     },
     {
       "id": "adzuna-5988868549",
@@ -2241,7 +2241,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5924209762?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=8C64BC44FDEEA03F8082E31994382F26AB8CAA4B"
+      "url": "https://www.adzuna.es/land/ad/5924209762?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=8C64BC44FDEEA03F8082E31994382F26AB8CAA4B"
     },
     {
       "id": "adzuna-5939018338",
@@ -2314,20 +2314,6 @@
       "url": "https://www.adzuna.es/details/5996232429?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5965572061",
-      "tipo": "real",
-      "empresa": "Hutchinson",
-      "titulo": "Maintenance Technician",
-      "ubicacion": "Arganda del Rey, Madrid",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5965572061?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-4569841047",
       "tipo": "real",
       "empresa": "Siemens",
@@ -2340,6 +2326,20 @@
       "salSen": 38000,
       "ia": "Bajo",
       "url": "https://www.adzuna.es/details/4569841047?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5965572061",
+      "tipo": "real",
+      "empresa": "Hutchinson",
+      "titulo": "Maintenance Technician",
+      "ubicacion": "Arganda del Rey, Madrid",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/5965572061?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5913702829",
@@ -2395,7 +2395,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5969036867?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=63F9FCD59CDBF66417F801BD32F89E8B59B20FD0"
+      "url": "https://www.adzuna.es/land/ad/5969036867?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=63F9FCD59CDBF66417F801BD32F89E8B59B20FD0"
     },
     {
       "id": "adzuna-5954150839",
@@ -2423,7 +2423,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5923284306?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=5CF67EF60AEC605D5CEC8149ABC7A77985B58156"
+      "url": "https://www.adzuna.es/land/ad/5923284306?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=5CF67EF60AEC605D5CEC8149ABC7A77985B58156"
     },
     {
       "id": "adzuna-5702778572",
@@ -2535,7 +2535,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6008348561?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=040E1C0D02682E5CE86937EDE132B41630661259"
+      "url": "https://www.adzuna.es/land/ad/6008348561?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=040E1C0D02682E5CE86937EDE132B41630661259"
     },
     {
       "id": "adzuna-5989406924",
@@ -2661,35 +2661,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6006457218?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=08826FDC47559CD263F80AA6D73B7E204B72D4C4"
-    },
-    {
-      "id": "adzuna-6009739080",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Mantenedor/a de edificios",
-      "ubicacion": "Zaragoza",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6009739080?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=304B3C5AA2946B1E987556C9A63B1C3D35799C5B"
-    },
-    {
-      "id": "adzuna-5946838882",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Técnico/a Mantenimiento Telecomunicaciones e Infraestructura",
-      "ubicacion": "España",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5946838882?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=164F844AB73D97A4D8BB0C041FB149710F174B4D"
+      "url": "https://www.adzuna.es/land/ad/6006457218?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=08826FDC47559CD263F80AA6D73B7E204B72D4C4"
     },
     {
       "id": "adzuna-5880752215",
@@ -2734,6 +2706,34 @@
       "url": "https://www.adzuna.es/details/5989769314?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-5946838882",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Técnico/a Mantenimiento Telecomunicaciones e Infraestructura",
+      "ubicacion": "España",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/land/ad/5946838882?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=164F844AB73D97A4D8BB0C041FB149710F174B4D"
+    },
+    {
+      "id": "adzuna-6009739080",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Mantenedor/a de edificios",
+      "ubicacion": "Zaragoza",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/land/ad/6009739080?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=304B3C5AA2946B1E987556C9A63B1C3D35799C5B"
+    },
+    {
       "id": "adzuna-5916584696",
       "tipo": "real",
       "empresa": "Verisure",
@@ -2760,20 +2760,6 @@
       "salSen": 38000,
       "ia": "Bajo",
       "url": "https://www.adzuna.es/details/6009905117?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-5963135523",
-      "tipo": "real",
-      "empresa": "domestiko.com",
-      "titulo": "Electromecánico de automoción",
-      "ubicacion": "Catarroja, Valencia",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5963135523?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=8EFD74F2290996FD01CFE6B972EE63D27A46FDD1"
     },
     {
       "id": "adzuna-5921886726",
@@ -2804,6 +2790,20 @@
       "url": "https://www.adzuna.es/details/5972381573?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-5963135523",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Electromecánico de automoción",
+      "ubicacion": "Catarroja, Valencia",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/land/ad/5963135523?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=8EFD74F2290996FD01CFE6B972EE63D27A46FDD1"
+    },
+    {
       "id": "adzuna-6008348855",
       "tipo": "real",
       "empresa": "domestiko.com",
@@ -2815,7 +2815,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6008348855?se=Eus-NuYD8hGxRIxlgq9kYA&utm_medium=api&utm_source=458cc782&v=5FABE76B6900365F01DFE0FFA8F2D394DA60BCDE"
+      "url": "https://www.adzuna.es/land/ad/6008348855?se=4mkzLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=5FABE76B6900365F01DFE0FFA8F2D394DA60BCDE"
     },
     {
       "id": "adzuna-4569841153",
@@ -2930,6 +2930,20 @@
       "url": "https://www.adzuna.es/details/6009904427?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-6024537097",
+      "tipo": "real",
+      "empresa": "domestiko.com",
+      "titulo": "Técnico/a Soporte",
+      "ubicacion": "Málaga",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/land/ad/6024537097?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=95579100179E5EB28ACEA2057F141C8429D76C4C"
+    },
+    {
       "id": "adzuna-6009901644",
       "tipo": "real",
       "empresa": "Prosegur",
@@ -3025,7 +3039,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6019950139?se=3n7KNuYD8hGI87DNy_gAyQ&utm_medium=api&utm_source=458cc782&v=0EE6E6D3B4FD038704BB6E575B54BA6F3E469112"
+      "url": "https://www.adzuna.es/land/ad/6019950139?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=0EE6E6D3B4FD038704BB6E575B54BA6F3E469112"
     },
     {
       "id": "adzuna-5998039742",
@@ -3040,6 +3054,20 @@
       "salSen": 324,
       "ia": "Bajo",
       "url": "https://www.adzuna.es/details/5998039742?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-6024534494",
+      "tipo": "real",
+      "empresa": "Crit Interim España ETT",
+      "titulo": "Oficial Electricista",
+      "ubicacion": "Burgos",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/6024534494?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5983731613",
@@ -3070,6 +3098,20 @@
       "url": "https://www.adzuna.es/details/5972412092?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-5940441056",
+      "tipo": "real",
+      "empresa": "Domestiko.Com",
+      "titulo": "Oficial/a Eléctrico Instalaciones Industriales",
+      "ubicacion": "Jerez de la Frontera, Cádiz",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/land/ad/5940441056?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=E477F4CBCF530033CF322E832B6D5F2E241DE547"
+    },
+    {
       "id": "adzuna-6020848088",
       "tipo": "real",
       "empresa": "domestiko.com",
@@ -3081,7 +3123,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/6020848088?se=3n7KNuYD8hGI87DNy_gAyQ&utm_medium=api&utm_source=458cc782&v=059E1A65133734F8F0382112C89069B9CF96E241"
+      "url": "https://www.adzuna.es/land/ad/6020848088?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=059E1A65133734F8F0382112C89069B9CF96E241"
     },
     {
       "id": "adzuna-5946838980",
@@ -3095,21 +3137,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5946838980?se=3n7KNuYD8hGI87DNy_gAyQ&utm_medium=api&utm_source=458cc782&v=A13617D1FF7A3DB109237AECD1CCAEE3063EA77E"
-    },
-    {
-      "id": "adzuna-5940441056",
-      "tipo": "real",
-      "empresa": "Domestiko.Com",
-      "titulo": "Oficial/a Eléctrico Instalaciones Industriales",
-      "ubicacion": "Jerez de la Frontera, Cádiz",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5940441056?se=3n7KNuYD8hGI87DNy_gAyQ&utm_medium=api&utm_source=458cc782&v=E477F4CBCF530033CF322E832B6D5F2E241DE547"
+      "url": "https://www.adzuna.es/land/ad/5946838980?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=A13617D1FF7A3DB109237AECD1CCAEE3063EA77E"
     },
     {
       "id": "adzuna-5986514976",
@@ -3126,6 +3154,20 @@
       "url": "https://www.adzuna.es/details/5986514976?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-6024534513",
+      "tipo": "real",
+      "empresa": "Grupo Adecco",
+      "titulo": "Técnico/a Soporte con ITALIANO",
+      "ubicacion": "Málaga",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/6024534513?utm_medium=api&utm_source=458cc782"
+    },
+    {
       "id": "adzuna-5924209636",
       "tipo": "real",
       "empresa": "domestiko.com",
@@ -3137,7 +3179,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/land/ad/5924209636?se=3n7KNuYD8hGI87DNy_gAyQ&utm_medium=api&utm_source=458cc782&v=E99BCF33487A3B2FE94F20D29DF2F8E5D5182B50"
+      "url": "https://www.adzuna.es/land/ad/5924209636?se=NNqxLGEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=E99BCF33487A3B2FE94F20D29DF2F8E5D5182B50"
     },
     {
       "id": "adzuna-5972393891",
@@ -3308,20 +3350,6 @@
       "url": "https://www.adzuna.es/details/5949572112?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5964534665",
-      "tipo": "real",
-      "empresa": "Manpower",
-      "titulo": "Técnico De Producción Alimentaria Con Fp Ii Industrial (h/m/x)",
-      "ubicacion": "Cantabria",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5964534665?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-5615938878",
       "tipo": "real",
       "empresa": "Grupo Construyendo Empleo",
@@ -3420,18 +3448,18 @@
       "url": "https://www.adzuna.es/details/5896355605?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5972413133",
+      "id": "adzuna-6024927539",
       "tipo": "real",
-      "empresa": "El Corte Inglés",
-      "titulo": "Electricista de Mantenimiento",
-      "ubicacion": "Madrid",
+      "empresa": "Belros",
+      "titulo": "Técnico/a de Reparaciones y Mantenimiento, Comunidad Valenciana y Murcia",
+      "ubicacion": "Alfafar, Valencia",
       "area": "Electrónica / RF",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5972413133?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/6024927539?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5972396309",
@@ -3446,6 +3474,20 @@
       "salSen": 38000,
       "ia": "Bajo",
       "url": "https://www.adzuna.es/details/5972396309?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5972413133",
+      "tipo": "real",
+      "empresa": "El Corte Inglés",
+      "titulo": "Electricista de Mantenimiento",
+      "ubicacion": "Madrid",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/5972413133?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5885827377",
@@ -3574,20 +3616,6 @@
       "url": "https://www.adzuna.es/details/5999359756?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5972414296",
-      "tipo": "real",
-      "empresa": "Veolia España",
-      "titulo": "Técnica/o electricista Gipuzkoa",
-      "ubicacion": "Donostia/San Sebastián, Guipúzcoa",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5972414296?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-5971828052",
       "tipo": "real",
       "empresa": "BSH Electrodomésticos España",
@@ -3600,6 +3628,20 @@
       "salSen": 38000,
       "ia": "Bajo",
       "url": "https://www.adzuna.es/details/5971828052?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-5972414296",
+      "tipo": "real",
+      "empresa": "Veolia España",
+      "titulo": "Técnica/o electricista Gipuzkoa",
+      "ubicacion": "Donostia/San Sebastián, Guipúzcoa",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/5972414296?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5994468846",
@@ -3616,6 +3658,20 @@
       "url": "https://www.adzuna.es/details/5994468846?utm_medium=api&utm_source=458cc782"
     },
     {
+      "id": "adzuna-5989769277",
+      "tipo": "real",
+      "empresa": "Enagas",
+      "titulo": "PROGRAMA DE PRÁCTICAS - CICLO FORMATIVO GRADO SUPERIOR Y FORMACIÓN PROFESIONAL DUAL",
+      "ubicacion": "España",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/5989769277?utm_medium=api&utm_source=458cc782"
+    },
+    {
       "id": "adzuna-5972400528",
       "tipo": "real",
       "empresa": "Ence Energia Y Celulosa S.a.",
@@ -3630,18 +3686,18 @@
       "url": "https://www.adzuna.es/details/5972400528?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5989769277",
+      "id": "adzuna-6024788462",
       "tipo": "real",
-      "empresa": "Enagas",
-      "titulo": "PROGRAMA DE PRÁCTICAS - CICLO FORMATIVO GRADO SUPERIOR Y FORMACIÓN PROFESIONAL DUAL",
-      "ubicacion": "España",
+      "empresa": "REMICA, S.A.",
+      "titulo": "JEFE-A DE MANTENIMIENTO PCI",
+      "ubicacion": "Rivas-Vaciamadrid, Madrid",
       "area": "Electrónica / RF",
       "nivel": "FP / Técnico",
       "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
+      "salIni": 30000,
+      "salSen": 35000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5989769277?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/6024788462?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5676161204",
@@ -3770,18 +3826,32 @@
       "url": "https://www.adzuna.es/details/5980314147?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-5972415290",
+      "id": "adzuna-6009905655",
       "tipo": "real",
-      "empresa": "Veolia Environnement Sa",
-      "titulo": "Montador.a Mecánico.a (Mechanical Fitter)",
-      "ubicacion": "Rivas-Vaciamadrid, Madrid",
+      "empresa": "Veolia España",
+      "titulo": "Técnico/a de Mantenimiento Polivalente (electricidad, eventos y traslados)",
+      "ubicacion": "Madrid",
       "area": "Electrónica / RF",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5972415290?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/6009905655?utm_medium=api&utm_source=458cc782"
+    },
+    {
+      "id": "adzuna-6023079149",
+      "tipo": "real",
+      "empresa": "BSH",
+      "titulo": "Técnico/A De Mantenimiento Eléctrico",
+      "ubicacion": "Zaragoza",
+      "area": "Electrónica / RF",
+      "nivel": "FP / Técnico",
+      "afinidad": 82,
+      "salIni": 21500,
+      "salSen": 38000,
+      "ia": "Bajo",
+      "url": "https://www.adzuna.es/details/6023079149?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5972378966",
@@ -3812,32 +3882,18 @@
       "url": "https://www.adzuna.es/details/5972415326?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-6009905655",
+      "id": "adzuna-5972415290",
       "tipo": "real",
-      "empresa": "Veolia España",
-      "titulo": "Técnico/a de Mantenimiento Polivalente (electricidad, eventos y traslados)",
-      "ubicacion": "Madrid",
+      "empresa": "Veolia Environnement Sa",
+      "titulo": "Montador.a Mecánico.a (Mechanical Fitter)",
+      "ubicacion": "Rivas-Vaciamadrid, Madrid",
       "area": "Electrónica / RF",
       "nivel": "FP / Técnico",
       "afinidad": 82,
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/6009905655?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-6023079149",
-      "tipo": "real",
-      "empresa": "BSH",
-      "titulo": "Técnico/A De Mantenimiento Eléctrico",
-      "ubicacion": "Zaragoza",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/6023079149?utm_medium=api&utm_source=458cc782"
+      "url": "https://www.adzuna.es/details/5972415290?utm_medium=api&utm_source=458cc782"
     },
     {
       "id": "adzuna-5977005322",
@@ -4176,62 +4232,6 @@
       "url": "https://www.adzuna.es/details/5986068792?utm_medium=api&utm_source=458cc782"
     },
     {
-      "id": "adzuna-6006284319",
-      "tipo": "real",
-      "empresa": "Minor Hotels Europe & Americas",
-      "titulo": "Oficial de Mantenimiento (temporal) - NH Collection Madrid Suecia - (Madrid)",
-      "ubicacion": "Madrid",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/6006284319?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-5831676952",
-      "tipo": "real",
-      "empresa": "Empresa en España",
-      "titulo": "Técnico Comercial - Soluciones de Seguridad Industrial",
-      "ubicacion": "País Vasco, España",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 30000,
-      "salSen": 45000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5831676952?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-6009620709",
-      "tipo": "real",
-      "empresa": "Minor Hotels Europe & Americas",
-      "titulo": "Oficial de Mantenimiento - NH Collection Marbella - (Málaga)",
-      "ubicacion": "Marbella, Málaga",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/6009620709?utm_medium=api&utm_source=458cc782"
-    },
-    {
-      "id": "adzuna-5972411102",
-      "tipo": "real",
-      "empresa": "Exolum",
-      "titulo": "Operario/a abastecedor Aer. Barcelona",
-      "ubicacion": "Barcelona",
-      "area": "Electrónica / RF",
-      "nivel": "FP / Técnico",
-      "afinidad": 82,
-      "salIni": 21500,
-      "salSen": 38000,
-      "ia": "Bajo",
-      "url": "https://www.adzuna.es/details/5972411102?utm_medium=api&utm_source=458cc782"
-    },
-    {
       "id": "adzuna-5868523711",
       "tipo": "real",
       "empresa": "Chm Obras E Infraestructuras Sa",
@@ -4313,7 +4313,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Alto",
-      "url": "https://www.adzuna.es/land/ad/5937906618?se=Uv7kN-YD8hGs7ZW9xSR68w&utm_medium=api&utm_source=458cc782&v=59D935E9CE5252A5CAF694E27DFD54B0A964DCEC"
+      "url": "https://www.adzuna.es/land/ad/5937906618?se=hiZdLmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=59D935E9CE5252A5CAF694E27DFD54B0A964DCEC"
     },
     {
       "id": "adzuna-5977152571",
@@ -4327,7 +4327,7 @@
       "salIni": 21500,
       "salSen": 38000,
       "ia": "Alto",
-      "url": "https://www.adzuna.es/land/ad/5977152571?se=Uv7kN-YD8hGs7ZW9xSR68w&utm_medium=api&utm_source=458cc782&v=208410DF3448EF2356137DE45E9F08560950D77B"
+      "url": "https://www.adzuna.es/land/ad/5977152571?se=hiZdLmEE8hGNgcpXESgjaQ&utm_medium=api&utm_source=458cc782&v=208410DF3448EF2356137DE45E9F08560950D77B"
     },
     {
       "id": "adzuna-6020007734",
